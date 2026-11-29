@@ -3,6 +3,21 @@ import { getStore } from "@netlify/blobs"
 import { db } from "../lib/auth.mts"
 // @ts-ignore plain JS module shared with the browser
 import { LIVERIES } from "../../public/rarity.mjs"
+// NZ CAA aircraft register (aircraft facts only; owner names and addresses are not included)
+import nzRegister from "../data/nz-register.json" with { type: "json" }
+
+const NZ: Record<string, any[]> = (nzRegister as any).aircraft
+let nzByHex: Map<string, string> | null = null
+function nzLookup(reg: string | null, hex: string | null) {
+  if (!reg && hex) {
+    nzByHex ??= new Map(Object.entries(NZ).filter(([, v]) => v[6]).map(([k, v]) => [v[6], k]))
+    reg = nzByHex.get(hex) || null
+  }
+  const v = reg ? NZ[reg] : null
+  if (!v) return null
+  return { reg, category: v[0], registered: v[1] || null, manufacturer: v[2], model: v[3], serial: v[4], mtowKg: v[5], hex: v[6] || null,
+    source: "NZ CAA aircraft register", updated: (nzRegister as any).updated }
+}
 
 // GET /api/aircraft/ZK-NZE (or a hex code like c820d1) -> Aircraft DNA lite:
 // registration details from adsbdb.com plus everything our own recordings know about this airframe.
@@ -40,9 +55,10 @@ export default async (req: Request, context: Context) => {
         SELECT hex, airport, day, reg, type, callsigns, first_seen, last_seen, arrivals, departures, military, rarity
         FROM airframe_days WHERE reg = ${key} ORDER BY day DESC, last_seen DESC LIMIT 400`
   const info = await adsbdb(key)
-  const hex = rows[0]?.hex || (isHex ? key : info?.mode_s ? String(info.mode_s).toLowerCase() : null)
-  const reg = (info?.registration || rows[0]?.reg || (isHex ? "" : key)).toUpperCase()
-  if (!rows.length && !info) return json({ error: `We don't know ${key} yet. Aircraft appear here once they've visited one of our airports.` }, 404, "public, s-maxage=600")
+  const nz = nzLookup(info?.registration?.toUpperCase() || rows[0]?.reg || (isHex ? null : key), isHex ? key : null)
+  const hex = rows[0]?.hex || (isHex ? key : info?.mode_s ? String(info.mode_s).toLowerCase() : nz?.hex || null)
+  const reg = (info?.registration || rows[0]?.reg || nz?.reg || (isHex ? "" : key)).toUpperCase()
+  if (!rows.length && !info && !nz) return json({ error: `We don't know ${key} yet. Aircraft appear here once they've visited one of our airports.` }, 404, "public, s-maxage=600")
 
   // airline-operated aircraft show their operator; private owners' names are left out
   const airline = !!info?.registered_owner_operator_flag_code
@@ -64,11 +80,11 @@ export default async (req: Request, context: Context) => {
   return json({
     reg, hex,
     type: info?.icao_type || rows[0]?.type || "",
-    model: info ? `${info.manufacturer || ""} ${String(info.type || "").replace(/(\d) (\d)/, "$1-$2")}`.trim() : "",
+    model: !info && nz ? `${nz.manufacturer} ${nz.model}` : info ? `${info.manufacturer || ""} ${String(info.type || "").replace(/(\d) (\d)/, "$1-$2")}`.trim() : "",
     manufacturer: info?.manufacturer || "",
     operator: airline ? info.registered_owner : null,
     operatorCode: info?.registered_owner_operator_flag_code || null,
-    country: info?.registered_owner_country_name || null,
+    country: info?.registered_owner_country_name || (nz ? "New Zealand" : null),
     countryCode: info?.registered_owner_country_iso_name || null,
     livery: LIVERIES[reg] || null,
     military: rows.some((r: any) => r.military),
@@ -81,6 +97,7 @@ export default async (req: Request, context: Context) => {
       recent: rows.slice(0, 30).map((r: any) => ({ day: r.day, airport: r.airport, callsigns: r.callsigns, arrivals: r.arrivals, departures: r.departures, first: r.first_seen, last: r.last_seen })),
     } : null,
     collectors,
+    register: nz,
     source: info ? "adsbdb.com" : null,
   })
 }

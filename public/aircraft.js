@@ -36,6 +36,15 @@
     document.title = `${d.reg}${d.model ? " · " + d.model : ""} – Runway 24 Live`;
     if (d.reg && id.toUpperCase() !== d.reg) history.replaceState(null, "", `/aircraft/${encodeURIComponent(d.reg)}`);
     const s = d.seen;
+    const reg = d.register;
+    const regCard = reg ? `<div class="w-card wide"><dt>NZ register</dt>
+      <ul class="w-list ac-reg">
+        <li><span>Manufacturer and model</span><b>${esc(reg.manufacturer)} ${esc(reg.model)}</b></li>
+        <li><span>Serial number (MSN)</span><b>${esc(reg.serial || "—")}</b></li>
+        <li><span>On the NZ register since</span><b>${reg.registered ? esc(dayOnly(reg.registered)) : "—"}</b></li>
+        <li><span>Category</span><b>${esc(reg.category)}</b></li>
+        ${reg.mtowKg ? `<li><span>Max take-off weight</span><b>${n(reg.mtowKg)} kg</b></li>` : ""}
+      </ul></div>` : "";
     const lastAp = s?.recent?.[0]?.airport;
     $("ac-body").innerHTML = `
       <div class="ac-hero">
@@ -61,6 +70,7 @@
         <div class="w-card"><dt>Last seen</dt><dd style="font-size:20px">${esc(dayOnly(s.last))}<small>${esc(NAMES[lastAp] || lastAp || "")}</small></dd></div>
         <div class="w-card"><dt>Days seen</dt><dd>${n(s.days)}<small>${n(s.arrivals)} arrival${s.arrivals === 1 ? "" : "s"} · ${n(s.departures)} departure${s.departures === 1 ? "" : "s"}</small></dd></div>
         <div class="w-card"><dt>Rarity</dt><dd><span class="rpill t${tierOf(s.maxRarity)}" style="font-size:20px;color:var(--on-sign)">${s.maxRarity}</span><small>${labelOf(s.maxRarity)} at its rarest</small></dd></div>
+        ${reg ? regCard : ""}
         <div class="w-card" style="grid-column: span 2"><dt>Airports</dt>
           <ul class="w-list">${s.airports.map((a) => `<li><span>${esc(a.code)} · ${esc(NAMES[a.code] || "")}</span><b>${n(a.days)} day${a.days === 1 ? "" : "s"}</b></li>`).join("")}</ul></div>
         <div class="w-card" style="grid-column: span 2"><dt>Flights operated</dt>
@@ -70,7 +80,7 @@
           ${s.recent.map((v) => `<tr><td>${esc(dayOnly(v.day))}</td><td class="mono">${esc(v.airport)}</td><td class="mono">${esc(String(v.callsigns || "—").replace(/,/g, ", "))}</td>
             <td class="hide-sm">${esc(time(v.first, v.airport))}–${esc(time(v.last, v.airport))}</td><td class="mono">${v.arrivals} / ${v.departures}</td></tr>`).join("")}
           </tbody></table></div>
-      </dl>` : `<div class="w-empty">We haven't recorded ${esc(d.reg || id)} at our airports yet. When it visits Auckland, Wellington, Christchurch, Palmerston North or LAX, its visits will show up here.</div>`}
-      <p class="ac-source">Registration details from <a href="https://www.adsbdb.com" target="_blank" rel="noopener">adsbdb.com</a>. Visits come from our own recordings of the airports we cover (aircraft positions from adsb.lol, ODbL), from 30 November 2026. Times are local to each airport. Owners of private aircraft aren't shown, and aircraft whose owners have opted out of tracking are never recorded.</p>`;
+      </dl>` : `${regCard ? `<dl class="w-grid">${regCard}</dl>` : ""}<div class="w-empty">We haven't recorded ${esc(d.reg || id)} at our airports yet. When it visits Auckland, Wellington, Christchurch, Palmerston North or LAX, its visits will show up here.</div>`}
+      <p class="ac-source">Registration details from <a href="https://www.adsbdb.com" target="_blank" rel="noopener">adsbdb.com</a>${reg ? ` and the <a href="https://www.aviation.govt.nz/aircraft/aircraft-registration/aircraft-register-search/" target="_blank" rel="noopener">NZ CAA aircraft register</a> (as at ${esc(dayOnly(reg.updated))})` : ""}. Visits come from our own recordings of the airports we cover (aircraft positions from adsb.lol, ODbL), from 30 November 2026. Times are local to each airport. Owners of private aircraft aren't shown, and aircraft whose owners have opted out of tracking are never recorded.</p>`;
   }
 })();
