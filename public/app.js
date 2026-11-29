@@ -110,6 +110,25 @@
   }
   const spanFor = (meta) => SPAN[meta?.[0]] || SPAN_BY_CAT[meta?.[2]] || 30;
 
+  // ---------- filters ----------
+  const filter = { kind: "all", q: "" };
+  function kindOf(meta) {
+    const s = shapeFor(meta);
+    if (s === "heli") return "heli";
+    if (s === "light" || s === "glider") return "light";
+    if (s === "turboprop") return "prop";
+    if (s === "heavy4" || spanFor(meta) >= 47 || meta?.[2] === "A5") return "wide";
+    return "jet";
+  }
+  function passes(meta, cs) {
+    if (filter.kind === "mil" ? !meta?.[3] : filter.kind !== "all" && kindOf(meta) !== filter.kind) return false;
+    if (!filter.q) return true;
+    const q = filter.q;
+    const hay = [cs, meta?.[0], meta?.[1], (meta?.[1] || "").replace("-", "")].map((x) => String(x || "").toUpperCase());
+    return hay.some((x) => x.includes(q));
+  }
+  const filtering = () => filter.kind !== "all" || !!filter.q;
+
   // ---------- helpers ----------
   const $ = (id) => document.getElementById(id);
   const fmtTime = new Intl.DateTimeFormat("en-NZ", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false });
@@ -607,19 +626,20 @@
       notable: RARE_TYPES.has(type) || meta[2] === HEAVY_CAT || !!meta[3],
       mil: !!meta[3],
       small: meta[2] === "A1" || meta[2] === "B1",
+      meta,
     };
   }
 
   // ---------- side panels ----------
   function renderPanels() {
     const upTo = state.mode === "replay" ? state.playT : Infinity;
-    const moves = state.movements.filter((m) => m.t <= upTo);
+    const moves = state.movements.filter((m) => m.t <= upTo && passes(m.meta, m.cs));
     $("n-arr").textContent = moves.filter((m) => m.kind === "ARR").length;
     $("n-dep").textContent = moves.filter((m) => m.kind === "DEP").length;
     const ref = upTo === Infinity ? Date.now() / 1000 : upTo;
     const votes = {};
-    for (const m of moves) {
-      if (!m.rwy || ref - m.t > 3600) continue;
+    for (const m of state.movements) {
+      if (m.t > upTo || !m.rwy || ref - m.t > 3600) continue;
       votes[m.rwy] = (votes[m.rwy] || 0) + (m.small ? 0.25 : 1);
     }
     const best = Object.entries(votes).sort((a, b) => b[1] - a[1])[0];
@@ -627,9 +647,9 @@
     $("rwy").textContent = active || "—";
     if (active !== state.activeEnd) { state.activeEnd = active; styleApproaches(); }
     const span = state.tMax - state.tMin;
-    $("stats-note").textContent = state.mode === "replay"
+    $("stats-note").textContent = (filtering() ? "Filtered · " : "") + (state.mode === "replay"
       ? `Up to ${hhmm(state.playT || state.tMax)} in the replay`
-      : span > 23 * 3600 ? "Last 24 hours" : span > 0 ? `Since ${hhmm(state.tMin)} (recording ${Math.round(span / 3600 * 10) / 10} h so far)` : "Recording just started";
+      : span > 23 * 3600 ? "Last 24 hours" : span > 0 ? `Since ${hhmm(state.tMin)} (recording ${Math.round(span / 3600 * 10) / 10} h so far)` : "Recording just started");
 
     const board = $("board");
     if (!moves.length) {
@@ -712,6 +732,7 @@
     const nowS = Date.now() / 1000;
     for (const [hex, { row, meta, at }] of state.live) {
       const [, cs, lat, lon, alt, gs, trk, vr] = row;
+      if (!passes(meta, cs)) continue;
       const dt = Math.min((now - at) / 1000, 15);
       let plat = lat, plon = lon;
       if (alt != null && gs > 30) {
@@ -772,9 +793,10 @@
     }
     function segs(from, to) {
       ctx.globalCompositeOperation = "lighter";
-      ctx.lineWidth = 1.2; ctx.lineCap = "round";
+      ctx.lineWidth = 1.4; ctx.lineCap = "round";
       for (const tr of state.tracks.values()) {
         const pts = tr.pts;
+        if (!passes(tr.meta, pts[pts.length - 1][7])) continue;
         for (let i = 1; i < pts.length; i++) {
           const b = pts[i];
           if (b[0] <= from) continue;
@@ -789,7 +811,7 @@
           const cls = classOf(b[3], b[6]);
           if (cls === "gnd") continue;
           const p1 = map.latLngToContainerPoint([a[1], a[2]]), p2 = map.latLngToContainerPoint([bx[1], bx[2]]);
-          ctx.strokeStyle = cls === "arr" ? "rgba(70,200,255,0.22)" : cls === "dep" ? "rgba(255,140,40,0.2)" : "rgba(255,255,255,0.1)";
+          ctx.strokeStyle = cls === "arr" ? "rgba(70,200,255,0.3)" : cls === "dep" ? "rgba(255,140,40,0.28)" : "rgba(255,255,255,0.13)";
           ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
         }
       }
@@ -820,6 +842,7 @@
       const s = sampleAt(tr.pts, t);
       if (!s) continue;
       const p = s.p;
+      if (!passes(tr.meta, p[7])) continue;
       const trailPts = [];
       for (let i = s.idx; i >= 0 && t - tr.pts[i][0] < TRAIL_SECONDS; i--) {
         if (i < s.idx && tr.pts[i + 1][0] - tr.pts[i][0] > GAP_SECONDS) break;
@@ -922,6 +945,23 @@
     e.currentTarget.classList.toggle("on", state.lightTrails);
     lightTrails.reset();
     renderReplay(true);
+  });
+  function applyFilter() {
+    clearMarkers();
+    if (state.selected) clearSelection();
+    lightTrails.reset();
+    if (state.mode === "replay") renderReplay(true); else renderPanels();
+  }
+  $("filters").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    filter.kind = b.dataset.f;
+    for (const x of $("filters").children) x.classList.toggle("on", x === b);
+    applyFilter();
+  });
+  let searchTimer;
+  $("search").addEventListener("input", (e) => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { filter.q = e.target.value.trim().toUpperCase(); applyFilter(); }, 200);
   });
   $("labels").addEventListener("change", (e) => document.body.classList.toggle("no-labels", !e.target.checked));
 

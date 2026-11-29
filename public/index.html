@@ -66,6 +66,18 @@
     </section>
 
     <aside class="side">
+      <div class="panel filter-panel">
+        <div class="chips" id="filters" role="group" aria-label="Show aircraft">
+          <button data-f="all" class="on">All</button>
+          <button data-f="wide">Widebodies</button>
+          <button data-f="jet">Jets</button>
+          <button data-f="prop">Turboprops</button>
+          <button data-f="light">Light</button>
+          <button data-f="heli">Helicopters</button>
+          <button data-f="mil">Military</button>
+        </div>
+        <input type="search" id="search" placeholder="Search type, airline, flight or rego (e.g. B789, ANZ, ZK-OKR)" aria-label="Search aircraft">
+      </div>
       <div class="panel stats">
         <div class="stat rwy"><span>Runway in use</span><b id="rwy">—</b></div>
         <div class="stat"><span>Arrivals</span><b id="n-arr" class="c-arr">0</b></div>
