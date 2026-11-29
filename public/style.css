@@ -289,3 +289,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .saw-it small { font-weight: 500; opacity: .75; margin-left: 4px; }
 .saw-it:disabled { opacity: .6; }
 @media (max-width: 860px) { .hangar-link { margin-left: auto; } .saw-it small { display: none; } }
+
+/* next leg under the same flight number */
+.next-stop { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; padding: 7px 10px; border: 1px dashed var(--line); border-radius: 6px; font-size: 13px; }
+.next-stop span { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--sign); }
+.next-stop b { font-family: var(--mono); }
+.next-stop small { flex-basis: 100%; color: var(--muted); font-size: 11px; }

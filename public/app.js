@@ -483,7 +483,41 @@
     }
     // if parked at the start, trim the taxi
     while (start < end && pts[start][3] === "ground" && pts[start + 1][3] === "ground") start++;
-    return pts.slice(start, end + 1).map((p) => [p[1], p[2]]);
+    const first = pts[start];
+    const fromLow = !!first && (first[3] === "ground" || (typeof first[3] === "number" && first[3] < 3000));
+    const path = pts.slice(start, end + 1).map((p) => [p[1], p[2]]);
+    path.fromLow = fromLow; // true when we saw the take-off, so the first point is the departure airport
+    return path;
+  }
+
+  // ---------- checking the published route against what the plane actually did ----------
+  // Airlines reuse one flight number for several legs (NZ455 is AKL-WLG then WLG-CHC), and the
+  // route database keeps only one of them. Where we saw the take-off, use the real departure airport.
+  let airportList = null;
+  const loadAirports = () => (airportList ??= fetch("/airports-min.json").then((r) => r.json()).catch(() => []));
+  const aptObj = (a) => ({ iata_code: a[0], icao_code: a[1], municipality: a[2], name: a[2], latitude: a[3], longitude: a[4] });
+  const sameApt = (x, y) => !!x && !!y && ((x.icao_code && x.icao_code === y.icao_code) || (x.iata_code && x.iata_code === y.iata_code));
+  async function nearestAirport(lat, lon, maxNm) {
+    const list = await loadAirports();
+    let best = null, bestD = maxNm;
+    for (const a of list) {
+      if (Math.abs(a[3] - lat) > 1 || Math.abs(a[4] - lon) > 1.5) continue;
+      const d = distNm(lat, lon, a[3], a[4]);
+      if (d < bestD) { bestD = d; best = a; }
+    }
+    return best && aptObj(best);
+  }
+  async function checkRoute(route, path, pos) {
+    if (!route?.origin || !path?.fromLow || !path.length) return route;
+    const dep = await nearestAirport(path[0][0], path[0][1], 8);
+    if (!dep || sameApt(dep, route.origin)) return route;
+    const o = route.origin;
+    // a different leg: if we're heading to the published origin, that's where this leg lands
+    const towardsOrigin = pos && distNm(pos.lat, pos.lng, o.latitude, o.longitude) < distNm(dep.latitude, dep.longitude, o.latitude, o.longitude);
+    const destination = !sameApt(dep, route.destination) && towardsOrigin ? o : null;
+    // ...and the published route is then this aircraft's next leg under the same flight number
+    const nextStop = destination ? route.destination : null;
+    return { ...route, origin: dep, destination, nextStop, corrected: true };
   }
 
   let selToken = 0;
@@ -498,12 +532,13 @@
     const [route, trace] = await Promise.all([lookupRoute(m.data.cs), loadTrace(hex)]);
     if (token !== selToken) return;
     const sel = state.selected;
-    sel.route = route;
     if (trace) {
       sel.desc = trace.desc;
       const T = state.mode === "replay" ? state.playT : Date.now() / 1000;
       sel.path = flightPathAt(trace.pts, T);
     }
+    sel.route = await checkRoute(route, sel.path, m.marker.getLatLng());
+    if (token !== selToken) return;
     drawFlight();
     renderFlightCard();
   }
@@ -568,8 +603,9 @@
       : r
         ? `<div class="route"><div><b>${esc(r.origin.iata_code || r.origin.icao_code)}</b><span>${esc(r.origin.municipality || r.origin.name)}</span></div>
              <div class="arrow">✈</div>
-             <div><b>${esc(r.destination.iata_code || r.destination.icao_code)}</b><span>${esc(r.destination.municipality || r.destination.name)}</span></div></div>
-           ${progressHtml(r, d)}`
+             ${r.destination ? `<div><b>${esc(r.destination.iata_code || r.destination.icao_code)}</b><span>${esc(r.destination.municipality || r.destination.name)}</span></div>` : '<div><b>?</b><span>Not published</span></div>'}</div>
+           ${progressHtml(r, d)}
+           ${r.nextStop ? `<div class="next-stop"><span>Next stop</span><b>${esc(r.nextStop.iata_code || r.nextStop.icao_code)}</b> ${esc(r.nextStop.municipality || r.nextStop.name)} <small>same flight number, continues after landing</small></div>` : ""}`
         : '<div class="route muted">No published route (private, training or local flight)</div>';
     const alt = !d ? "—" : d.alt == null ? "On ground" : `${d.alt.toLocaleString()} ft`;
     const vr = !d ? "—" : d.alt == null ? "—" : `${d.vr > 0 ? "+" : ""}${d.vr.toLocaleString()} ft/min`;
@@ -595,7 +631,7 @@
         ${meta[1] ? `<a href="https://www.jetphotos.com/registration/${encodeURIComponent(meta[1])}" target="_blank" rel="noopener">Photos of ${esc(meta[1])}</a>` : ""}
         <a href="https://globe.adsb.lol/?icao=${encodeURIComponent(sel.hex)}" target="_blank" rel="noopener">Full history</a>
       </div>
-      <p class="fine">Route from adsbdb.com (scheduled route; may differ on the day).</p>`;
+      <p class="fine">${r?.corrected ? "This flight number covers more than one leg: departure taken from the flight's actual path." : "Route from adsbdb.com (scheduled route; may differ on the day)."}</p>`;
   }
   function progressHtml(r, d) {
     if (!d || !r.origin?.latitude || !r.destination?.latitude) return "";

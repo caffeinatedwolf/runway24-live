@@ -251,7 +251,10 @@ export async function checkAlerts(statsByAirport: Record<string, any> = {}) {
       // Is it coming here? Prefer the published route; otherwise it must be pointing at us and descending.
       const route = await lookupRoute(p.cs)
       const routeHere = route?.dest && (route.dest.iata === ap.code || route.dest.icao === ap.icao)
-      const routeElsewhere = route?.dest && !routeHere
+      // a flight number can cover several legs (NZ455 AKL-WLG-CHC); if the published route starts here,
+      // this may be the earlier leg landing here, so don't rule it out: fall back to the pointing check
+      const routeFromHere = route?.origin && (route.origin.iata === ap.code || route.origin.iata === ap.icao)
+      const routeElsewhere = route?.dest && !routeHere && !routeFromHere
       const pointing = angDiff(p.track, bearing(p.lat, p.lon, ap.lat, ap.lon)) < 35
       const descending = (a.baro_rate ?? a.geom_rate ?? 0) < -300
       if (routeElsewhere) continue
@@ -263,7 +266,9 @@ export async function checkAlerts(statsByAirport: Record<string, any> = {}) {
       const key = `${ap.code}/${day}/${p.hex}`
       if (await sent.get(key)) continue
       await sent.set(key, String(Date.now()))
-      for (const h of hits) mails.push(alertEmail(h.s, ap, p, route, etaMin, h.why!, rar))
+      // for an earlier leg, the published route is the next leg's: keep only the airline
+      const shownRoute = routeHere ? route : route ? { airline: route.airline } : null
+      for (const h of hits) mails.push(alertEmail(h.s, ap, p, shownRoute, etaMin, h.why!, rar))
     }
     if (mails.length) await sendMail(mails)
   }))
