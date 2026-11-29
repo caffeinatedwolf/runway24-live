@@ -99,17 +99,23 @@
         </table>
       </div>
 
-      <form class="panel alerts" name="alerts" method="POST" data-netlify="true" netlify-honeypot="company" id="alerts-form">
+      <form class="panel alerts" id="alerts-form" novalidate>
         <h2>Rare aircraft alerts</h2>
-        <p>Get a heads-up before an A380, a 747 or a special livery lands at your airport. Coming soon — join the list.</p>
-        <input type="hidden" name="form-name" value="alerts">
-        <p class="hp"><label>Company <input name="company"></label></p>
+        <p>Get an email before something special lands at <b id="alerts-ap-name">Auckland</b>, usually 30–90 minutes ahead.</p>
+        <p class="hp"><label>Company <input name="company" tabindex="-1" autocomplete="off"></label></p>
         <input type="hidden" name="airport" id="alerts-airport" value="AKL">
+        <fieldset>
+          <label><input type="checkbox" name="quad" checked> A380s, 747s &amp; other 4-engine jets</label>
+          <label><input type="checkbox" name="wide"> All widebodies (787, 777, A350, A330…)</label>
+          <label><input type="checkbox" name="mil" checked> Military aircraft</label>
+          <label class="custom">Anything else? <input name="custom" placeholder="Types, regos or airlines, e.g. CVLT, ZK-NZE, UAE"></label>
+        </fieldset>
         <div class="row">
-          <input type="email" name="email" required placeholder="you@example.com" aria-label="Email">
-          <button type="submit">Notify me</button>
+          <input type="email" name="email" required placeholder="you@example.com" aria-label="Email" autocomplete="email">
+          <button type="submit">Alert me</button>
         </div>
-        <p class="ok" id="alerts-ok" hidden>You're on the list. ✈</p>
+        <p class="ok" id="alerts-ok" hidden></p>
+        <p class="fine">Free. Confirm by email; unsubscribe any time from any alert.</p>
       </form>
 
       <footer class="credits">

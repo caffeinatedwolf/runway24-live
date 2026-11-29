@@ -12,8 +12,8 @@
       code: "AKL", name: "Auckland", lat: -37.0081, lon: 174.7917, radiusNm: 25, zoom: 12,
       runways: [{ ends: ["05R", "23L"], a: [-37.017101, 174.766998], b: [-37.006656, 174.805742], hdg: 72 }],
     },
-    WEL: {
-      code: "WEL", name: "Wellington", lat: -41.3272, lon: 174.8053, radiusNm: 20, zoom: 13,
+    WLG: {
+      code: "WLG", name: "Wellington", lat: -41.3272, lon: 174.8053, radiusNm: 20, zoom: 13,
       runways: [{ ends: ["16", "34"], a: [-41.317458, 174.807532], b: [-41.335902, 174.806299], hdg: 183 }],
     },
   };
@@ -33,7 +33,7 @@
         sees: "Aircraft on final approach to 23L passing overhead. Off-airport, park on the kerb.",
         best: "Early morning" },
     ],
-    WEL: [
+    WLG: [
       { name: "Stewart Duff Drive (south end)", lat: -41.336342, lon: 174.809152, ends: ["34"],
         sees: "Runway 34 arrivals over the water with clear sky behind.", best: "Mornings until ~1pm" },
       { name: "Moa Point Road", lat: -41.335549, lon: 174.804947, ends: ["34"],
@@ -1002,6 +1002,7 @@
     map.setView([ap.lat, ap.lon], ap.zoom);
     document.title = `Runway 24 Live – ${ap.name} Airport live and 24-hour replay`;
     $("alerts-airport").value = code;
+    $("alerts-ap-name").textContent = ap.name;
     state.tracks = new Map(); state.hoursLoaded = new Map(); state.movements = []; state.activeEnd = null;
     state.live = new Map(); state.liveTrail = new Map(); state.tMin = state.tMax = 0; state.playT = 0;
     clearMarkers(); clearSelection(); drawAirport(ap); renderPanels();
@@ -1011,18 +1012,39 @@
 
   $("alerts-form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const f = e.target;
-    const body = new URLSearchParams(new FormData(f)).toString();
+    const f = e.target, ok = $("alerts-ok");
+    const fd = new FormData(f);
+    const body = Object.fromEntries(["email", "airport", "custom", "company"].map((k) => [k, fd.get(k) || ""]));
+    for (const k of ["quad", "wide", "mil"]) body[k] = fd.get(k) === "on";
+    const btn = f.querySelector("button[type=submit]");
+    btn.disabled = true;
     try {
-      await fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body });
-      $("alerts-ok").hidden = false; f.querySelector(".row").hidden = true;
-    } catch { $("alerts-ok").textContent = "Couldn't send. Please try again."; $("alerts-ok").hidden = false; }
+      const r = await fetch("/api/alerts/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Couldn't sign you up. Please try again.");
+      ok.textContent = j.confirmed ? "Updated. Your alert choices are saved. ✈" : "Nearly there: check your email and click the confirm link. ✈";
+      ok.classList.remove("err"); ok.hidden = false;
+      f.querySelector(".row").hidden = true; f.querySelector("fieldset").disabled = true;
+    } catch (err) {
+      ok.textContent = err.message; ok.classList.add("err"); ok.hidden = false; btn.disabled = false;
+    }
   });
 
   setInterval(() => ($("clock").textContent = fmtTime.format(new Date())), 1000);
   $("clock").textContent = fmtTime.format(new Date());
 
   // ---------- start ----------
+  const params = new URLSearchParams(location.search);
+  let pendingFocus = params.get("f");
+  if (params.get("alerts") === "confirmed") setTimeout(() => showNotice("You're all set: alerts confirmed. We'll email you when something rare is inbound. ✈"), 1500);
+  if (params.size) history.replaceState(null, "", location.pathname + location.hash);
+  // follow a plane from an alert link once it shows up
+  const focusTimer = setInterval(() => {
+    if (!pendingFocus) return clearInterval(focusTimer);
+    const m = markers.get(pendingFocus.toLowerCase());
+    if (m?.data) { selectPlane(pendingFocus.toLowerCase()); $("flight-fit").click(); pendingFocus = null; }
+  }, 1000);
+  setTimeout(() => (pendingFocus = null), 60000);
   const [hashAp, hashMode] = location.hash.replace("#", "").split("/");
   const startAp = AIRPORTS[(hashAp || "").toUpperCase()] ? hashAp.toUpperCase() : "AKL";
   buildAirportButtons();

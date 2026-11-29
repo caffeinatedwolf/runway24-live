@@ -238,3 +238,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .chips button.on { background: var(--sign); border-color: var(--sign); color: #111; font-weight: 700; }
 #search { background: #0b0d10; border: 1px solid var(--line); border-radius: 6px; color: var(--text); padding: 7px 10px; font: 12px var(--sans); }
 #search:focus { outline: none; border-color: var(--sign); }
+
+/* alerts form */
+.alerts fieldset { border: 0; padding: 0; margin: 0 0 10px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.alerts fieldset label { display: flex; gap: 8px; align-items: center; color: var(--text); }
+.alerts fieldset input[type=checkbox] { accent-color: var(--sign); }
+.alerts .custom { flex-direction: column; align-items: stretch !important; gap: 4px !important; color: var(--muted) !important; }
+.alerts .custom input { background: #0b0d10; border: 1px solid var(--line); border-radius: 5px; color: var(--text); padding: 7px 10px; font: 12px var(--sans); }
+.alerts .ok.err { color: #ff7b7b; }
+.alerts .fine { font-size: 11px; margin: 8px 0 0; }
+.alerts button:disabled { opacity: .6; }

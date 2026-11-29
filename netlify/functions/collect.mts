@@ -2,6 +2,7 @@ import type { Config } from "@netlify/functions"
 import { AIRPORTS } from "../lib/airports.mts"
 import { fetchSnapshot, type Snapshot } from "../lib/adsb.mts"
 import { tracksStore, hourKey, RETAIN_HOURS, type HourBlob } from "../lib/store.mts"
+import { checkAlerts } from "../lib/alerts.mts"
 
 // Runs every minute and takes one snapshot per airport, appended to that
 // hour's blob. One quick sample per run keeps compute (and credits) low:
@@ -71,7 +72,16 @@ export default async () => {
 
   await Promise.all(codes.map((c) => saveSnapshots(c, snaps[c])))
 
-  if (new Date().getUTCMinutes() === 5) {
+  // Rare-aircraft alerts: scan ~250 nm around each airport every 5 minutes.
+  if (new Date().getUTCMinutes() % 5 === 0) {
+    try {
+      await checkAlerts()
+    } catch (e) {
+      console.error("alerts failed:", e)
+    }
+  }
+
+  if (new Date().getUTCMinutes() === 7) {
     try {
       await cleanup()
     } catch (e) {

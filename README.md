@@ -1,6 +1,6 @@
 # Runway 24 Live
 
-Live airport traffic plus a 24-hour timelapse replay of every arrival and departure. Built for plane spotters. Starts with Auckland (AKL) and Wellington (WEL).
+Live airport traffic plus a 24-hour timelapse replay of every arrival and departure. Built for plane spotters. Starts with Auckland (AKL) and Wellington (WLG).
 
 ## How it works
 

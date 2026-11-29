@@ -24,8 +24,8 @@ export const AIRPORTS: Record<string, Airport> = {
     zoom: 11,
     runways: [{ ends: ["05R", "23L"], bearing: 72 }],
   },
-  WEL: {
-    code: "WEL",
+  WLG: {
+    code: "WLG",
     icao: "NZWN",
     name: "Wellington",
     lat: -41.3272,
