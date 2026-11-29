@@ -70,7 +70,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .notable small { color: var(--muted); }
 
 /* departures board */
-.board-panel { flex: 1; min-height: 220px; }
+.board-panel { flex: 0 0 auto; min-height: 160px; max-height: 380px; overflow-y: auto; }
+.board thead th { position: sticky; top: -12px; background: var(--panel); }
 .board { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12.5px; }
 .board th { text-align: left; color: var(--muted); font-weight: 400; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; padding: 0 4px 6px; }
 .board td { padding: 5px 4px; border-top: 1px solid var(--line); white-space: nowrap; }
