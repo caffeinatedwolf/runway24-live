@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How rarity scores work – Runway 24 Live</title>
+  <meta name="description" content="How Runway 24 Live scores every aircraft from 0 to 100 for rarity: worldwide rarity, how often it visits the airport, first visits, military and special liveries.">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffc629'/%3E%3Ctext x='16' y='23' font-family='Arial Black,Arial' font-weight='900' font-size='17' text-anchor='middle' fill='%23111'%3E24%3C/text%3E%3C/svg%3E">
+  <style>
+    body { overflow: auto; }
+    .page { max-width: 820px; margin: 0 auto; padding: 28px 18px 60px; }
+    .page h1 { font-size: 30px; margin: 10px 0 6px; }
+    .page h2 { font-size: 18px; margin: 34px 0 8px; color: var(--sign); }
+    .page p, .page li { color: #c9d1d9; line-height: 1.6; }
+    .lede { font-size: 17px; color: var(--text) !important; }
+    .scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 14px 0; }
+    .scale div { border-radius: 8px; padding: 10px; background: var(--panel); border: 1px solid var(--line); }
+    .scale b { display: block; margin-bottom: 6px; }
+    .scale .rpill { font-size: 14px; padding: 2px 8px; color: #111 !important; }
+    .scale span { font-size: 12px; color: var(--muted); }
+    .parts { display: grid; gap: 10px; }
+    .part { display: grid; grid-template-columns: 70px 1fr; gap: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+    .part .pts { font: 800 22px var(--mono); color: var(--r3); }
+    .part h3 { margin: 0 0 4px; font-size: 15px; }
+    .part p { margin: 0; font-size: 14px; }
+    table.types { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 13px; }
+    table.types td { padding: 5px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+    table.types td:first-child { width: 60px; }
+    .back { color: var(--sign); text-decoration: none; font-size: 14px; }
+    @media (max-width: 640px) { .scale { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><span class="brand-word">RUNWAY</span><span class="brand-num">24</span><span class="brand-live"><i></i>LIVE</span></a>
+  </header>
+  <main class="page">
+    <a class="back" href="/">← Back to the live map</a>
+    <h1>How rarity scores work</h1>
+    <p class="lede">Every aircraft on Runway 24 Live gets a rarity score from 0 to 100. It answers one question for spotters: <b>how special is it to see this aircraft, here, today?</b></p>
+
+    <div class="scale">
+      <div><b><span class="rpill">0–19</span></b><span>Common: an everyday visitor</span></div>
+      <div><b><span class="rpill">20–39</span></b><span>Uncommon</span></div>
+      <div><b><span class="rpill t2">40–59</span></b><span>Rare: glows purple on the map</span></div>
+      <div><b><span class="rpill t3">60–79</span></b><span>Very rare: worth the drive</span></div>
+      <div><b><span class="rpill t4">80+</span></b><span>Extremely rare: drop everything</span></div>
+    </div>
+
+    <h2>What goes into the score</h2>
+    <div class="parts">
+      <div class="part"><div class="pts">≤60</div><div><h3>How rare the type is worldwide</h3>
+        <p>Based on how few are still flying, especially in passenger service. A 747-200 or An-124 scores near the top; an A320 or 737 scores zero. The full list is below.</p></div></div>
+      <div class="part"><div class="pts">≤30</div><div><h3>How rarely it visits this airport</h3>
+        <p>From our own recordings. A type seen five or more times a day scores nothing; one seen about once every 20 days, or never before, scores the full 30. This part gets more accurate the longer we record: until we have two weeks of history, scores show <i>"learning"</i> and this part counts for less.</p></div></div>
+      <div class="part"><div class="pts">+10<br>+5</div><div><h3>First visits</h3>
+        <p>+10 the first time we've recorded an airline here, +5 for the first visit of that individual aircraft.</p></div></div>
+      <div class="part"><div class="pts">+15</div><div><h3>Military</h3><p>Air force and other military aircraft.</p></div></div>
+      <div class="part"><div class="pts">+20</div><div><h3>Special livery</h3><p>Aircraft in a special paint scheme (list below).</p></div></div>
+    </div>
+    <p>The parts are added together and capped at 100. A visit is scored when the aircraft arrives, so the "Rarest this week" board shows how special each visit was at the time.</p>
+
+    <h2>Example</h2>
+    <p>A Qantas 747-400 visiting Auckland: <b>40</b> (rare type worldwide) + <b>30</b> (we haven't seen one here for weeks) + <b>5</b> (first visit by this aircraft) = <b class="rpill t3">75</b> Very rare.</p>
+
+    <h2>Worldwide type scores</h2>
+    <p>Types not listed score 0 (or 20 if they are a large "heavy" aircraft we don't know).</p>
+    <table class="types" id="types"></table>
+
+    <h2>Special liveries we recognise</h2>
+    <table class="types" id="liveries"></table>
+    <p>Know a special livery we're missing? Tell us and we'll add it.</p>
+
+    <h2>Fine print</h2>
+    <p>Scores are our own estimate for fun and spotting, not an official statistic. Aircraft whose owners have opted out of public tracking are never shown or scored.</p>
+  </main>
+  <script type="module">
+    import { TYPE_RARITY, LIVERIES } from "/rarity.mjs";
+    const NAMES = { A225: "Antonov An-225", A124: "Antonov An-124", B742: "Boeing 747-200", B74S: "Boeing 747SP", DC3: "Douglas DC-3", B703: "Boeing 707", IL62: "Ilyushin Il-62",
+      CONC: "Concorde", L101: "Lockheed TriStar", DC10: "McDonnell Douglas DC-10", BLCF: "Boeing 747 Dreamlifter", A3ST: "Airbus Beluga", A337: "Airbus BelugaXL",
+      B744: "Boeing 747-400", B748: "Boeing 747-8", A346: "Airbus A340-600", A345: "Airbus A340-500", A343: "Airbus A340-300", A342: "Airbus A340-200", IL76: "Ilyushin Il-76",
+      MD11: "McDonnell Douglas MD-11", A388: "Airbus A380", C17: "Boeing C-17 Globemaster", C5M: "Lockheed C-5 Galaxy", A400: "Airbus A400M", C130: "Lockheed C-130 Hercules",
+      C30J: "Lockheed C-130J Hercules", P8: "Boeing P-8 Poseidon", P3: "Lockheed P-3 Orion", K35R: "Boeing KC-135", B52: "Boeing B-52", E3TF: "Boeing E-3 Sentry", KC2: "Kawasaki C-2",
+      A310: "Airbus A310", B762: "Boeing 767-200", B763: "Boeing 767-300", B764: "Boeing 767-400", A306: "Airbus A300", A35K: "Airbus A350-1000", B78X: "Boeing 787-10",
+      B77L: "Boeing 777-200LR / 777F", B772: "Boeing 777-200", B773: "Boeing 777-300", A339: "Airbus A330-900neo", A338: "Airbus A330-800neo", B778: "Boeing 777-8", B779: "Boeing 777-9",
+      A332: "Airbus A330-200", A333: "Airbus A330-300", A359: "Airbus A350-900", B788: "Boeing 787-8", B789: "Boeing 787-9", B77W: "Boeing 777-300ER",
+      CVLT: "Convair 580", CVLP: "Convair 580", B190: "Beech 1900", SF34: "Saab 340", DH8C: "Dash 8-300", B712: "Boeing 717", B732: "Boeing 737-200", B733: "Boeing 737-300",
+      E135: "Embraer ERJ-135", F27: "Fokker F27", F50: "Fokker 50", AN26: "Antonov An-26", AN12: "Antonov An-12", GLF6: "Gulfstream G650", GLEX: "Bombardier Global Express",
+      GA7C: "Gulfstream G700", BBJ1: "Boeing Business Jet" };
+    const rows = Object.entries(TYPE_RARITY).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+    const tier = (s) => (s >= 50 ? "t4" : s >= 35 ? "t3" : s >= 20 ? "t2" : "");
+    document.getElementById("types").innerHTML = rows.map(([k, v]) =>
+      `<tr><td><span class="rpill ${tier(v)}">${v}</span></td><td>${NAMES[k] || k} <span style="color:var(--muted)">(${k})</span></td></tr>`).join("");
+    document.getElementById("liveries").innerHTML = Object.entries(LIVERIES).map(([reg, name]) =>
+      `<tr><td><span class="rpill t2">+20</span></td><td>${reg}: ${name}</td></tr>`).join("");
+  </script>
+</body>
+</html>

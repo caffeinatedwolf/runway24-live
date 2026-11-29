@@ -272,3 +272,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .rarity small { color: var(--muted); font-size: 11px; }
 .chips .rare-chip.on { background: var(--r3); border-color: var(--r3); }
 @media (max-width: 860px) { .rarity small { display: none; } }
+.r-help { margin-left: auto; align-self: flex-start; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line); color: var(--muted); text-decoration: none; display: grid; place-items: center; font-size: 12px; }
+.r-help:hover { color: var(--sign); border-color: var(--sign); }
+.rarity { position: relative; }
+.h2-link { float: right; color: var(--muted); font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 11px; }
+.h2-link:hover { color: var(--sign); }

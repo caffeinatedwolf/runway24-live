@@ -528,7 +528,7 @@
     const alt = !d ? "—" : d.alt == null ? "On ground" : `${d.alt.toLocaleString()} ft`;
     const vr = !d ? "—" : d.alt == null ? "—" : `${d.vr > 0 ? "+" : ""}${d.vr.toLocaleString()} ft/min`;
     const rar = rarityOf(sel.hex, meta, sel.cs);
-    const rarHtml = rar.score > 0 || state.stats ? `<div class="rarity t${tierOf(rar.score)}"><b>${rar.score}</b><div><span>${esc(rar.label || "Common")}${rar.learning ? ' <i title="Still learning what is normal here">· learning</i>' : ""}</span><small>${esc(rar.reasons.join(" · ") || "an everyday visitor here")}</small></div></div>` : "";
+    const rarHtml = rar.score > 0 || state.stats ? `<div class="rarity t${tierOf(rar.score)}"><b>${rar.score}</b><div><span>${esc(rar.label || "Common")}${rar.learning ? ' <i title="Still learning what is normal here">· learning</i>' : ""}</span><small>${esc(rar.reasons.join(" · ") || "an everyday visitor here")}</small></div><a class="r-help" href="/rarity.html" target="_blank" title="How rarity scores work">?</a></div>` : "";
     card.innerHTML = `
       <div class="fl-head">
         <h3>${esc(sel.cs)}</h3>
