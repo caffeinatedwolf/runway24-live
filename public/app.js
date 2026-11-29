@@ -3,6 +3,8 @@
   "use strict";
 
   const CFG = window.R24_CONFIG || {};
+  let R = null; // rarity module, loaded below
+  const rarityReady = import("/rarity.mjs").then((m) => (R = m));
 
   // Keep in step with netlify/lib/airports.mts.
   // Runway ends: a = lower-numbered threshold, b = the other; hdg = true heading landing on end a.
@@ -120,14 +122,38 @@
     if (s === "heavy4" || spanFor(meta) >= 47 || meta?.[2] === "A5") return "wide";
     return "jet";
   }
-  function passes(meta, cs) {
-    if (filter.kind === "mil" ? !meta?.[3] : filter.kind !== "all" && kindOf(meta) !== filter.kind) return false;
+  function passes(meta, cs, hex) {
+    if (filter.kind === "rare") { if (rarityOf(hex, meta, cs).score < 40) return false; }
+    else if (filter.kind === "mil" ? !meta?.[3] : filter.kind !== "all" && kindOf(meta) !== filter.kind) return false;
     if (!filter.q) return true;
     const q = filter.q;
     const hay = [cs, meta?.[0], meta?.[1], (meta?.[1] || "").replace("-", "")].map((x) => String(x || "").toUpperCase());
     return hay.some((x) => x.includes(q));
   }
   const filtering = () => filter.kind !== "all" || !!filter.q;
+
+  // ---------- rarity ----------
+  const rarityCache = new Map();
+  function rarityOf(hex, meta, cs) {
+    if (!R) return { score: 0, label: "", reasons: [] };
+    const key = `${hex}|${cs}|${state.statsVersion}`;
+    let r = rarityCache.get(key);
+    if (!r) {
+      r = R.rarity({ hex, cs, type: meta?.[0] || "", reg: meta?.[1] || "", cat: meta?.[2] || "", mil: !!meta?.[3] }, state.stats);
+      rarityCache.set(key, r);
+      if (rarityCache.size > 3000) rarityCache.clear();
+    }
+    return r;
+  }
+  const tierOf = (s) => (s >= 80 ? 4 : s >= 60 ? 3 : s >= 40 ? 2 : s >= 20 ? 1 : 0);
+  async function loadStats(code) {
+    try {
+      const s = await fetch(`/api/rarity/${code}`).then((r) => (r.ok ? r.json() : {}));
+      if (code !== state.airport) return;
+      state.stats = s; state.statsVersion++;
+      renderPanels(); renderRarest();
+    } catch {}
+  }
 
   // ---------- helpers ----------
   const $ = (id) => document.getElementById(id);
@@ -181,6 +207,7 @@
     playT: 0, playing: false, speed: 300, lastFrame: 0,
     lightTrails: true,
     selected: null,
+    stats: null, statsVersion: 0,
   };
 
   // ---------- map & base layers ----------
@@ -359,6 +386,8 @@
       m.plane.classList.toggle("gnd", cls === "gnd");
     }
     m.plane.classList.toggle("sel", state.selected?.hex === hex);
+    const tier = tierOf(rarityOf(hex, meta, p.cs).score);
+    if (tier !== m.tier) { m.tier = tier; m.plane.dataset.rare = tier >= 2 ? tier : ""; }
     if (p.cs !== m.label) { m.label = p.cs; m.lbl.textContent = p.cs; }
     setTrail(m, state.mode === "replay" && state.lightTrails ? null : trailPts);
     m.data = { ...p, meta };
@@ -498,12 +527,15 @@
         : '<div class="route muted">No published route (private, training or local flight)</div>';
     const alt = !d ? "—" : d.alt == null ? "On ground" : `${d.alt.toLocaleString()} ft`;
     const vr = !d ? "—" : d.alt == null ? "—" : `${d.vr > 0 ? "+" : ""}${d.vr.toLocaleString()} ft/min`;
+    const rar = rarityOf(sel.hex, meta, sel.cs);
+    const rarHtml = rar.score > 0 || state.stats ? `<div class="rarity t${tierOf(rar.score)}"><b>${rar.score}</b><div><span>${esc(rar.label || "Common")}${rar.learning ? ' <i title="Still learning what is normal here">· learning</i>' : ""}</span><small>${esc(rar.reasons.join(" · ") || "an everyday visitor here")}</small></div></div>` : "";
     card.innerHTML = `
       <div class="fl-head">
         <h3>${esc(sel.cs)}</h3>
         <span>${esc(r?.airline?.name || "")}</span>
       </div>
       ${routeHtml}
+      ${rarHtml}
       <dl class="stats-grid">
         <div><dt>Altitude</dt><dd>${alt}</dd></div>
         <div><dt>Speed</dt><dd>${d ? `${d.gs} kt <small>${Math.round(d.gs * 1.852)} km/h</small>` : "—"}</dd></div>
@@ -633,7 +665,7 @@
   // ---------- side panels ----------
   function renderPanels() {
     const upTo = state.mode === "replay" ? state.playT : Infinity;
-    const moves = state.movements.filter((m) => m.t <= upTo && passes(m.meta, m.cs));
+    const moves = state.movements.filter((m) => m.t <= upTo && passes(m.meta, m.cs, m.hex));
     $("n-arr").textContent = moves.filter((m) => m.kind === "ARR").length;
     $("n-dep").textContent = moves.filter((m) => m.kind === "DEP").length;
     const ref = upTo === Infinity ? Date.now() / 1000 : upTo;
@@ -656,19 +688,29 @@
       board.innerHTML = `<tr><td colspan="5" class="empty">Waiting for the first movement…</td></tr>`;
     } else {
       board.innerHTML = moves.slice(0, 80).map((m) =>
-        `<tr data-hex="${esc(m.hex)}" data-t="${m.t}"><td>${hhmm(m.t)}</td><td class="fl">${m.notable ? '<span class="star">★</span> ' : ""}${esc(m.cs)}</td><td>${esc(m.type)}</td><td><span class="tag ${m.kind === "ARR" ? "arr" : "dep"}">${m.kind}</span></td><td>${esc(m.rwy)}</td></tr>`,
+        `<tr data-hex="${esc(m.hex)}" data-t="${m.t}"><td>${hhmm(m.t)}</td><td class="fl">${rarePill(m)}${esc(m.cs)}</td><td>${esc(m.type)}</td><td><span class="tag ${m.kind === "ARR" ? "arr" : "dep"}">${m.kind}</span></td><td>${esc(m.rwy)}</td></tr>`,
       ).join("");
     }
-    const seen = new Set();
-    const uniq = moves.filter((m) => m.notable).filter((m) => (seen.has(m.hex) ? false : seen.add(m.hex)));
-    $("notable").innerHTML = uniq.length
-      ? uniq.slice(0, 10).map((m) =>
-          `<li data-hex="${esc(m.hex)}" data-t="${m.t}"><span class="ty">${esc(m.type || "?")}</span><span>${esc(m.cs)} <small>${esc(m.reg)}${m.mil ? " · military" : ""}</small></span><span class="when">${m.kind === "ARR" ? "in" : "out"} ${hhmm(m.t)}</span></li>`,
-        ).join("")
-      : `<li class="empty">Nothing heavy or unusual yet.</li>`;
+    renderRarest();
+  }
+
+  function rarePill(m) {
+    const r = rarityOf(m.hex, m.meta, m.cs);
+    return r.score >= 40 ? `<span class="rpill t${tierOf(r.score)}" title="${esc(r.label)}">${r.score}</span> ` : "";
+  }
+  // "Rarest this week": the server's leaderboard (scored at arrival), plus anything rare right now.
+  function renderRarest() {
+    const el = $("notable");
+    const top = (state.stats?.top || []).filter((v) => passes([v.type, v.reg, v.cat, v.mil ? 1 : 0], v.cs, v.hex));
+    if (!top.length) { el.innerHTML = `<li class="empty">${state.stats ? "Nothing rare yet. The engine learns as it records." : "Loading…"}</li>`; return; }
+    const fmtWhen = new Intl.DateTimeFormat("en-NZ", { timeZone: TZ, weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+    el.innerHTML = top.slice(0, 10).map((v) =>
+      `<li data-hex="${esc(v.hex)}" data-t="${v.t}" title="${esc((v.why || []).join("; "))}"><span class="rpill t${tierOf(v.score)}">${v.score}</span><span><b>${esc(v.type || "?")}</b> ${esc(v.cs)} <small>${esc(v.reg)}</small><br><small class="why">${esc((v.why || [])[0] || v.label)}</small></span><span class="when">${fmtWhen.format(new Date(v.t * 1000))}</span></li>`).join("");
   }
 
   function jumpTo(hex, t) {
+    if (state.mode === "live" && markers.has(hex)) return selectPlane(hex);
+    if (!state.tMin || t < state.tMin) return showNotice("That visit is older than the 24-hour replay.");
     if (state.mode !== "replay") setMode("replay");
     state.playing = false; updatePlayButton();
     state.playT = Math.max(state.tMin, t - 90);
@@ -732,7 +774,7 @@
     const nowS = Date.now() / 1000;
     for (const [hex, { row, meta, at }] of state.live) {
       const [, cs, lat, lon, alt, gs, trk, vr] = row;
-      if (!passes(meta, cs)) continue;
+      if (!passes(meta, cs, hex)) continue;
       const dt = Math.min((now - at) / 1000, 15);
       let plat = lat, plon = lon;
       if (alt != null && gs > 30) {
@@ -794,9 +836,9 @@
     function segs(from, to) {
       ctx.globalCompositeOperation = "lighter";
       ctx.lineWidth = 1.4; ctx.lineCap = "round";
-      for (const tr of state.tracks.values()) {
+      for (const [hex, tr] of state.tracks) {
         const pts = tr.pts;
-        if (!passes(tr.meta, pts[pts.length - 1][7])) continue;
+        if (!passes(tr.meta, pts[pts.length - 1][7], hex)) continue;
         for (let i = 1; i < pts.length; i++) {
           const b = pts[i];
           if (b[0] <= from) continue;
@@ -842,7 +884,7 @@
       const s = sampleAt(tr.pts, t);
       if (!s) continue;
       const p = s.p;
-      if (!passes(tr.meta, p[7])) continue;
+      if (!passes(tr.meta, p[7], hex)) continue;
       const trailPts = [];
       for (let i = s.idx; i >= 0 && t - tr.pts[i][0] < TRAIL_SECONDS; i--) {
         if (i < s.idx && tr.pts[i + 1][0] - tr.pts[i][0] > GAP_SECONDS) break;
@@ -1006,7 +1048,8 @@
     state.tracks = new Map(); state.hoursLoaded = new Map(); state.movements = []; state.activeEnd = null;
     state.live = new Map(); state.liveTrail = new Map(); state.tMin = state.tMax = 0; state.playT = 0;
     clearMarkers(); clearSelection(); drawAirport(ap); renderPanels();
-    await Promise.all([pollLive(), loadHistory(code)]);
+    state.stats = null; renderRarest();
+    await Promise.all([pollLive(), loadHistory(code), rarityReady.then(() => loadStats(code))]);
     setMode(mode);
   }
 
@@ -1015,7 +1058,7 @@
     const f = e.target, ok = $("alerts-ok");
     const fd = new FormData(f);
     const body = Object.fromEntries(["email", "airport", "custom", "company"].map((k) => [k, fd.get(k) || ""]));
-    for (const k of ["quad", "wide", "mil"]) body[k] = fd.get(k) === "on";
+    for (const k of ["rare", "quad", "wide", "mil"]) body[k] = fd.get(k) === "on";
     const btn = f.querySelector("button[type=submit]");
     btn.disabled = true;
     try {
@@ -1051,6 +1094,7 @@
   selectAirport(startAp, hashMode === "replay" ? "replay" : "live");
   setInterval(() => state.mode === "live" && pollLive(), LIVE_POLL_MS);
   setInterval(() => loadHistory(state.airport, true), HISTORY_REFRESH_MS);
+  setInterval(() => loadStats(state.airport), 5 * 60000);
   window.addEventListener("resize", () => { drawHistogram(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && state.mode === "live") pollLive(); });
   requestAnimationFrame(tick);

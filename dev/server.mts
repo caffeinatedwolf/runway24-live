@@ -4,7 +4,7 @@ import { readFileSync, existsSync, readdirSync } from "node:fs"
 import { extname, join } from "node:path"
 import { AIRPORTS } from "../netlify/lib/airports.mts"
 import { fetchSnapshot } from "../netlify/lib/adsb.mts"
-const types: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" }
+const types: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".mjs": "text/javascript", ".json": "application/json" }
 createServer(async (req, res) => {
   const url = new URL(req.url!, "http://x")
   if (url.pathname === "/config.js" && process.env.LINZ_KEY) {
@@ -18,6 +18,16 @@ createServer(async (req, res) => {
   if (url.pathname.startsWith("/api/adsb/")) {
     const r = await fetch("https://api.adsb.lol/v2/" + url.pathname.slice(10))
     res.writeHead(r.status, { "content-type": "application/json" }); return res.end(Buffer.from(await r.arrayBuffer()))
+  }
+  const rm = url.pathname.match(/^\/api\/rarity\/([A-Za-z]+)$/)
+  if (rm) {
+    const { updateStats } = await import("../public/rarity.mjs")
+    const dir = `dev/data/${rm[1].toUpperCase()}`, frames: any[] = [], meta: any = {}
+    if (existsSync(dir)) for (const f of readdirSync(dir).sort()) { const b = JSON.parse(readFileSync(`${dir}/${f}`, "utf8")); frames.push(...b.frames); Object.assign(meta, b.meta) }
+    frames.sort((a, b) => a[0] - b[0])
+    const stats: any = {}
+    if (frames.length) updateStats(stats, frames, meta, Date.now() / 1000)
+    res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify(stats))
   }
   const m = url.pathname.match(/^\/api\/(live|replay)\/([A-Za-z]+)(?:\/([\dT-]+))?$/)
   if (m) {

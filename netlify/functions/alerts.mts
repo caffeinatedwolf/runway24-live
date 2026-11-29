@@ -31,7 +31,7 @@ export default async (req: Request, context: Context) => {
     const airport = String(body.airport ?? "").toUpperCase()
     if (!AIRPORTS[airport]) return Response.json({ error: "Unknown airport." }, { status: 400 })
     const prefs = cleanPrefs(body)
-    if (!prefs.quad && !prefs.wide && !prefs.mil && !prefs.custom.length) {
+    if (!prefs.quad && !prefs.wide && !prefs.mil && !prefs.rare && !prefs.custom.length) {
       return Response.json({ error: "Pick at least one kind of aircraft." }, { status: 400 })
     }
 

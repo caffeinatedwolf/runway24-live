@@ -1,7 +1,9 @@
 import type { Config } from "@netlify/functions"
 import { AIRPORTS } from "../lib/airports.mts"
 import { fetchSnapshot, type Snapshot } from "../lib/adsb.mts"
-import { tracksStore, hourKey, RETAIN_HOURS, type HourBlob } from "../lib/store.mts"
+import { tracksStore, statsStore, hourKey, RETAIN_HOURS, type HourBlob } from "../lib/store.mts"
+// @ts-ignore plain JS module shared with the browser
+import { updateStats } from "../../public/rarity.mjs"
 import { checkAlerts } from "../lib/alerts.mts"
 
 // Runs every minute and takes one snapshot per airport, appended to that
@@ -40,6 +42,29 @@ async function saveSnapshots(code: string, snaps: Snapshot[]) {
   }
 }
 
+// Fold the last hour or two of recorded frames into the airport's sighting stats.
+async function refreshStats(code: string) {
+  const st = statsStore()
+  const stats = ((await st.get(code, { type: "json" })) as any) ?? {}
+  const now = Date.now() / 1000
+  // first run: seed from everything still in the 26 h store; afterwards just the last two hours
+  const hours = stats.updated
+    ? [hourKey(now - 3600), hourKey(now)]
+    : (await tracksStore().list({ prefix: `${code}/` })).blobs.map((b) => b.key.split("/")[1]).sort()
+  const frames: [number, any[]][] = []
+  const meta: Record<string, any> = {}
+  for (const h of hours) {
+    const b = (await tracksStore().get(`${code}/${h}`, { type: "json" })) as HourBlob | null
+    if (!b) continue
+    frames.push(...b.frames)
+    Object.assign(meta, b.meta)
+  }
+  frames.sort((a, b) => a[0] - b[0])
+  updateStats(stats, frames, meta, now)
+  await st.setJSON(code, stats)
+  return stats
+}
+
 async function cleanup() {
   const store = tracksStore()
   const cutoff = hourKey(Date.now() / 1000 - RETAIN_HOURS * 3600)
@@ -72,10 +97,18 @@ export default async () => {
 
   await Promise.all(codes.map((c) => saveSnapshots(c, snaps[c])))
 
-  // Rare-aircraft alerts: scan ~250 nm around each airport every 5 minutes.
+  // Every 5 minutes: update rarity statistics, then check for rare inbound aircraft.
   if (new Date().getUTCMinutes() % 5 === 0) {
+    const stats: Record<string, any> = {}
+    await Promise.all(codes.map(async (c) => {
+      try {
+        stats[c] = await refreshStats(c)
+      } catch (e) {
+        console.error(`stats ${c} failed:`, e)
+      }
+    }))
     try {
-      await checkAlerts()
+      await checkAlerts(stats)
     } catch (e) {
       console.error("alerts failed:", e)
     }

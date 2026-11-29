@@ -249,3 +249,26 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .alerts .ok.err { color: #ff7b7b; }
 .alerts .fine { font-size: 11px; margin: 8px 0 0; }
 .alerts button:disabled { opacity: .6; }
+
+/* ---------- rarity ---------- */
+:root { --r1: #9aa3ad; --r2: #c084fc; --r3: #e879f9; --r4: #ff4fd8; }
+.rpill { display: inline-block; min-width: 24px; text-align: center; font: 800 11px/1.5 var(--mono); border-radius: 4px; padding: 0 4px; color: #111; background: var(--r1); }
+.rpill.t2 { background: var(--r2); } .rpill.t3 { background: var(--r3); } .rpill.t4 { background: var(--r4); box-shadow: 0 0 8px var(--r4); }
+.notable li { grid-template-columns: 34px 1fr auto; align-items: start; }
+.notable .why { color: var(--muted); }
+.plane[data-rare="2"] svg { filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 5px var(--r2)); }
+.plane[data-rare="3"] svg { filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 6px var(--r3)) drop-shadow(0 0 10px var(--r3)); }
+.plane[data-rare="4"] svg { filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 7px var(--r4)) drop-shadow(0 0 14px var(--r4)); animation: rarepulse 1.6s infinite; }
+@keyframes rarepulse { 50% { filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 3px var(--r4)); } }
+.plane[data-rare] .lbl { color: #f0abfc; }
+.plane.sel svg { filter: drop-shadow(0 0 3px #ffc629) drop-shadow(0 0 8px #ffc629) !important; animation: none; }
+.rarity { display: flex; gap: 10px; align-items: center; margin: 10px 0 2px; padding: 8px 10px; border-radius: 8px; background: #161b21; border: 1px solid var(--line); }
+.rarity > b { font: 800 26px/1 var(--mono); color: var(--r1); min-width: 40px; text-align: center; }
+.rarity.t2 > b { color: var(--r2); } .rarity.t3 > b { color: var(--r3); } .rarity.t4 > b { color: var(--r4); text-shadow: 0 0 10px var(--r4); }
+.rarity.t2, .rarity.t3, .rarity.t4 { border-color: #c084fc55; }
+.rarity div { display: flex; flex-direction: column; }
+.rarity span { font-weight: 700; font-size: 13px; }
+.rarity span i { font-style: normal; color: var(--muted); font-weight: 400; font-size: 11px; }
+.rarity small { color: var(--muted); font-size: 11px; }
+.chips .rare-chip.on { background: var(--r3); border-color: var(--r3); }
+@media (max-width: 860px) { .rarity small { display: none; } }

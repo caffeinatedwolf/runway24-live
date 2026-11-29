@@ -1,10 +1,12 @@
 import { getStore } from "@netlify/blobs"
 import { AIRPORTS, type Airport } from "./airports.mts"
+// @ts-ignore plain JS module shared with the browser
+import { rarity } from "../../public/rarity.mjs"
 
 // ---------- subscribers ----------
 // One blob holds every subscriber (small list, rare writes). Key: subscriber id
 // (random, also used in confirm/unsubscribe links).
-export type Prefs = { quad: boolean; wide: boolean; mil: boolean; custom: string[] }
+export type Prefs = { quad: boolean; wide: boolean; mil: boolean; rare?: boolean; custom: string[] }
 export type Subscriber = {
   id: string
   email: string
@@ -38,7 +40,7 @@ export function cleanPrefs(p: any): Prefs {
     .map((s) => s.trim().toUpperCase().replace(/[^A-Z0-9-]/g, ""))
     .filter((s) => s.length >= 2 && s.length <= 8)
     .slice(0, 20)
-  return { quad: !!p?.quad, wide: !!p?.wide, mil: !!p?.mil, custom }
+  return { quad: !!p?.quad, wide: !!p?.wide, mil: !!p?.mil, rare: !!p?.rare, custom }
 }
 
 // ---------- what counts as interesting ----------
@@ -60,7 +62,9 @@ export const typeName = (t: string) => TYPE_NAMES[t] || t || "Unknown type"
 export type Plane = { hex: string; cs: string; type: string; reg: string; mil: boolean; cat: string; lat: number; lon: number; alt: number; gs: number; track: number }
 
 // Which of a subscriber's rules does this plane meet? Returns a short reason, or null.
-export function matches(p: Plane, prefs: Prefs): string | null {
+export const RARE_ALERT_SCORE = 60
+export function matches(p: Plane, prefs: Prefs, score = 0): string | null {
+  if (prefs.rare && score >= RARE_ALERT_SCORE) return `rarity score ${score}`
   if (prefs.quad && QUAD.has(p.type)) return "4-engine heavy"
   if (prefs.mil && p.mil) return "military"
   const reg = p.reg.replace("-", "")
@@ -159,6 +163,7 @@ export function confirmEmail(sub: Subscriber): Mail {
 
 export function describePrefs(p: Prefs) {
   const parts = []
+  if (p.rare) parts.push("anything scoring 60+ on rarity")
   if (p.quad) parts.push("A380s, 747s and other 4-engine jets")
   if (p.wide) parts.push("all widebodies")
   if (p.mil) parts.push("military aircraft")
@@ -166,7 +171,7 @@ export function describePrefs(p: Prefs) {
   return parts.join("; ") || "nothing selected"
 }
 
-export function alertEmail(sub: Subscriber, ap: Airport, p: Plane, route: Route, etaMin: number, reason: string): Mail {
+export function alertEmail(sub: Subscriber, ap: Airport, p: Plane, route: Route, etaMin: number, reason: string, rar?: { score: number; label: string }): Mail {
   const unsub = `${SITE()}/api/alerts/unsubscribe?id=${sub.id}`
   const watch = `${SITE()}/?f=${p.hex}#${ap.code.toLowerCase()}`
   const eta = new Date(Date.now() + etaMin * 60_000).toLocaleTimeString("en-NZ", { timeZone: "Pacific/Auckland", hour: "2-digit", minute: "2-digit", hour12: false })
@@ -180,6 +185,7 @@ export function alertEmail(sub: Subscriber, ap: Airport, p: Plane, route: Route,
     `${name}${p.reg ? ` · ${p.reg}` : ""}`,
     `ETA about ${eta} NZ time (~${etaMin} min)`,
     `Now ${dist} nm out at ${p.alt.toLocaleString()} ft`,
+    ...(rar ? [`Rarity ${rar.score}/100 (${rar.label})`] : []),
   ]
   return {
     to: sub.email,
@@ -192,6 +198,7 @@ export function alertEmail(sub: Subscriber, ap: Airport, p: Plane, route: Route,
         <tr><td style="color:#777;padding:3px 14px 3px 0">ETA</td><td><b>${eta}</b> NZ time (~${etaMin} min)</td></tr>
         <tr><td style="color:#777;padding:3px 14px 3px 0">Aircraft</td><td>${esc(name)}${p.reg ? ` · ${esc(p.reg)}` : ""}</td></tr>
         <tr><td style="color:#777;padding:3px 14px 3px 0">Right now</td><td>${dist} nm out, ${p.alt.toLocaleString()} ft, ${p.gs} kt</td></tr>
+        ${rar ? `<tr><td style="color:#777;padding:3px 14px 3px 0">Rarity</td><td><b>${rar.score}/100</b> · ${esc(rar.label)}</td></tr>` : ""}
       </table>
       <p><a href="${watch}" style="display:inline-block;background:#ffc629;color:#111;font-weight:700;padding:10px 16px;border-radius:6px;text-decoration:none;margin-top:10px">Watch it live</a></p>
       <p style="color:#777;font-size:13px">Alerted because: ${esc(reason)}. ETA is an estimate from current speed.</p>${FOOTER(unsub)}`),
@@ -202,7 +209,7 @@ export function alertEmail(sub: Subscriber, ap: Airport, p: Plane, route: Route,
 const PRIVACY_FLAGS = 4 | 8
 const MAX_ETA_MIN = 120
 
-export async function checkAlerts() {
+export async function checkAlerts(statsByAirport: Record<string, any> = {}) {
   if (!emailReady()) return
   const idx = await loadIndex()
   const subs = Object.values(idx.subs)
@@ -236,7 +243,8 @@ export async function checkAlerts() {
         hex: a.hex, cs: (a.flight ?? "").trim(), type: a.t ?? "", reg: a.r ?? "", mil: !!((a.dbFlags ?? 0) & 1), cat: a.category ?? "",
         lat: a.lat, lon: a.lon, alt: Math.round(Number(a.alt_baro ?? a.alt_geom ?? 0)), gs: Math.round(a.gs ?? 0), track: Math.round(a.track ?? 0),
       }
-      const hits = mine.map((s) => ({ s, why: matches(p, s.prefs) })).filter((h) => h.why)
+      const rar = rarity({ hex: p.hex, cs: p.cs, type: p.type, reg: p.reg, cat: p.cat, mil: p.mil }, statsByAirport[ap.code])
+      const hits = mine.map((s) => ({ s, why: matches(p, s.prefs, rar.score) })).filter((h) => h.why)
       if (!hits.length) continue
 
       const dist = distNm(p.lat, p.lon, ap.lat, ap.lon)
@@ -256,7 +264,7 @@ export async function checkAlerts() {
       const key = `${ap.code}/${day}/${p.hex}`
       if (await sent.get(key)) continue
       await sent.set(key, String(Date.now()))
-      for (const h of hits) mails.push(alertEmail(h.s, ap, p, route, etaMin, h.why!))
+      for (const h of hits) mails.push(alertEmail(h.s, ap, p, route, etaMin, h.why!, rar))
     }
     if (mails.length) await sendMail(mails)
   }

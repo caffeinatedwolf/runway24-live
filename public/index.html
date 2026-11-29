@@ -69,6 +69,7 @@
       <div class="panel filter-panel">
         <div class="chips" id="filters" role="group" aria-label="Show aircraft">
           <button data-f="all" class="on">All</button>
+          <button data-f="rare" class="rare-chip">✦ Rare</button>
           <button data-f="wide">Widebodies</button>
           <button data-f="jet">Jets</button>
           <button data-f="prop">Turboprops</button>
@@ -87,8 +88,8 @@
       <p class="stats-note" id="stats-note">Last 24 hours</p>
 
       <div class="panel">
-        <h2>Notable today</h2>
-        <ul class="notable" id="notable"><li class="empty">Nothing heavy or unusual yet.</li></ul>
+        <h2>Rarest this week</h2>
+        <ul class="notable" id="notable"><li class="empty">Loading…</li></ul>
       </div>
 
       <div class="panel board-panel">
@@ -105,6 +106,7 @@
         <p class="hp"><label>Company <input name="company" tabindex="-1" autocomplete="off"></label></p>
         <input type="hidden" name="airport" id="alerts-airport" value="AKL">
         <fieldset>
+          <label><input type="checkbox" name="rare" checked> Anything scoring 60+ on rarity</label>
           <label><input type="checkbox" name="quad" checked> A380s, 747s &amp; other 4-engine jets</label>
           <label><input type="checkbox" name="wide"> All widebodies (787, 777, A350, A330…)</label>
           <label><input type="checkbox" name="mil" checked> Military aircraft</label>

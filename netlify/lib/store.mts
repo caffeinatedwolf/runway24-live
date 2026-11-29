@@ -18,3 +18,8 @@ export function tracksStore() {
 export function hourKey(t: number): string {
   return new Date(t * 1000).toISOString().slice(0, 13)
 }
+
+// Long-lived sighting statistics per airport (rarity engine): "AKL", "WLG"
+export function statsStore() {
+  return getStore({ name: "stats", consistency: "strong" })
+}
