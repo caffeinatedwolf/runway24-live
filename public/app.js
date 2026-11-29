@@ -85,6 +85,9 @@
       { name: "Airport observation point", official: true, lat: -40.3199, lon: 175.6018, ends: ["07", "25"],
         sees: "Corner of Milson Line and Richardsons Line, right at the western end of the runway. Runway 07 arrivals low overhead and 25 departures lifting off towards you.",
         best: "Afternoon to sunset (sun behind you)" },
+      { name: "Airport Drive (parking lane)", lat: -40.3251, lon: 175.6230, ends: ["07", "25"],
+        sees: "Park in the parking lane on either side of Airport Drive, near the Railway Road roundabout. Side-on view across the field to the runway: all arrivals and departures, both directions.",
+        best: "Early morning and evening (you look north, so midday is into the sun)" },
     ],
     // Positions approximate.
     LAX: [
