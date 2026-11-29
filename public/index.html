@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Runway 24 Live – Auckland Airport live and 24-hour replay</title>
+  <meta name="description" content="Live arrivals and departures at Auckland Airport, plus a 24-hour timelapse replay of every movement. Built for plane spotters.">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" crossorigin="">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffc629'/%3E%3Ctext x='16' y='23' font-family='Arial Black,Arial' font-weight='900' font-size='17' text-anchor='middle' fill='%23111'%3E24%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/">
+      <span class="brand-word">RUNWAY</span><span class="brand-num">24</span><span class="brand-live"><i></i>LIVE</span>
+    </a>
+    <nav class="airports" id="airports" aria-label="Airport"></nav>
+    <div class="modes" role="tablist" aria-label="View">
+      <button class="mode on" data-mode="live" role="tab">Live</button>
+      <button class="mode" data-mode="replay" role="tab">24 h replay</button>
+    </div>
+    <div class="clock"><span id="clock-label">NZ time</span> <b id="clock">--:--</b></div>
+  </header>
+
+  <main class="layout">
+    <section class="map-wrap">
+      <div id="map"></div>
+      <div class="legend">
+        <span><i class="dot arr"></i>Arriving</span>
+        <span><i class="dot dep"></i>Departing</span>
+        <span><i class="dot oth"></i>Other / overflying</span>
+        <span><i class="dot gnd"></i>On the ground</span>
+        <label class="toggle"><input type="checkbox" id="labels" checked> Labels</label>
+      </div>
+      <div class="notice" id="notice" hidden></div>
+
+      <div class="replay-bar" id="replay-bar" hidden>
+        <button class="play" id="play" aria-label="Play">▶</button>
+        <div class="timeline">
+          <canvas id="histo" height="34"></canvas>
+          <input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="Replay time">
+          <div class="ticks" id="ticks"></div>
+        </div>
+        <div class="replay-time"><b id="replay-time">--:--</b><span id="replay-day"></span></div>
+        <div class="speeds" id="speeds">
+          <button data-speed="60">60×</button>
+          <button data-speed="300" class="on">300×</button>
+          <button data-speed="900">900×</button>
+          <button data-speed="1800">1800×</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="panel stats">
+        <div class="stat rwy"><span>Runway in use</span><b id="rwy">—</b></div>
+        <div class="stat"><span>Arrivals</span><b id="n-arr" class="c-arr">0</b></div>
+        <div class="stat"><span>Departures</span><b id="n-dep" class="c-dep">0</b></div>
+        <div class="stat"><span>In the air now</span><b id="n-air">0</b></div>
+      </div>
+      <p class="stats-note" id="stats-note">Last 24 hours</p>
+
+      <div class="panel">
+        <h2>Notable today</h2>
+        <ul class="notable" id="notable"><li class="empty">Nothing heavy or unusual yet.</li></ul>
+      </div>
+
+      <div class="panel board-panel">
+        <h2>Movements</h2>
+        <table class="board">
+          <thead><tr><th>Time</th><th>Flight</th><th>Type</th><th></th><th>Rwy</th></tr></thead>
+          <tbody id="board"><tr><td colspan="5" class="empty">Waiting for the first movement…</td></tr></tbody>
+        </table>
+      </div>
+
+      <form class="panel alerts" name="alerts" method="POST" data-netlify="true" netlify-honeypot="company" id="alerts-form">
+        <h2>Rare aircraft alerts</h2>
+        <p>Get a heads-up before an A380, a 747 or a special livery lands at your airport. Coming soon — join the list.</p>
+        <input type="hidden" name="form-name" value="alerts">
+        <p class="hp"><label>Company <input name="company"></label></p>
+        <input type="hidden" name="airport" id="alerts-airport" value="AKL">
+        <div class="row">
+          <input type="email" name="email" required placeholder="you@example.com" aria-label="Email">
+          <button type="submit">Notify me</button>
+        </div>
+        <p class="ok" id="alerts-ok" hidden>You're on the list. ✈</p>
+      </form>
+
+      <footer class="credits">
+        <span id="attribution">Flight data © <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> contributors (<a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">ODbL</a>)</span>
+        <span>Aircraft whose owners have opted out of public tracking are hidden.</span>
+      </footer>
+    </aside>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" crossorigin=""></script>
+  <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js" crossorigin=""></script>
+  <script src="/app.js"></script>
+</body>
+</html>

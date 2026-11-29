@@ -1,0 +1,4 @@
+node_modules
+.netlify
+dev/data
+dev/*.log
