@@ -285,9 +285,13 @@
       })
     : null;
   let baseName = satLayer ? "sat" : "dark";
-  function setBase(name) {
-    if (name === "sat" && !satLayer) name = "dark";
+  let wantBase = baseName; // the visitor's choice; LINZ imagery only covers New Zealand
+  const satHere = () => !!satLayer && (!state.airport || !AIRPORTS[state.airport]?.tz);
+  function setBase(name, chosen = true) {
+    if (chosen) wantBase = name;
+    if (name === "sat" && !satHere()) name = "dark";
     baseName = name;
+    $("basemap").hidden = !satHere();
     for (const [n, layer] of [["sat", satLayer], ["dark", darkLayer]]) {
       if (!layer) continue;
       if (n === name && !map.hasLayer(layer)) layer.addTo(map);
@@ -296,7 +300,6 @@
     document.body.classList.toggle("base-sat", name === "sat");
     for (const b of document.querySelectorAll("#basemap button")) b.classList.toggle("on", b.dataset.base === name);
   }
-  if (!satLayer) $("basemap").hidden = true;
   $("basemap").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setBase(b.dataset.base); });
   setBase(baseName);
 
@@ -1177,6 +1180,7 @@
     for (const b of $("airports").children) b.classList.toggle("on", b.dataset.code === code);
     const ap = AIRPORTS[code];
     setTimeZone(ap.tz || DEFAULT_TZ);
+    setBase(wantBase, false);
     $("clock").textContent = fmtTime.format(new Date());
     $("clock-label").textContent = ap.tz ? `${ap.code} time` : "NZ time";
     map.setView([ap.lat, ap.lon], ap.zoom);
