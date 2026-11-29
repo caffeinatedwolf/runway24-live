@@ -24,6 +24,13 @@ createServer(async (req, res) => {
   if (process.env.DEMO_HANGAR && url.pathname === "/api/hangar") { res.writeHead(200, { "content-type": "application/json" }); return res.end(readFileSync("dev/hangar-demo.json")) }
   if (url.pathname.startsWith("/api/hangar/photo/")) { res.writeHead(302, { location: "https://dummyimage.com/600x400/1a2027/ffc629&text=Your+photo" }); return res.end() }
   if (url.pathname.startsWith("/api/auth/") || url.pathname.startsWith("/api/hangar")) { res.writeHead(401, { "content-type": "application/json" }); return res.end(JSON.stringify({ user: null, error: "Please sign in" })) }
+  // Wrapped demo data (dev/wrapped-*.json, made from real recordings)
+  const wm = url.pathname.match(/^\/api\/wrapped\/(airport\/[A-Za-z]+|me)$/)
+  if (wm) {
+    const f = wm[1] === "me" ? "dev/wrapped-me.json" : `dev/wrapped-${wm[1].split("/")[1].toUpperCase()}.json`
+    if (wm[1] === "me" && !process.env.DEMO_HANGAR) { res.writeHead(401); return res.end("{}") }
+    res.writeHead(existsSync(f) ? 200 : 404, { "content-type": "application/json" }); return res.end(existsSync(f) ? readFileSync(f) : "{}")
+  }
   const rm = url.pathname.match(/^\/api\/rarity\/([A-Za-z]+)$/)
   if (rm) {
     const { updateStats } = await import("../public/rarity.mjs")

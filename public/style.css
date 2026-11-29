@@ -295,3 +295,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .next-stop span { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--sign); }
 .next-stop b { font-family: var(--mono); }
 .next-stop small { flex-basis: 100%; color: var(--muted); font-size: 11px; }
+
+.wrapped-link { color: var(--sign); border: 1px solid var(--sign); text-decoration: none; font-weight: 700; font-size: 13px; padding: 5px 11px; border-radius: 6px; white-space: nowrap; }
+@media (max-width: 860px) { .wrapped-link { margin-left: auto; } .wrapped-link + .hangar-link { margin-left: 0; } }

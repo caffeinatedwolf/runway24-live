@@ -3,3 +3,4 @@ node_modules
 dev/data
 dev/*.log
 dev/hangar-demo.json
+dev/wrapped-*.json

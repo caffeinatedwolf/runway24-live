@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aviation Wrapped – Runway 24 Live</title>
+  <meta name="description" content="Your year in planes, and each airport's year in review: movements, busiest days, top airlines and the rarest visitors. Make a card and share it.">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/hangar.css">
+  <link rel="stylesheet" href="/wrapped.css">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#010c24">
+  <meta property="og:title" content="Aviation Wrapped – Runway 24 Live">
+  <meta property="og:image" content="https://runway24.live/og-image.png">
+</head>
+<body class="hangar-page">
+  <header class="top">
+    <a class="brand" href="/" aria-label="runway24.live home"><img src="/logo.png" alt="runway24.live" width="146" height="36"></a>
+    <a class="nav-link" href="/">← Live map</a>
+    <a class="nav-link" href="/hangar.html">My Hangar</a>
+  </header>
+
+  <main class="hangar wrapped">
+    <div class="w-head">
+      <div>
+        <h1>Aviation Wrapped <span id="year-label"></span></h1>
+        <p class="lede">The year in planes: for each airport we cover, and for you.</p>
+      </div>
+      <div class="tabs" role="tablist">
+        <button role="tab" class="on" data-tab="airport">Airports</button>
+        <button role="tab" data-tab="me">My year</button>
+      </div>
+    </div>
+
+    <!-- airport -->
+    <section id="tab-airport">
+      <nav class="w-airports" id="w-airports" aria-label="Airport"></nav>
+      <div id="ap-body"><p class="muted">Loading…</p></div>
+    </section>
+
+    <!-- personal -->
+    <section id="tab-me" hidden>
+      <div id="me-body"><p class="muted">Loading…</p></div>
+    </section>
+
+    <div class="share-modal" id="share-modal" hidden>
+      <div class="share-box">
+        <img id="share-img" alt="Your Wrapped card">
+        <div class="share-actions">
+          <button id="share-native" hidden>Share…</button>
+          <a id="share-download" download="runway24-wrapped.png">Download image</a>
+          <button id="share-close" class="ghost">Close</button>
+        </div>
+        <p class="fine">Sized for Instagram and Facebook stories, TikTok and YouTube Shorts.</p>
+      </div>
+    </div>
+  </main>
+
+  <script src="/wrapped.js"></script>
+</body>
+</html>
