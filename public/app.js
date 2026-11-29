@@ -80,7 +80,12 @@
       { name: "Harewood Road (western end)", lat: -43.4790, lon: 172.5530, ends: ["02", "20"],
         sees: "Main runway and taxiway from the east side. Closed to cars at the end: walk the last bit.", best: "Sunrise to ~11am" },
     ],
-    PMR: [],
+    // Local tip from Dave.
+    PMR: [
+      { name: "Airport observation point", official: true, lat: -40.3199, lon: 175.6018, ends: ["07", "25"],
+        sees: "Corner of Milson Line and Richardsons Line, right at the western end of the runway. Runway 07 arrivals low overhead and 25 departures lifting off towards you.",
+        best: "Afternoon to sunset (sun behind you)" },
+    ],
     // Positions approximate.
     LAX: [
       { name: "In-N-Out Burger & Landing View Park", lat: 33.9533, lon: -118.3964, ends: ["24R", "24L"],
