@@ -636,6 +636,7 @@
       ${d ? "" : '<p class="muted">Out of range now.</p>'}
       ${d ? `<button class="saw-it" id="saw-it">✓ I saw it <small>add to My Hangar</small></button>` : ""}
       <div class="links">
+        <a href="/aircraft/${encodeURIComponent(meta[1] || sel.hex)}">Aircraft DNA</a>
         ${meta[1] ? `<a href="https://www.jetphotos.com/registration/${encodeURIComponent(meta[1])}" target="_blank" rel="noopener">Photos of ${esc(meta[1])}</a>` : ""}
         <a href="https://globe.adsb.lol/?icao=${encodeURIComponent(sel.hex)}" target="_blank" rel="noopener">Full history</a>
       </div>

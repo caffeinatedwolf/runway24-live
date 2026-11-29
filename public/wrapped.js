@@ -91,7 +91,7 @@
         <div class="w-card" style="grid-column: span 2"><dt>Top aircraft</dt>
           <ul class="w-list">${d.topTypes.map((a) => `<li><span>${esc(typeName(a.code))}</span><b>${n(a.count)}</b></li>`).join("") || "<li><span>None yet</span></li>"}</ul></div>
         <div class="w-card wide"><dt>Rarest visitors</dt>
-          <ul class="w-list w-rare">${d.rarest.map((r) => `<li><span class="rpill t${tierOf(r.score)}">${r.score}</span> <b>${esc(typeName(r.type) || "?")}</b> <span>${esc(r.reg || r.cs)} · ${esc(r.why)} · ${esc(dayFmt(r.day))}</span></li>`).join("") || "<li><span>Nothing rare yet</span></li>"}</ul></div>
+          <ul class="w-list w-rare">${d.rarest.map((r) => `<li><span class="rpill t${tierOf(r.score)}">${r.score}</span> <b>${esc(typeName(r.type) || "?")}</b> <span><a href="/aircraft/${encodeURIComponent(r.reg || r.hex)}">${esc(r.reg || r.cs)}</a> · ${esc(r.why)} · ${esc(dayFmt(r.day))}</span></li>`).join("") || "<li><span>Nothing rare yet</span></li>"}</ul></div>
       </dl>
       <button class="make-card" id="ap-card">Make a share card</button>`;
     $("ap-card").addEventListener("click", () => shareCard(airportCard(d)));

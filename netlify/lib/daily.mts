@@ -1,4 +1,5 @@
 import { getStore } from "@netlify/blobs"
+import { db } from "./auth.mts"
 import { AIRPORTS, type Airport } from "./airports.mts"
 import { tracksStore, statsStore, hourKey, type HourBlob } from "./store.mts"
 // @ts-ignore plain JS module shared with the browser
@@ -10,6 +11,12 @@ import { rarity, airlineOf } from "../../public/rarity.mjs"
 // These summaries are what Airport Wrapped adds up, so they are kept for good (~2 KB each).
 export function dailyStore() {
   return getStore({ name: "daily", consistency: "strong" })
+}
+
+// one aircraft's day at one airport (Aircraft DNA visit log)
+export type FrameDay = {
+  hex: string; reg: string; type: string; callsigns: string[]; first: number; last: number
+  arrivals: number; departures: number; military: boolean; rarity: number
 }
 
 export type DaySummary = {
@@ -26,6 +33,7 @@ export type DaySummary = {
   airlines: Record<string, number> // movements by airline ICAO code
   types: Record<string, number> // movements by aircraft type
   rarest: { hex: string; reg: string; type: string; cs: string; score: number; label: string; why: string }[]
+  frames?: FrameDay[] // not stored in the summary blob; written to the database
 }
 
 const NEAR_NM = 3, LOW_FT = 400, HIGH_FT = 1500, SEGMENT_GAP_S = 900
@@ -83,6 +91,7 @@ export function summariseBlobs(ap: Airport, day: string, blobs: HourBlob[], stat
     hours: new Array(24).fill(0), airlines: {}, types: {}, rarest: [],
   }
   const scored: DaySummary["rarest"] = []
+  const frames: FrameDay[] = []
   for (const [hex, pts] of tracks) {
     pts.sort((a, b) => a[0] - b[0])
     const m = meta[hex] || []
@@ -90,6 +99,9 @@ export function summariseBlobs(ap: Airport, day: string, blobs: HourBlob[], stat
     if (mil) s.military++
     const cs = pts.find((p) => p[1])?.[1] || ""
     const r = rarity({ hex, cs, type, reg, cat, mil }, stats, now)
+    const fd: FrameDay = { hex, reg, type, callsigns: [...new Set(pts.map((p) => p[1]).filter(Boolean))].slice(0, 12),
+      first: pts[0][0], last: pts[pts.length - 1][0], arrivals: 0, departures: 0, military: mil, rarity: r.score }
+    frames.push(fd)
     if (r.score > 0) scored.push({ hex, reg, type, cs, score: r.score, label: r.label, why: r.reasons.find((x: string) => !/type worldwide|less common type/.test(x)) || r.reasons[0] || "" })
     if (cat === "A7" || HELI_TYPES.has(type)) continue
 
@@ -105,11 +117,12 @@ export function summariseBlobs(ap: Airport, day: string, blobs: HourBlob[], stat
       prevT = t
       const low = distNm(lat, lon, ap.lat, ap.lon) < NEAR_NM && (alt == null || alt < LOW_FT)
       const high = alt != null && alt > HIGH_FT
-      if (low) { if (phase === "high") { s.arrivals++; count(t) } phase = "low" }
-      else if (high) { if (phase === "low") { s.departures++; count(t) } phase = "high" }
+      if (low) { if (phase === "high") { s.arrivals++; fd.arrivals++; count(t) } phase = "low" }
+      else if (high) { if (phase === "low") { s.departures++; fd.departures++; count(t) } phase = "high" }
     }
   }
   s.rarest = scored.sort((a, b) => b.score - a.score).slice(0, 5)
+  s.frames = frames
   // the day is over (in local time) and its last hour is safely recorded
   s.final = localDay(now - 2 * 3600, ap) > day
   return s
@@ -125,7 +138,10 @@ export async function refreshDailySummaries(now = Date.now() / 1000) {
       if (old?.final) continue
       try {
         const s = await summariseDay(ap, day, now)
-        if (s) await store.setJSON(key, s)
+        if (!s) continue
+        const { frames, ...summary } = s
+        await store.setJSON(key, summary)
+        if (frames?.length) await saveFrameDays(ap.code, day, frames)
       } catch (e) {
         console.error(`daily ${key} failed:`, e)
       }
@@ -161,4 +177,24 @@ export async function wrapAirport(code: string, fromDay: string, toDay: string) 
   const top = (o: Record<string, number>, n: number) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => ({ code: k, count: v }))
   return { ...out, topAirlines: top(out.airlines, 5), topTypes: top(out.types, 5), airlines: undefined, types: undefined,
     airlineCount: Object.keys(out.airlines).length, typeCount: Object.keys(out.types).length }
+}
+
+// Upsert the day's visit log in chunks (LAX sees ~1,500 aircraft a day).
+export async function saveFrameDays(airport: string, day: string, frames: FrameDay[]) {
+  const iso = (t: number) => new Date(t * 1000).toISOString()
+  for (let i = 0; i < frames.length; i += 500) {
+    const c = frames.slice(i, i + 500)
+    await db().sql`
+      INSERT INTO airframe_days (hex, airport, day, reg, type, callsigns, first_seen, last_seen, arrivals, departures, military, rarity)
+      SELECT u.hex, ${airport}, ${day}::date, u.reg, u.type, u.cs, u.f, u.l, u.a, u.d, u.m, u.r
+      FROM unnest(${c.map((f) => f.hex)}::text[], ${c.map((f) => f.reg)}::text[], ${c.map((f) => f.type)}::text[],
+                  ${c.map((f) => f.callsigns.join(","))}::text[], ${c.map((f) => iso(f.first))}::timestamptz[],
+                  ${c.map((f) => iso(f.last))}::timestamptz[], ${c.map((f) => f.arrivals)}::int[], ${c.map((f) => f.departures)}::int[],
+                  ${c.map((f) => f.military)}::boolean[], ${c.map((f) => f.rarity)}::int[])
+        AS u(hex, reg, type, cs, f, l, a, d, m, r)
+      ON CONFLICT (hex, airport, day) DO UPDATE SET
+        reg = EXCLUDED.reg, type = EXCLUDED.type, callsigns = EXCLUDED.callsigns, first_seen = EXCLUDED.first_seen,
+        last_seen = EXCLUDED.last_seen, arrivals = EXCLUDED.arrivals, departures = EXCLUDED.departures,
+        military = EXCLUDED.military, rarity = GREATEST(airframe_days.rarity, EXCLUDED.rarity)`
+  }
 }

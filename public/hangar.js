@@ -109,7 +109,7 @@ async function render() {
 
   const rr = h.rarest;
   $("rarest").hidden = !rr || rr.rarity < 20;
-  if (rr) $("rarest").innerHTML = `<span class="rpill t${tier(rr.rarity)}">${rr.rarity}</span><div><b>Your rarest sighting: ${esc(rr.type)} ${esc(rr.reg || "")}</b><small>${esc(rr.callsign || "")} at ${esc(rr.airport)} · ${fmt.format(new Date(rr.seen_at))} · ${esc(rr.rarity_label || "")}</small></div>`;
+  if (rr) $("rarest").innerHTML = `<span class="rpill t${tier(rr.rarity)}">${rr.rarity}</span><div><b>Your rarest sighting: ${esc(rr.type)} <a class="dna" href="/aircraft/${encodeURIComponent(rr.reg || rr.hex)}">${esc(rr.reg || "DNA")}</a></b><small>${esc(rr.callsign || "")} at ${esc(rr.airport)} · ${fmt.format(new Date(rr.seen_at))} · ${esc(rr.rarity_label || "")}</small></div>`;
 
   $("badges").innerHTML = h.badges.map((b) =>
     `<div class="badge-tile ${b.got ? "got" : ""}" title="${esc(b.desc)}"><i>${BADGE_ICONS[b.id] || "🏅"}</i><div><b>${esc(b.name)}</b><small>${esc(b.desc)}</small></div></div>`).join("");
@@ -127,7 +127,7 @@ async function render() {
   $("sightings").innerHTML = h.sightings.map((s) => `
     <div class="s-row" data-id="${s.id}">
       <span class="rpill t${tier(s.rarity)}">${s.rarity}</span>
-      <div><b>${esc(s.callsign || s.reg || s.hex.toUpperCase())}</b> ${esc(s.type || "")} ${esc(s.reg || "")}
+      <div><b>${esc(s.callsign || s.reg || s.hex.toUpperCase())}</b> ${esc(s.type || "")} <a class="dna" href="/aircraft/${encodeURIComponent(s.reg || s.hex)}">${esc(s.reg || "DNA")}</a>
         <small>${esc(s.airport)} · ${fmt.format(new Date(s.seen_at))} · ${esc(s.rarity_label || "")}${s.military ? " · military" : ""}</small></div>
       <div class="s-actions">
         ${s.has_photo ? `<img src="/api/hangar/photo/${s.id}" alt="Your photo" loading="lazy" data-zoom>` : `<button data-photo>📷 Add photo</button>`}

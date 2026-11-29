@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aircraft – Runway 24 Live</title>
+  <meta name="description" content="Aircraft DNA: registration details, every visit to the airports we cover, the flights it has operated and how rare it is.">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/hangar.css">
+  <link rel="stylesheet" href="/wrapped.css">
+  <link rel="stylesheet" href="/aircraft.css">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#010c24">
+  <meta property="og:image" content="https://runway24.live/og-image.png">
+</head>
+<body class="hangar-page">
+  <header class="top">
+    <a class="brand" href="/" aria-label="runway24.live home"><img src="/logo.png" alt="runway24.live" width="146" height="36"></a>
+    <a class="nav-link" href="/">← Live map</a>
+    <a class="nav-link" href="/wrapped.html">Wrapped</a>
+    <a class="nav-link" href="/hangar.html">My Hangar</a>
+  </header>
+  <main class="hangar wrapped">
+    <form class="ac-search" id="ac-search">
+      <label for="ac-q">Aircraft DNA</label>
+      <div class="row"><input id="ac-q" placeholder="Registration, e.g. ZK-NZE or N12345" autocomplete="off" autocapitalize="characters"><button>Look up</button></div>
+    </form>
+    <div id="ac-body"><p class="muted">Loading…</p></div>
+  </main>
+  <script src="/aircraft.js"></script>
+</body>
+</html>

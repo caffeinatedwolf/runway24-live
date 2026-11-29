@@ -51,3 +51,5 @@
   .w-card.big dd { font-size: 44px; }
   .w-rare li span:last-child { flex-basis: 100%; padding-left: 40px; }
 }
+
+.w-list a { color: var(--sign); }

@@ -91,3 +91,6 @@
   .totals { grid-template-columns: repeat(2, 1fr); width: 100%; }
   .xp { width: 160px; }
 }
+
+.dna { color: var(--sign); text-decoration: none; }
+.dna:hover { text-decoration: underline; }

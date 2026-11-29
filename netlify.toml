@@ -19,3 +19,9 @@
   to = "https://api.adsb.lol/1/trace/full/:splat"
   status = 200
   force = true
+
+# Aircraft DNA pages: runway24.live/aircraft/ZK-NZE
+[[redirects]]
+  from = "/aircraft/*"
+  to = "/aircraft.html"
+  status = 200

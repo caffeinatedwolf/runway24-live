@@ -54,6 +54,12 @@ createServer(async (req, res) => {
     return res.end(readFileSync(f))
   }
   if (req.method === "POST") { res.writeHead(200); return res.end("ok") }
+  // Aircraft DNA demo (dev/aircraft-demo.json)
+  if (url.pathname.startsWith("/api/aircraft/")) {
+    const f = "dev/aircraft-demo.json"
+    res.writeHead(existsSync(f) ? 200 : 404, { "content-type": "application/json" }); return res.end(existsSync(f) ? readFileSync(f) : '{"error":"no demo"}')
+  }
+  if (url.pathname.startsWith("/aircraft/")) url.pathname = "/aircraft.html"
   const p = join("public", url.pathname === "/" ? "index.html" : url.pathname)
   if (!existsSync(p)) { res.writeHead(404); return res.end() }
   res.writeHead(200, { "content-type": types[extname(p)] ?? "application/octet-stream" }); res.end(readFileSync(p))
