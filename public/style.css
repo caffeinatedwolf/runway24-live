@@ -227,7 +227,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @media (max-width: 860px) {
   .flight { top: auto; bottom: 30px; left: 8px; width: auto; right: 8px; padding: 10px 12px; }
   .mode-replay .flight { bottom: 150px; }
-  .flight .fine, .flight .links, .stats-grid .wide, .fl-head span { display: none; }
+  .flight:not(.expanded) .fine, .flight:not(.expanded) .links, .flight:not(.expanded) .fl-head span, .flight:not(.expanded) .next-stop small { display: none; }
+  .flight .stats-grid .wide { grid-column: 1 / -1; }
+  .flight.expanded { max-height: 68vh; overflow-y: auto; overscroll-behavior: contain; }
+  .flight.expanded .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .flight.expanded .stats-grid dd { font-size: 14px; }
+  .flight.expanded .stats-grid dd small, .flight.expanded .rarity small, .flight.expanded .saw-it small { display: inline; }
+  .flight.expanded .rarity small { display: block; }
+  .more-btn { display: block !important; }
   .fl-head h3 { font-size: 18px; }
   .route { margin: 6px 0 4px; } .route b { font-size: 20px; }
   .stats-grid { grid-template-columns: repeat(4, 1fr); gap: 4px 8px; margin: 8px 0 0; }
@@ -316,3 +323,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .then-lbl.l { right: 10px; color: #f2c94c; }
 .then-lbl.r { left: 10px; color: var(--text); }
 @media (max-width: 860px) { .then-years { top: 100px; } }
+
+/* phones only: expand the compact flight card */
+.more-btn { display: none; width: 100%; margin-top: 6px; background: none; border: 1px solid var(--line); color: var(--sign); border-radius: 6px; padding: 6px; font-size: 13px; font-weight: 600; }
