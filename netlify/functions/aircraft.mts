@@ -39,8 +39,8 @@ export default async (req: Request, context: Context) => {
     : await db().sql<any>`
         SELECT hex, airport, day, reg, type, callsigns, first_seen, last_seen, arrivals, departures, military, rarity
         FROM airframe_days WHERE reg = ${key} ORDER BY day DESC, last_seen DESC LIMIT 400`
-  const hex = rows[0]?.hex || (isHex ? key : null)
   const info = await adsbdb(key)
+  const hex = rows[0]?.hex || (isHex ? key : info?.mode_s ? String(info.mode_s).toLowerCase() : null)
   const reg = (info?.registration || rows[0]?.reg || (isHex ? "" : key)).toUpperCase()
   if (!rows.length && !info) return json({ error: `We don't know ${key} yet. Aircraft appear here once they've visited one of our airports.` }, 404, "public, s-maxage=600")
 
