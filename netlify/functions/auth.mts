@@ -35,9 +35,9 @@ export default async (req: Request, context: Context) => {
       subject: "Your Runway 24 Live sign-in link",
       text: `Sign in to My Hangar: ${link}\n\nThis link works once and expires in 20 minutes. If you didn't ask for it, ignore this email.\n\nRunway 24 Live · runway24.live`,
       html: `<div style="font-family:system-ui,Arial,sans-serif;max-width:480px">
-        <p style="font-weight:900;letter-spacing:.04em"><span style="border:2px solid #ffc629;background:#111;color:#ffc629;padding:3px 7px">RUNWAY</span><span style="background:#ffc629;border:2px solid #ffc629;padding:3px 7px">24</span></p>
+        <img src="https://runway24.live/logo-email.png" alt="runway24.live" width="240" height="60" style="display:block;border:0;border-radius:6px;margin-bottom:14px">
         <h2>Sign in to My Hangar</h2>
-        <p><a href="${link}" style="display:inline-block;background:#ffc629;color:#111;font-weight:700;padding:10px 16px;border-radius:6px;text-decoration:none">Sign in</a></p>
+        <p><a href="${link}" style="display:inline-block;background:#00e5f5;color:#011030;font-weight:700;padding:10px 16px;border-radius:6px;text-decoration:none">Sign in</a></p>
         <p style="color:#666">This link works once and expires in 20 minutes. If you didn't ask for it, ignore this email.</p>
         <p style="color:#888;font-size:12px">Runway 24 Live · runway24.live</p></div>`,
     }])

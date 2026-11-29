@@ -141,9 +141,7 @@ const FOOTER = (unsub: string) => `
   <p style="color:#888;font-size:12px;margin-top:28px">You're getting this because you signed up for rare aircraft alerts at runway24.live.<br>
   Runway 24 Live · runway24.live · <a href="${unsub}" style="color:#888">Unsubscribe</a></p>`
 const wrap = (body: string) => `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:520px;color:#111">
-  <div style="display:inline-block;font-weight:900;letter-spacing:.04em;margin-bottom:14px">
-    <span style="border:2px solid #ffc629;background:#111;color:#ffc629;padding:3px 7px">RUNWAY</span><span style="background:#ffc629;border:2px solid #ffc629;padding:3px 7px">24</span>
-  </div>${body}</div>`
+  <img src="https://runway24.live/logo-email.png" alt="runway24.live" width="240" height="60" style="display:block;border:0;border-radius:6px;margin-bottom:14px">${body}</div>`
 
 export function confirmEmail(sub: Subscriber): Mail {
   const url = `${SITE()}/api/alerts/confirm?id=${sub.id}`
@@ -156,7 +154,7 @@ export function confirmEmail(sub: Subscriber): Mail {
     text: `Confirm your alerts for ${sub.airports.join(", ")} (${what}): ${url}\n\nIf you didn't sign up, ignore this email and nothing will be sent.\n\nRunway 24 Live · runway24.live`,
     html: wrap(`<h2 style="margin:0 0 8px">Confirm your aircraft alerts</h2>
       <p>You asked for alerts at <b>${sub.airports.join(", ")}</b> for: ${esc(what)}.</p>
-      <p><a href="${url}" style="display:inline-block;background:#ffc629;color:#111;font-weight:700;padding:10px 16px;border-radius:6px;text-decoration:none">Yes, send me alerts</a></p>
+      <p><a href="${url}" style="display:inline-block;background:#00e5f5;color:#011030;font-weight:700;padding:10px 16px;border-radius:6px;text-decoration:none">Yes, send me alerts</a></p>
       <p style="color:#555">If you didn't sign up, ignore this email and nothing will be sent.</p>${FOOTER(unsub)}`),
   }
 }
@@ -200,7 +198,7 @@ export function alertEmail(sub: Subscriber, ap: Airport, p: Plane, route: Route,
         <tr><td style="color:#777;padding:3px 14px 3px 0">Right now</td><td>${dist} nm out, ${p.alt.toLocaleString()} ft, ${p.gs} kt</td></tr>
         ${rar ? `<tr><td style="color:#777;padding:3px 14px 3px 0">Rarity</td><td><b>${rar.score}/100</b> · ${esc(rar.label)}</td></tr>` : ""}
       </table>
-      <p><a href="${watch}" style="display:inline-block;background:#ffc629;color:#111;font-weight:700;padding:10px 16px;border-radius:6px;text-decoration:none;margin-top:10px">Watch it live</a></p>
+      <p><a href="${watch}" style="display:inline-block;background:#00e5f5;color:#011030;font-weight:700;padding:10px 16px;border-radius:6px;text-decoration:none;margin-top:10px">Watch it live</a></p>
       <p style="color:#777;font-size:13px">Alerted because: ${esc(reason)}. ETA is an estimate from current speed.</p>${FOOTER(unsub)}`),
   }
 }

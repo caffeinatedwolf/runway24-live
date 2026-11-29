@@ -294,7 +294,7 @@
   function styleApproaches() {
     for (const { end, line } of approachLines) {
       const on = end === state.activeEnd;
-      line.setStyle(on ? { color: "#46c8ff", opacity: 0.85, weight: 2, dashArray: "10 6" } : { color: "#ffffff", opacity: 0.3, weight: 1.5, dashArray: "6 8" });
+      line.setStyle(on ? { color: "#3ddc84", opacity: 0.85, weight: 2, dashArray: "10 6" } : { color: "#ffffff", opacity: 0.3, weight: 1.5, dashArray: "6 8" });
     }
     for (const el of document.querySelectorAll(".rwy-tag")) el.classList.toggle("on", el.dataset.end === state.activeEnd);
     for (const el of document.querySelectorAll(".spot-pin")) el.classList.toggle("good", !!state.activeEnd && el.dataset.ends.split(",").includes(state.activeEnd));
@@ -328,7 +328,7 @@
     if (vr >= 300 && alt < 14000) return "dep";
     return "oth";
   }
-  const COLORS = { arr: "#46c8ff", dep: "#ff9a3c", oth: "#f2f4f7", gnd: "#9aa3ad" };
+  const COLORS = { arr: "#3ddc84", dep: "#ff9a3c", oth: "#f2f4f7", gnd: "#9aa3ad" };
 
   function pxFor(meta) {
     const span = spanFor(meta);
@@ -485,12 +485,12 @@
     const sel = state.selected; if (!sel) return;
     if (sel.path?.length > 1) {
       L.polyline(sel.path, { color: "#000", weight: 5, opacity: 0.35, interactive: false }).addTo(flightLayer);
-      L.polyline(sel.path, { color: "#ffc629", weight: 2.5, opacity: 0.95, interactive: false }).addTo(flightLayer);
+      L.polyline(sel.path, { color: "#00e5f5", weight: 2.5, opacity: 0.95, interactive: false }).addTo(flightLayer);
     }
     const r = sel.route;
     const here = AIRPORTS[state.airport];
     // Parts of the flight outside receiver coverage (e.g. over the ocean): dashed great-circle guesses.
-    const dashed = { color: "#ffc629", weight: 1.5, opacity: 0.6, dashArray: "4 7", interactive: false };
+    const dashed = { color: "#00e5f5", weight: 1.5, opacity: 0.6, dashArray: "4 7", interactive: false };
     const m = markers.get(sel.hex);
     const startPt = sel.path?.[0] || (m && [m.marker.getLatLng().lat, m.marker.getLatLng().lng]);
     if (r?.origin && startPt && distNm(r.origin.latitude, r.origin.longitude, startPt[0], startPt[1]) > 30) {
@@ -876,7 +876,7 @@
           const cls = classOf(b[3], b[6]);
           if (cls === "gnd") continue;
           const p1 = map.latLngToContainerPoint([a[1], a[2]]), p2 = map.latLngToContainerPoint([bx[1], bx[2]]);
-          ctx.strokeStyle = cls === "arr" ? "rgba(70,200,255,0.3)" : cls === "dep" ? "rgba(255,140,40,0.28)" : "rgba(255,255,255,0.13)";
+          ctx.strokeStyle = cls === "arr" ? "rgba(61,220,132,0.3)" : cls === "dep" ? "rgba(255,140,40,0.28)" : "rgba(255,255,255,0.13)";
           ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
         }
       }
@@ -964,11 +964,11 @@
       const x = i * bw, past = x + bw <= playX + bw;
       const ha = (arr[i] / max) * (h - 2), hd = (dep[i] / max) * (h - 2);
       ctx.globalAlpha = past ? 1 : 0.35;
-      ctx.fillStyle = "#46c8ff"; ctx.fillRect(x + 1, h - ha, bw - 2, ha);
+      ctx.fillStyle = "#3ddc84"; ctx.fillRect(x + 1, h - ha, bw - 2, ha);
       ctx.fillStyle = "#ff9a3c"; ctx.fillRect(x + 1, h - ha - hd, bw - 2, hd);
     }
     ctx.globalAlpha = 1;
-    ctx.fillStyle = "#ffc629"; ctx.fillRect(playX - 1, 0, 2 * devicePixelRatio, h);
+    ctx.fillStyle = "#00e5f5"; ctx.fillRect(playX - 1, 0, 2 * devicePixelRatio, h);
   }
 
   function tick(ts) {

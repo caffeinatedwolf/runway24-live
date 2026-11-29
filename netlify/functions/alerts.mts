@@ -10,11 +10,11 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const page = (title: string, msg: string) =>
   new Response(
     `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
-    <body style="background:#0b0d10;color:#e9edf1;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:90vh;margin:0">
+    <body style="background:#010c24;color:#e9edf1;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:90vh;margin:0">
     <div style="max-width:420px;padding:24px;text-align:center">
-    <div style="font-weight:900;letter-spacing:.04em;margin-bottom:18px"><span style="border:2px solid #ffc629;color:#ffc629;padding:3px 7px">RUNWAY</span><span style="background:#ffc629;color:#111;border:2px solid #ffc629;padding:3px 7px">24</span></div>
+    <img src="/logo.png" alt="runway24.live" height="36" style="margin-bottom:18px">
     <h1 style="font-size:22px">${title}</h1><p style="color:#8b95a1">${msg}</p>
-    <p><a href="/" style="color:#ffc629">Back to the live map</a></p></div></body>`,
+    <p><a href="/" style="color:#00e5f5">Back to the live map</a></p></div></body>`,
     { headers: { "content-type": "text/html; charset=utf-8" } },
   )
 
@@ -68,7 +68,7 @@ export default async (req: Request, context: Context) => {
     if (req.method !== "POST") {
       if (!sub) return page("You're unsubscribed", "You won't get any more alerts from Runway 24 Live.")
       return page("Unsubscribe?", `Stop all alerts to ${sub.email.replace(/[<>&"]/g, "")}?</p>
-        <form method="POST"><button style="background:#ffc629;border:0;border-radius:6px;padding:10px 18px;font-weight:700;cursor:pointer">Unsubscribe</button></form><p>`)
+        <form method="POST"><button style="background:#00e5f5;color:#011030;border:0;border-radius:6px;padding:10px 18px;font-weight:700;cursor:pointer">Unsubscribe</button></form><p>`)
     }
     if (sub) { delete idx.subs[id]; await saveIndex(idx) }
     return page("You're unsubscribed", "You won't get any more alerts from Runway 24 Live.")
