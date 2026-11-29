@@ -7,6 +7,14 @@ import { fetchSnapshot } from "../netlify/lib/adsb.mts"
 const types: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" }
 createServer(async (req, res) => {
   const url = new URL(req.url!, "http://x")
+  if (url.pathname === "/config.js" && process.env.LINZ_KEY) {
+    res.writeHead(200, { "content-type": "text/javascript" })
+    return res.end(`window.R24_CONFIG = { linzKey: ${JSON.stringify(process.env.LINZ_KEY)} };`)
+  }
+  if (url.pathname.startsWith("/api/trace/")) {
+    const r = await fetch("https://api.adsb.lol/1/trace/full/" + url.pathname.slice(11))
+    res.writeHead(r.status, { "content-type": "application/json" }); return res.end(Buffer.from(await r.arrayBuffer()))
+  }
   if (url.pathname.startsWith("/api/adsb/")) {
     const r = await fetch("https://api.adsb.lol/v2/" + url.pathname.slice(10))
     res.writeHead(r.status, { "content-type": "application/json" }); return res.end(Buffer.from(await r.arrayBuffer()))

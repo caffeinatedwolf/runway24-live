@@ -32,7 +32,19 @@
         <span><i class="dot oth"></i>Other / overflying</span>
         <span><i class="dot gnd"></i>On the ground</span>
         <label class="toggle"><input type="checkbox" id="labels" checked> Labels</label>
+        <label class="toggle"><input type="checkbox" id="spots-toggle" checked> Spotting spots</label>
       </div>
+      <div class="basemap" id="basemap" role="group" aria-label="Map style">
+        <button data-base="sat">Satellite</button><button data-base="dark">Map</button>
+      </div>
+
+      <section class="flight" id="flight" hidden aria-live="polite">
+        <div class="flight-tools">
+          <button id="flight-fit" title="Show the whole flight">Whole flight</button>
+          <button id="flight-close" aria-label="Close">✕</button>
+        </div>
+        <div id="flight-body"></div>
+      </section>
       <div class="notice" id="notice" hidden></div>
 
       <div class="replay-bar" id="replay-bar" hidden>
@@ -48,6 +60,7 @@
           <button data-speed="300" class="on">300×</button>
           <button data-speed="900">900×</button>
           <button data-speed="1800">1800×</button>
+          <button id="light-toggle" class="light on" title="Timelapse light trails">✦ Trails</button>
         </div>
       </div>
     </section>
@@ -97,6 +110,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" crossorigin=""></script>
   <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js" crossorigin=""></script>
+  <script src="/config.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

@@ -12,3 +12,10 @@
   to = "https://api.adsb.lol/v2/:splat"
   status = 200
   force = true
+
+# Full flight path for a clicked aircraft (adsb.lol trace, ODbL).
+[[redirects]]
+  from = "/api/trace/*"
+  to = "https://api.adsb.lol/1/trace/full/:splat"
+  status = 200
+  force = true

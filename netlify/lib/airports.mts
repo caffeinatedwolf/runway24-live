@@ -22,7 +22,7 @@ export const AIRPORTS: Record<string, Airport> = {
     lon: 174.7917,
     radiusNm: 25,
     zoom: 11,
-    runways: [{ ends: ["05R", "23L"], bearing: 54 }],
+    runways: [{ ends: ["05R", "23L"], bearing: 72 }],
   },
   WEL: {
     code: "WEL",
@@ -32,7 +32,7 @@ export const AIRPORTS: Record<string, Airport> = {
     lon: 174.8053,
     radiusNm: 20,
     zoom: 11,
-    runways: [{ ends: ["16", "34"], bearing: 177 }],
+    runways: [{ ends: ["16", "34"], bearing: 183 }],
   },
 }
 
