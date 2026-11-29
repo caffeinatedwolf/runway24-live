@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Hangar – Runway 24 Live</title>
+  <meta name="description" content="Collect the aircraft you've spotted at Auckland and Wellington. Earn badges, complete collections and level up.">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/hangar.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ffc629'/%3E%3Ctext x='16' y='23' font-family='Arial Black,Arial' font-weight='900' font-size='17' text-anchor='middle' fill='%23111'%3E24%3C/text%3E%3C/svg%3E">
+</head>
+<body class="hangar-page">
+  <header class="top">
+    <a class="brand" href="/"><span class="brand-word">RUNWAY</span><span class="brand-num">24</span><span class="brand-live"><i></i>LIVE</span></a>
+    <a class="nav-link" href="/">← Live map</a>
+    <div class="top-right" id="who"></div>
+  </header>
+
+  <main class="hangar">
+    <div class="toast" id="toast" hidden></div>
+
+    <!-- signed out -->
+    <section id="signin" class="signin" hidden>
+      <h1>My Hangar</h1>
+      <p class="lede">Collect every aircraft you see at Auckland and Wellington. Tap <b>“I saw it”</b> on any plane on the live map: we check it against our recordings, score it for rarity and add it to your collection.</p>
+      <div class="signin-card">
+        <button class="google" id="google-btn" hidden>
+          <svg viewBox="0 0 48 48" width="18" height="18"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+          Continue with Google
+        </button>
+        <div class="or" id="or" hidden><span>or</span></div>
+        <form id="email-form">
+          <label for="email">Sign in with a link sent to your email</label>
+          <div class="row">
+            <input type="email" id="email" required placeholder="you@example.com" autocomplete="email">
+            <button type="submit">Send link</button>
+          </div>
+        </form>
+        <p class="msg" id="signin-msg" hidden></p>
+        <p class="fine">No passwords. By signing in you agree to our <a href="/privacy.html">privacy notice</a>.</p>
+      </div>
+      <div class="how">
+        <div><b>1</b><span>Spot a plane at AKL or WLG</span></div>
+        <div><b>2</b><span>Tap it on the live map → <i>I saw it</i></span></div>
+        <div><b>3</b><span>It's checked, scored and added to your hangar</span></div>
+      </div>
+    </section>
+
+    <!-- signed in -->
+    <section id="mine" hidden>
+      <div class="hero">
+        <div class="hero-main">
+          <span class="hello" id="hello"></span>
+          <h1>My Hangar</h1>
+          <div class="level"><b id="level-n">1</b><div><span id="level-title">Fence watcher</span><div class="xp"><i id="xp-bar"></i></div><small id="xp-txt"></small></div></div>
+        </div>
+        <div class="totals">
+          <div><b id="t-aircraft">0</b><span>Aircraft</span></div>
+          <div><b id="t-types">0</b><span>Types</span></div>
+          <div><b id="t-airlines">0</b><span>Airlines</span></div>
+          <div><b id="t-points">0</b><span>Points</span></div>
+        </div>
+      </div>
+
+      <div class="rarest-card" id="rarest" hidden></div>
+
+      <h2>Badges</h2>
+      <div class="badges" id="badges"></div>
+
+      <h2>Collections</h2>
+      <div class="collections" id="collections"></div>
+
+      <h2>Sightings <small id="s-count"></small></h2>
+      <div class="sightings" id="sightings"></div>
+      <p class="empty-note" id="empty" hidden>No sightings yet. Head to the <a href="/">live map</a>, tap a plane you can see and press <b>I saw it</b>.</p>
+    </section>
+  </main>
+
+  <input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp,image/heic" hidden>
+  <script type="module" src="/hangar.js"></script>
+</body>
+</html>

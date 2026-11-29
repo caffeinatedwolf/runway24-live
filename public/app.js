@@ -544,6 +544,7 @@
         <div class="wide"><dt>Aircraft</dt><dd>${esc(sel.desc || meta[0] || "Unknown")}${meta[1] ? ` · ${esc(meta[1])}` : ""}</dd></div>
       </dl>
       ${d ? "" : '<p class="muted">Out of range now.</p>'}
+      ${d ? `<button class="saw-it" id="saw-it">✓ I saw it <small>add to My Hangar</small></button>` : ""}
       <div class="links">
         ${meta[1] ? `<a href="https://www.jetphotos.com/registration/${encodeURIComponent(meta[1])}" target="_blank" rel="noopener">Photos of ${esc(meta[1])}</a>` : ""}
         <a href="https://globe.adsb.lol/?icao=${encodeURIComponent(sel.hex)}" target="_blank" rel="noopener">Full history</a>
@@ -560,7 +561,29 @@
     return `<div class="progress"><i style="width:${pct.toFixed(1)}%"></i></div>
       <div class="prog-txt"><span>${Math.round(left).toLocaleString()} nm to go</span><span>${eta != null ? (eta >= 60 ? `~${Math.floor(eta / 60)} h ${eta % 60} min` : `~${eta} min`) : ""}</span></div>`;
   }
-  setInterval(() => state.selected && renderFlightCard(), 1000);
+  setInterval(() => state.selected && !document.activeElement?.closest?.("#flight") && renderFlightCard(), 1000);
+
+  // "I saw it": add the selected plane to My Hangar (checked against our recordings server-side).
+  $("flight").addEventListener("click", async (e) => {
+    const btn = e.target.closest("#saw-it");
+    if (!btn || !state.selected) return;
+    const t = Math.round(state.mode === "replay" ? state.playT : Date.now() / 1000);
+    const body = { hex: state.selected.hex, airport: state.airport, t };
+    btn.disabled = true;
+    try {
+      const r = await fetch("/api/hangar/sightings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 401) {
+        location.href = `/hangar.html?collect=${body.hex}&ap=${body.airport}&t=${t}`;
+        return;
+      }
+      if (r.ok) showNotice(`✈ Added to My Hangar${j.points ? `: +${j.points} points` : ""}. Rarity ${j.sighting.rarity} (${j.sighting.rarity_label}).`);
+      else if (r.status === 422 && state.mode === "live") showNotice("Our recorder hasn't logged this plane low enough yet. Try again in a minute.");
+      else showNotice(j.error || "Couldn't add it. Try again.");
+    } catch { showNotice("Couldn't add it. Check your connection."); }
+    btn.disabled = false;
+    setTimeout(hideNotice, 6000);
+  });
 
   // ---------- history ----------
   async function loadHistory(code, onlyRecent = false) {

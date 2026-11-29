@@ -1,0 +1,172 @@
+// My Hangar page
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const tier = (s) => (s >= 80 ? 4 : s >= 60 ? 3 : s >= 40 ? 2 : s >= 20 ? 1 : 0);
+const fmt = new Intl.DateTimeFormat("en-NZ", { timeZone: "Pacific/Auckland", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+const BADGE_ICONS = { first: "🛬", ten: "🔟", fifty: "🎯", hundred: "💯", heavy: "🐋", rare: "💎", vrare: "🔮", unicorn: "🦄", brass: "🎖️", paint: "🎨", photo: "📸", twocity: "🗺️", owl: "🦉" };
+
+function toast(msg, err = false) {
+  const t = $("toast");
+  t.textContent = msg; t.classList.toggle("err", err); t.hidden = false;
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => (t.hidden = true), 5000);
+}
+
+// Google sign-in runs through Netlify Identity. Loaded on demand; if Identity
+// isn't switched on for the site, the Google button just stays hidden.
+let identity = null;
+async function loadIdentity() {
+  try {
+    identity = await import("https://esm.sh/@netlify/identity@2.0.1");
+    return identity;
+  } catch { return null; }
+}
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { credentials: "same-origin", ...opts });
+  const j = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, data: j };
+}
+
+// ---------- sign in ----------
+async function setupSignin() {
+  $("signin").hidden = false; $("mine").hidden = true; $("who").innerHTML = "";
+  const id = await loadIdentity();
+  if (id) {
+    try {
+      const settings = await id.getSettings();
+      const providers = settings?.providers || settings?.external || {};
+      if (providers.google) { $("google-btn").hidden = false; $("or").hidden = false; }
+    } catch {}
+  }
+  $("google-btn").onclick = () => {
+    sessionStorage.setItem("r24-after", location.pathname + location.search);
+    identity.oauthLogin("google");
+  };
+  $("email-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const msg = $("signin-msg");
+    const r = await api("/api/auth/email", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: $("email").value, next: location.pathname + location.search }) });
+    msg.hidden = false; msg.classList.toggle("err", !r.ok);
+    msg.textContent = r.ok ? "Check your email for a sign-in link (it works for 20 minutes)." : r.data.error || "Couldn't send the link. Try again.";
+  };
+  const q = new URLSearchParams(location.search).get("signin");
+  if (q) { const m = $("signin-msg"); m.hidden = false; m.classList.add("err"); m.textContent = q === "expired" ? "That sign-in link has expired or was already used. Send a new one." : "That sign-in link wasn't valid."; }
+}
+
+// Returning from Google: swap the Identity session for ours.
+async function finishGoogle() {
+  if (!/(access_token|confirmation_token|error)=/.test(location.hash)) return false;
+  const id = await loadIdentity();
+  if (!id) return false;
+  try {
+    const res = await id.handleAuthCallback();
+    if (res?.user) {
+      const r = await api("/api/auth/identity", { method: "POST" });
+      if (r.ok) {
+        const after = sessionStorage.getItem("r24-after") || "/hangar.html";
+        sessionStorage.removeItem("r24-after");
+        location.replace(after);
+        return true;
+      }
+    }
+  } catch (e) { toast("Google sign-in didn't complete. Please try again.", true); }
+  history.replaceState(null, "", location.pathname + location.search);
+  return false;
+}
+
+// ---------- a sighting passed in from the live map (?collect=hex&ap=AKL&t=…) ----------
+async function collectFromLink() {
+  const p = new URLSearchParams(location.search);
+  const hex = p.get("collect");
+  if (!hex) return;
+  history.replaceState(null, "", location.pathname);
+  const r = await api("/api/hangar/sightings", { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ hex, airport: p.get("ap"), t: Number(p.get("t")) || undefined }) });
+  if (r.ok) toast(`✈ Added ${r.data.sighting.callsign || r.data.sighting.reg} to your hangar${r.data.points ? ` (+${r.data.points} points)` : ""}`);
+  else toast(r.data.error || "Couldn't add that sighting.", !r.data.already);
+}
+
+// ---------- render ----------
+async function render() {
+  const r = await api("/api/hangar");
+  if (r.status === 401) return setupSignin();
+  if (!r.ok) return toast("Couldn't load your hangar. Try refreshing.", true);
+  const h = r.data;
+  $("signin").hidden = true; $("mine").hidden = false;
+  $("who").innerHTML = `<span>${esc(h.user.email)}</span><button id="logout">Sign out</button>`;
+  $("logout").onclick = async () => { await api("/api/auth/logout", { method: "POST" }); try { await identity?.logout(); } catch {} location.reload(); };
+  $("hello").textContent = `Kia ora, ${h.user.name}`;
+  $("level-n").textContent = h.level;
+  $("level-title").textContent = h.title;
+  const span = h.nextLevelAt - h.levelFrom;
+  $("xp-bar").style.width = `${Math.min(100, ((h.points - h.levelFrom) / span) * 100)}%`;
+  $("xp-txt").textContent = `${h.points} points · ${h.nextLevelAt - h.points} to level ${h.level + 1}`;
+  $("t-aircraft").textContent = h.totals.aircraft;
+  $("t-types").textContent = h.totals.types;
+  $("t-airlines").textContent = h.totals.airlines;
+  $("t-points").textContent = h.points;
+
+  const rr = h.rarest;
+  $("rarest").hidden = !rr || rr.rarity < 20;
+  if (rr) $("rarest").innerHTML = `<span class="rpill t${tier(rr.rarity)}">${rr.rarity}</span><div><b>Your rarest sighting: ${esc(rr.type)} ${esc(rr.reg || "")}</b><small>${esc(rr.callsign || "")} at ${esc(rr.airport)} · ${fmt.format(new Date(rr.seen_at))} · ${esc(rr.rarity_label || "")}</small></div>`;
+
+  $("badges").innerHTML = h.badges.map((b) =>
+    `<div class="badge-tile ${b.got ? "got" : ""}" title="${esc(b.desc)}"><i>${BADGE_ICONS[b.id] || "🏅"}</i><div><b>${esc(b.name)}</b><small>${esc(b.desc)}</small></div></div>`).join("");
+
+  $("collections").innerHTML = h.collections.map((c) => {
+    const pct = c.total ? (c.have / c.total) * 100 : 0;
+    return `<div class="coll ${c.have && c.have === c.total ? "done" : ""}"><header><b>${esc(c.name)}</b><span>${c.have}/${c.total}</span></header>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="tiles">${c.items.map((i) => `<span class="tile ${i.got ? "got" : ""}" title="${esc(i.label)}">${esc(i.code === i.label ? i.code : (i.label.split(" · ")[0] === i.code ? i.code : i.label))}</span>`).join("")}</div>
+      ${c.growing ? "<small>Grows as we record more of this fleet.</small>" : ""}</div>`;
+  }).join("");
+
+  $("s-count").textContent = h.sightings.length ? `(${h.sightings.length})` : "";
+  $("empty").hidden = !!h.sightings.length;
+  $("sightings").innerHTML = h.sightings.map((s) => `
+    <div class="s-row" data-id="${s.id}">
+      <span class="rpill t${tier(s.rarity)}">${s.rarity}</span>
+      <div><b>${esc(s.callsign || s.reg || s.hex.toUpperCase())}</b> ${esc(s.type || "")} ${esc(s.reg || "")}
+        <small>${esc(s.airport)} · ${fmt.format(new Date(s.seen_at))} · ${esc(s.rarity_label || "")}${s.military ? " · military" : ""}</small></div>
+      <div class="s-actions">
+        ${s.has_photo ? `<img src="/api/hangar/photo/${s.id}" alt="Your photo" loading="lazy" data-zoom>` : `<button data-photo>📷 Add photo</button>`}
+        <button data-del title="Remove">✕</button>
+      </div>
+    </div>`).join("");
+}
+
+// sightings actions
+let photoFor = null;
+$("sightings").addEventListener("click", async (e) => {
+  const row = e.target.closest(".s-row"); if (!row) return;
+  const id = row.dataset.id;
+  if (e.target.closest("[data-photo]")) { photoFor = id; $("photo-input").value = ""; $("photo-input").click(); }
+  if (e.target.closest("[data-del]")) {
+    if (!confirm("Remove this sighting from your hangar? Its photo will be deleted too.")) return;
+    const r = await api(`/api/hangar/sightings/${id}`, { method: "DELETE" });
+    r.ok ? render() : toast("Couldn't remove it.", true);
+  }
+  const img = e.target.closest("[data-zoom]");
+  if (img) {
+    const lb = document.createElement("div"); lb.className = "lightbox"; lb.innerHTML = `<img src="${img.src}" alt="">`;
+    lb.onclick = () => lb.remove(); document.body.appendChild(lb);
+  }
+});
+$("photo-input").addEventListener("change", async (e) => {
+  const f = e.target.files[0]; if (!f || !photoFor) return;
+  if (f.size > 5 * 1024 * 1024) return toast("Photos must be under 5 MB.", true);
+  toast("Uploading photo…");
+  const r = await fetch(`/api/hangar/photo/${photoFor}`, { method: "PUT", headers: { "content-type": f.type || "image/jpeg" }, body: f });
+  const j = await r.json().catch(() => ({}));
+  if (r.ok) { toast("📸 Photo added (+5 points)"); render(); } else toast(j.error || "Upload failed.", true);
+});
+
+// ---------- start ----------
+(async () => {
+  if (await finishGoogle()) return;
+  const me = await api("/api/auth/me");
+  if (!me.data.user) return setupSignin();
+  await collectFromLink();
+  await render();
+})();

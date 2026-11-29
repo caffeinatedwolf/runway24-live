@@ -19,6 +19,11 @@ createServer(async (req, res) => {
     const r = await fetch("https://api.adsb.lol/v2/" + url.pathname.slice(10))
     res.writeHead(r.status, { "content-type": "application/json" }); return res.end(Buffer.from(await r.arrayBuffer()))
   }
+  // demo My Hangar (DEMO_HANGAR=1): pretend to be signed in with sample data
+  if (process.env.DEMO_HANGAR && url.pathname === "/api/auth/me") { res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify({ user: { id: 1, email: "dave@example.com", name: "Dave" } })) }
+  if (process.env.DEMO_HANGAR && url.pathname === "/api/hangar") { res.writeHead(200, { "content-type": "application/json" }); return res.end(readFileSync("dev/hangar-demo.json")) }
+  if (url.pathname.startsWith("/api/hangar/photo/")) { res.writeHead(302, { location: "https://dummyimage.com/600x400/1a2027/ffc629&text=Your+photo" }); return res.end() }
+  if (url.pathname.startsWith("/api/auth/") || url.pathname.startsWith("/api/hangar")) { res.writeHead(401, { "content-type": "application/json" }); return res.end(JSON.stringify({ user: null, error: "Please sign in" })) }
   const rm = url.pathname.match(/^\/api\/rarity\/([A-Za-z]+)$/)
   if (rm) {
     const { updateStats } = await import("../public/rarity.mjs")

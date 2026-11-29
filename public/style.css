@@ -277,3 +277,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .rarity { position: relative; }
 .h2-link { float: right; color: var(--muted); font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 11px; }
 .h2-link:hover { color: var(--sign); }
+
+/* My Hangar hooks on the map page */
+.hangar-link { color: #111; background: var(--sign); text-decoration: none; font-weight: 700; font-size: 13px; padding: 6px 12px; border-radius: 6px; white-space: nowrap; }
+.saw-it { width: 100%; margin: 4px 0 10px; background: #4ade80; color: #0b1a10; border: 0; border-radius: 7px; padding: 9px; font-weight: 800; font-size: 14px; }
+.saw-it small { font-weight: 500; opacity: .75; margin-left: 4px; }
+.saw-it:disabled { opacity: .6; }
+@media (max-width: 860px) { .hangar-link { margin-left: auto; } .saw-it small { display: none; } }

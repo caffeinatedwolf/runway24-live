@@ -113,6 +113,11 @@ export function updateStats(stats, frames, meta, now) {
       const plane = { hex, cs, type: m[0], reg: m[1], cat: m[2], mil: !!m[3] };
       const r0 = rarity(plane, stats, t);
       if (f) { f.v++; f.last = t; } else stats.frames[hex] = { v: 1, first: t, last: t };
+      const fr = stats.frames[hex];
+      if (m[1]) fr.r = m[1];
+      if (m[0]) fr.ty = m[0];
+      const al = airlineOf(cs);
+      if (al) fr.a = al;
       const bump = (o, k) => { if (!k) return; const e = (o[k] ??= { v: 0, first: t, last: t }); e.v++; e.last = t; };
       bump(stats.types, m[0]);
       bump(stats.airlines, airlineOf(cs));
