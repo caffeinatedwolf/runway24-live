@@ -32,7 +32,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .brand-live i { width: 8px; height: 8px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 0 0 #ff3b3b88; animation: pulse 1.8s infinite; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 #ff3b3b88 } 70% { box-shadow: 0 0 0 8px #ff3b3b00 } 100% { box-shadow: 0 0 0 0 #ff3b3b00 } }
 
-.airports { display: flex; gap: 6px; }
+.airports { display: flex; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.airports::-webkit-scrollbar { display: none; }
+.airports button { flex: none; }
+.airports button:not(.on) span { display: none; } /* names only on the selected airport, so 5+ airports fit */
 .airports button {
   background: transparent; border: 1px solid var(--line); border-radius: 4px;
   padding: 5px 10px; font-family: var(--mono); font-weight: 700; letter-spacing: .06em;

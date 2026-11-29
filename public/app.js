@@ -18,6 +18,26 @@
       code: "WLG", name: "Wellington", lat: -41.3272, lon: 174.8053, radiusNm: 20, zoom: 13,
       runways: [{ ends: ["16", "34"], a: [-41.317458, 174.807532], b: [-41.335902, 174.806299], hdg: 183 }],
     },
+    CHC: {
+      code: "CHC", name: "Christchurch", lat: -43.4890, lon: 172.5321, radiusNm: 20, zoom: 12,
+      runways: [
+        { ends: ["02", "20"], a: [-43.497601, 172.522003], b: [-43.474989, 172.548286], hdg: 41 },
+        { ends: ["11", "29"], a: [-43.484278, 172.524414], b: [-43.494381, 172.540883], hdg: 131 },
+      ],
+    },
+    PMR: {
+      code: "PMR", name: "Palmerston North", lat: -40.3206, lon: 175.6170, radiusNm: 20, zoom: 13,
+      runways: [{ ends: ["07", "25"], a: [-40.3201, 175.6030], b: [-40.3201, 175.6260], hdg: 90 }],
+    },
+    LAX: {
+      code: "LAX", name: "Los Angeles", tz: "America/Los_Angeles", lat: 33.9425, lon: -118.4081, radiusNm: 12, zoom: 13,
+      runways: [
+        { ends: ["06L", "24R"], a: [33.949119, -118.431187], b: [33.952112, -118.401954], hdg: 83 },
+        { ends: ["06R", "24L"], a: [33.94682, -118.434693], b: [33.95047, -118.399063], hdg: 83 },
+        { ends: ["07L", "25R"], a: [33.935556, -118.422089], b: [33.939881, -118.379794], hdg: 83 },
+        { ends: ["07R", "25L"], a: [33.933659, -118.419074], b: [33.937371, -118.3827], hdg: 83 },
+      ],
+    },
   };
 
   // Spotting locations. "ends" = runway ends whose traffic you see well from here.
@@ -53,9 +73,28 @@
       { name: "Evans Bay beach", lat: -41.316326, lon: 174.80271, ends: ["16"],
         sees: "Runway 16 arrivals low over the bay.", best: "Afternoons from ~3pm" },
     ],
+    // Christchurch Airport's planespotter guide; positions approximate.
+    CHC: [
+      { name: "Pound Road", lat: -43.5062, lon: 172.5085, ends: ["02"],
+        sees: "Runway 02 arrivals on short final.", best: "1pm until sunset" },
+      { name: "Harewood Road (western end)", lat: -43.4790, lon: 172.5530, ends: ["02", "20"],
+        sees: "Main runway and taxiway from the east side. Closed to cars at the end: walk the last bit.", best: "Sunrise to ~11am" },
+    ],
+    PMR: [],
+    // Positions approximate.
+    LAX: [
+      { name: "In-N-Out Burger & Landing View Park", lat: 33.9533, lon: -118.3964, ends: ["24R", "24L"],
+        sees: "Heavies low overhead on final for 24R. Sepulveda Blvd & 92nd St. Park across the street.", best: "Summer evenings" },
+      { name: "Imperial Hill (Clutter's Park)", lat: 33.9297, lon: -118.4095, ends: ["25L", "25R", "07L", "07R"],
+        sees: "Hilltop view over the south runways: 25R departures and 25L arrivals. Benches and coin binoculars.", best: "Good all day" },
+      { name: "Proud Bird restaurant", lat: 33.9345, lon: -118.3786, ends: ["25L"],
+        sees: "Runway 25L arrivals passing close by. 11022 Aviation Blvd.", best: "Good all day" },
+      { name: "Dockweiler Beach (Vista del Mar)", lat: 33.9330, lon: -118.4440, ends: ["24L", "24R", "25L", "25R"],
+        sees: "Departures climbing out over the ocean.", best: "Afternoon" },
+    ],
   };
 
-  const TZ = "Pacific/Auckland";
+  const DEFAULT_TZ = "Pacific/Auckland";
   const LIVE_POLL_MS = 8000;
   const HISTORY_REFRESH_MS = 60000;
   const TRAIL_SECONDS = 600;
@@ -157,8 +196,14 @@
 
   // ---------- helpers ----------
   const $ = (id) => document.getElementById(id);
-  const fmtTime = new Intl.DateTimeFormat("en-NZ", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false });
-  const fmtDay = new Intl.DateTimeFormat("en-NZ", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" });
+  // times are shown in the selected airport's local time
+  let fmtTime, fmtDay, fmtWhen;
+  function setTimeZone(tz) {
+    fmtTime = new Intl.DateTimeFormat("en-NZ", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false });
+    fmtDay = new Intl.DateTimeFormat("en-NZ", { timeZone: tz, weekday: "short", day: "numeric", month: "short" });
+    fmtWhen = new Intl.DateTimeFormat("en-NZ", { timeZone: tz, weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+  }
+  setTimeZone(DEFAULT_TZ);
   const hhmm = (t) => fmtTime.format(new Date(t * 1000));
   const toRad = (d) => (d * Math.PI) / 180;
   const toDeg = (r) => (r * 180) / Math.PI;
@@ -291,13 +336,14 @@
     drawSpots(ap);
     styleApproaches();
   }
+  const isActive = (end) => !!state.activeEnds && state.activeEnds.has(end);
   function styleApproaches() {
     for (const { end, line } of approachLines) {
-      const on = end === state.activeEnd;
+      const on = isActive(end);
       line.setStyle(on ? { color: "#3ddc84", opacity: 0.85, weight: 2, dashArray: "10 6" } : { color: "#ffffff", opacity: 0.3, weight: 1.5, dashArray: "6 8" });
     }
-    for (const el of document.querySelectorAll(".rwy-tag")) el.classList.toggle("on", el.dataset.end === state.activeEnd);
-    for (const el of document.querySelectorAll(".spot-pin")) el.classList.toggle("good", !!state.activeEnd && el.dataset.ends.split(",").includes(state.activeEnd));
+    for (const el of document.querySelectorAll(".rwy-tag")) el.classList.toggle("on", isActive(el.dataset.end));
+    for (const el of document.querySelectorAll(".spot-pin")) el.classList.toggle("good", el.dataset.ends.split(",").some(isActive));
   }
 
   // ---------- spotting locations ----------
@@ -308,7 +354,7 @@
       const m = L.marker([s.lat, s.lon], { pane: "spots",
         icon: L.divIcon({ className: "", html: `<div class="spot-pin${s.official ? " official" : ""}" data-ends="${s.ends.join(",")}">${SPOT_ICON}</div>`, iconSize: [28, 28], iconAnchor: [14, 14] }) });
       m.bindPopup(() => {
-        const good = state.activeEnd && s.ends.includes(state.activeEnd);
+        const good = s.ends.some(isActive);
         return `<div class="pop spot"><h3>${esc(s.name)}</h3>
           ${s.official ? '<div class="badge">Official viewing area</div>' : ""}
           <p>${esc(s.sees)}</p>
@@ -633,9 +679,29 @@
   }
 
   // ---------- arrivals / departures ----------
-  function runwayFor(ap, trk) {
-    const rw = ap.runways[0];
-    return angDiff(trk, rw.hdg) < 90 ? rw.ends[0] : rw.ends[1];
+  // Pick the runway whose direction matches the track; with parallel runways, the one nearest the plane.
+  function runwayFor(ap, trk, lat, lon) {
+    let best = null, bestScore = Infinity;
+    for (const rw of ap.runways) {
+      const off = Math.min(angDiff(trk, rw.hdg), angDiff(trk, (rw.hdg + 180) % 360));
+      if (off > 30) continue;
+      const mid = [(rw.a[0] + rw.b[0]) / 2, (rw.a[1] + rw.b[1]) / 2];
+      const across = lat == null ? 0 : crossTrackNm(lat, lon, mid, rw.hdg);
+      const score = off / 10 + across;
+      if (score < bestScore) { bestScore = score; best = rw; }
+    }
+    if (!best) best = ap.runways[0];
+    return angDiff(trk, best.hdg) < 90 ? best.ends[0] : best.ends[1];
+  }
+  function crossTrackNm(lat, lon, mid, hdg) {
+    const d = distNm(mid[0], mid[1], lat, lon);
+    const brg = bearingDeg(mid[0], mid[1], lat, lon);
+    return Math.abs(d * Math.sin(toRad(brg - hdg)));
+  }
+  function bearingDeg(lat1, lon1, lat2, lon2) {
+    const y = Math.sin(toRad(lon2 - lon1)) * Math.cos(toRad(lat2));
+    const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) - Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lon2 - lon1));
+    return (toDeg(Math.atan2(y, x)) + 360) % 360;
   }
 
   function detectMovements(tracks, ap) {
@@ -677,7 +743,7 @@
     const type = meta[0] || "";
     return {
       kind, hex, t, cs: pts[i][7], type, reg: meta[1] || "",
-      rwy: trk == null ? "" : runwayFor(ap, trk),
+      rwy: trk == null ? "" : runwayFor(ap, trk, pts[i][1], pts[i][2]),
       notable: RARE_TYPES.has(type) || meta[2] === HEAVY_CAT || !!meta[3],
       mil: !!meta[3],
       small: meta[2] === "A1" || meta[2] === "B1",
@@ -697,10 +763,12 @@
       if (m.t > upTo || !m.rwy || ref - m.t > 3600) continue;
       votes[m.rwy] = (votes[m.rwy] || 0) + (m.small ? 0.25 : 1);
     }
-    const best = Object.entries(votes).sort((a, b) => b[1] - a[1])[0];
-    const active = best ? best[0] : null;
+    // busy airports land on several runways at once: count every end with a fair share of the top one's traffic
+    const ranked = Object.entries(votes).sort((a, b) => b[1] - a[1]);
+    const ends = ranked.filter(([, v]) => v >= Math.max(1, ranked[0]?.[1] * 0.3)).map(([e]) => e).sort();
+    const active = ends.length ? ends.join(" / ") : null;
     $("rwy").textContent = active || "—";
-    if (active !== state.activeEnd) { state.activeEnd = active; styleApproaches(); }
+    if (active !== state.activeEnd) { state.activeEnd = active; state.activeEnds = new Set(ends); styleApproaches(); }
     const span = state.tMax - state.tMin;
     $("stats-note").textContent = (filtering() ? "Filtered · " : "") + (state.mode === "replay"
       ? `Up to ${hhmm(state.playT || state.tMax)} in the replay`
@@ -726,7 +794,6 @@
     const el = $("notable");
     const top = (state.stats?.top || []).filter((v) => passes([v.type, v.reg, v.cat, v.mil ? 1 : 0], v.cs, v.hex));
     if (!top.length) { el.innerHTML = `<li class="empty">${state.stats ? "Nothing rare yet. The engine learns as it records." : "Loading…"}</li>`; return; }
-    const fmtWhen = new Intl.DateTimeFormat("en-NZ", { timeZone: TZ, weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
     el.innerHTML = top.slice(0, 10).map((v) =>
       `<li data-hex="${esc(v.hex)}" data-t="${v.t}" title="${esc((v.why || []).join("; "))}"><span class="rpill t${tierOf(v.score)}">${v.score}</span><span><b>${esc(v.type || "?")}</b> ${esc(v.cs)} <small>${esc(v.reg)}</small><br><small class="why">${esc((v.why || [])[0] || v.label)}</small></span><span class="when">${fmtWhen.format(new Date(v.t * 1000))}</span></li>`).join("");
   }
@@ -1053,7 +1120,7 @@
 
   function buildAirportButtons() {
     $("airports").innerHTML = Object.values(AIRPORTS).map((a) =>
-      `<button data-code="${a.code}" class="${a.code === state.airport ? "on" : ""}">${a.code}<span>${a.name}</span></button>`).join("");
+      `<button data-code="${a.code}" title="${a.name}" class="${a.code === state.airport ? "on" : ""}">${a.code}<span>${a.name}</span></button>`).join("");
     $("airports").addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b || b.dataset.code === state.airport) return;
       selectAirport(b.dataset.code, state.mode);
@@ -1064,11 +1131,14 @@
     state.airport = code;
     for (const b of $("airports").children) b.classList.toggle("on", b.dataset.code === code);
     const ap = AIRPORTS[code];
+    setTimeZone(ap.tz || DEFAULT_TZ);
+    $("clock").textContent = fmtTime.format(new Date());
+    $("clock-label").textContent = ap.tz ? `${ap.code} time` : "NZ time";
     map.setView([ap.lat, ap.lon], ap.zoom);
     document.title = `Runway 24 Live – ${ap.name} Airport live and 24-hour replay`;
     $("alerts-airport").value = code;
     $("alerts-ap-name").textContent = ap.name;
-    state.tracks = new Map(); state.hoursLoaded = new Map(); state.movements = []; state.activeEnd = null;
+    state.tracks = new Map(); state.hoursLoaded = new Map(); state.movements = []; state.activeEnd = null; state.activeEnds = new Set();
     state.live = new Map(); state.liveTrail = new Map(); state.tMin = state.tMax = 0; state.playT = 0;
     clearMarkers(); clearSelection(); drawAirport(ap); renderPanels();
     state.stats = null; renderRarest();
@@ -1111,6 +1181,12 @@
     if (m?.data) { selectPlane(pendingFocus.toLowerCase()); $("flight-fit").click(); pendingFocus = null; }
   }, 1000);
   setTimeout(() => (pendingFocus = null), 60000);
+  // links like runway24.live/#lax switch airport even when the page is already open
+  window.addEventListener("hashchange", () => {
+    const [h, m] = location.hash.replace("#", "").split("/");
+    const c = (h || "").toUpperCase();
+    if (AIRPORTS[c] && c !== state.airport) selectAirport(c, m === "replay" ? "replay" : "live");
+  });
   const [hashAp, hashMode] = location.hash.replace("#", "").split("/");
   const startAp = AIRPORTS[(hashAp || "").toUpperCase()] ? hashAp.toUpperCase() : "AKL";
   buildAirportButtons();

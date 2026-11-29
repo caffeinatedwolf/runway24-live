@@ -224,15 +224,16 @@ export async function checkAlerts(statsByAirport: Record<string, any> = {}) {
   const sent = sentStore()
   const day = new Date().toISOString().slice(0, 10)
 
-  for (const ap of Object.values(AIRPORTS)) {
+  // all airports in parallel, so more airports don't push the run past its time limit
+  await Promise.all(Object.values(AIRPORTS).map(async (ap) => {
     const mine = live.filter((s) => s.airports.includes(ap.code))
-    if (!mine.length) continue
+    if (!mine.length) return
     let data: any
     try {
-      const r = await fetch(`https://api.adsb.lol/v2/lat/${ap.lat}/lon/${ap.lon}/dist/250`, { signal: AbortSignal.timeout(8000) })
-      if (!r.ok) continue
+      const r = await fetch(`https://api.adsb.lol/v2/lat/${ap.lat}/lon/${ap.lon}/dist/${ap.alertNm ?? 250}`, { signal: AbortSignal.timeout(8000) })
+      if (!r.ok) return
       data = await r.json()
-    } catch { continue }
+    } catch { return }
 
     const mails: Mail[] = []
     for (const a of data.ac ?? []) {
@@ -265,5 +266,5 @@ export async function checkAlerts(statsByAirport: Record<string, any> = {}) {
       for (const h of hits) mails.push(alertEmail(h.s, ap, p, route, etaMin, h.why!, rar))
     }
     if (mails.length) await sendMail(mails)
-  }
+  }))
 }

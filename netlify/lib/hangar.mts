@@ -78,7 +78,7 @@ export async function buildHangar(sightings: Sighting[]) {
     id: f.id, name: f.name, total: f.types.length,
     items: f.types.map(([code, label]) => ({ code, label, got: types.has(code) })),
   }))
-  // fleets (from the recorder's airframe list for both airports)
+  // fleets (from the recorder's airframe list for every airport)
   const allFrames: Record<string, any> = {}
   for (const code of Object.keys(AIRPORTS)) {
     const st = (await statsStore().get(code, { type: "json" })) as any
@@ -113,7 +113,7 @@ export async function buildHangar(sightings: Sighting[]) {
     { id: "brass", name: "Top brass", desc: "Spot a military aircraft", got: sightings.some((s) => s.military) },
     { id: "paint", name: "Paint job", desc: "Spot a special livery", got: sightings.some((s) => s.reg && LIVERIES[s.reg]) },
     { id: "photo", name: "Shutterbug", desc: "Add a photo to a sighting", got: sightings.some((s) => s.has_photo) },
-    { id: "twocity", name: "Two-city spotter", desc: "Spot at Auckland and Wellington", got: new Set(sightings.map((s) => s.airport)).size >= 2 },
+    { id: "twocity", name: "Two-city spotter", desc: "Spot at two different airports", got: new Set(sightings.map((s) => s.airport)).size >= 2 },
     { id: "owl", name: "Night owl", desc: "A sighting between 10 pm and 5 am", got: sightings.some((s) => { const h = nzHour(s.seen_at); return h >= 22 || h < 5 }) },
   ]
 

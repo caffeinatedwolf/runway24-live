@@ -93,7 +93,8 @@ function worldReason(w) {
   if (w >= 50) return "one of very few still flying";
   if (w >= 35) return "rare type worldwide";
   if (w >= 20) return "uncommon type worldwide";
-  return "less common type";
+  if (w >= 10) return "less common type";
+  return "common type worldwide";
 }
 
 // Collector side: fold new frames into stats. frames: [[t, rows]]; meta: {hex: [type, reg, cat, mil]}
