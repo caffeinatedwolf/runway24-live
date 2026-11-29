@@ -958,12 +958,20 @@
     return { t, rows, meta };
   }
 
+  // The free feed has the odd slow or failed request. Planes keep gliding on their last course meanwhile,
+  // so retry quickly and only say something if it keeps failing for ~20 seconds.
+  let liveFails = 0, liveBusy = false;
   async function pollLive() {
+    if (liveBusy) return;
+    liveBusy = true;
+    try { await pollLiveOnce(); } finally { liveBusy = false; }
+  }
+  async function pollLiveOnce() {
     const code = state.airport;
     const ap = AIRPORTS[code];
     if (document.hidden) return;
     try {
-      const res = await fetch(`/api/adsb/lat/${ap.lat}/lon/${ap.lon}/dist/${ap.radiusNm}`);
+      const res = await fetch(`/api/adsb/lat/${ap.lat}/lon/${ap.lon}/dist/${ap.radiusNm}`, { signal: AbortSignal.timeout(7000) });
       if (!res.ok) throw new Error(res.status);
       const d = parseAdsb(await res.json());
       if (code !== state.airport) return;
@@ -978,9 +986,12 @@
       }
       state.live = fresh;
       $("n-air").textContent = d.rows.filter((r) => r[4] != null).length;
+      liveFails = 0;
       hideNotice();
     } catch (e) {
-      showNotice("Live data is taking a breather. Retrying…");
+      liveFails++;
+      if (liveFails >= 3) showNotice("The live feed is slow right now. Still trying…");
+      if (liveFails === 1) setTimeout(() => state.mode === "live" && code === state.airport && pollLive(), 2000);
     }
   }
 
@@ -990,7 +1001,7 @@
     for (const [hex, { row, meta, at }] of state.live) {
       const [, cs, lat, lon, alt, gs, trk, vr] = row;
       if (!passes(meta, cs, hex)) continue;
-      const dt = Math.min((now - at) / 1000, 15);
+      const dt = Math.min((now - at) / 1000, 25); // keep gliding through a missed update or two
       let plat = lat, plon = lon;
       if (alt != null && gs > 30) {
         const dnm = (gs * dt) / 3600;
