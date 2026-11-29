@@ -298,3 +298,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .wrapped-link { color: var(--sign); border: 1px solid var(--sign); text-decoration: none; font-weight: 700; font-size: 13px; padding: 5px 11px; border-radius: 6px; white-space: nowrap; }
 @media (max-width: 860px) { .wrapped-link { margin-left: auto; } .wrapped-link + .hangar-link { margin-left: 0; } }
+
+/* Then & Now */
+.basemap .then-btn { border-left: 1px solid var(--line); border-radius: 0 4px 4px 0; margin-left: 3px; }
+.basemap .then-btn.on { background: #f2c94c; color: #011030; }
+.then-years { position: absolute; left: 12px; top: 92px; z-index: 500; display: flex; flex-wrap: wrap; gap: 4px; max-width: calc(100% - 80px);
+  background: #010c24d9; border: 1px solid var(--line); border-radius: 6px; padding: 4px; }
+.then-years[hidden] { display: none; }
+.then-years button { background: none; border: 1px solid transparent; color: var(--text); font: 700 12px var(--mono); padding: 3px 8px; border-radius: 4px; }
+.then-years button.on { border-color: #f2c94c; color: #f2c94c; }
+.then-divider { position: absolute; top: 0; bottom: 0; width: 0; z-index: 450; pointer-events: none; }
+.then-divider[hidden] { display: none; }
+.then-divider::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1.5px; width: 3px; background: #f2c94c; box-shadow: 0 0 8px #000a; }
+.then-divider i { position: absolute; top: 50%; left: -22px; width: 44px; height: 44px; margin-top: -22px; border-radius: 50%; background: #f2c94c; color: #011030;
+  display: grid; place-items: center; font: 800 20px/1 var(--sans); font-style: normal; pointer-events: auto; cursor: ew-resize; box-shadow: 0 2px 10px #000a; touch-action: none; }
+.then-lbl { position: absolute; bottom: 34px; padding: 3px 8px; border-radius: 4px; background: #010c24d9; font: 700 13px var(--mono); white-space: nowrap; }
+.then-lbl.l { right: 10px; color: #f2c94c; }
+.then-lbl.r { left: 10px; color: var(--text); }
+@media (max-width: 860px) { .then-years { top: 100px; } }

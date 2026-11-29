@@ -38,8 +38,11 @@
         <label class="toggle"><input type="checkbox" id="spots-toggle" checked> Spotting spots</label>
       </div>
       <div class="basemap" id="basemap" role="group" aria-label="Map style">
-        <button data-base="sat">Satellite</button><button data-base="dark">Map</button>
+        <button data-base="sat">Satellite</button><button data-base="dark">Map</button><button data-then class="then-btn" title="Compare with historical aerial photos">Then &amp; Now</button>
       </div>
+      <!-- Then & Now: historical LINZ aerial photo on the left of the divider, today on the right -->
+      <div class="then-years" id="then-years" hidden></div>
+      <div class="then-divider" id="then-divider" hidden><span class="then-lbl l" id="then-lbl"></span><span class="then-lbl r">Today</span><i aria-hidden="true">⟷</i></div>
 
       <section class="flight" id="flight" hidden aria-live="polite">
         <div class="flight-tools">

@@ -292,6 +292,9 @@
     if (name === "sat" && !satHere()) name = "dark";
     baseName = name;
     $("basemap").hidden = !satHere();
+    const tb = document.querySelector(".then-btn");
+    if (tb) tb.hidden = !(satLayer && (THEN[state.airport] || []).length);
+    if (name !== "sat" && then?.on) toggleThen(false);
     for (const [n, layer] of [["sat", satLayer], ["dark", darkLayer]]) {
       if (!layer) continue;
       if (n === name && !map.hasLayer(layer)) layer.addTo(map);
@@ -300,7 +303,73 @@
     document.body.classList.toggle("base-sat", name === "sat");
     for (const b of document.querySelectorAll("#basemap button")) b.classList.toggle("on", b.dataset.base === name);
   }
-  $("basemap").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setBase(b.dataset.base); });
+  $("basemap").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-then")) return toggleThen();
+    setBase(b.dataset.base);
+  });
+
+  // ---------- Then & Now: LINZ historical aerial photos, compared with today by a draggable divider ----------
+  // [label, LINZ imagery id] per airport, picked for good coverage of the airfield.
+  const THEN = {
+    AKL: [["1939", "01JXKGDXCFSP9KRSCRDBF99E4P"], ["1950s", "01JXKJDP9GEQAHQQMF9FG6WDZD"], ["1975", "01JXKGDTS4PZDRWMVWPG7Y14S8"],
+          ["1978", "01JXKMK2R6DRSF1Y6CD76JP1AG"], ["1987", "01H8J8R67E85JMKT8V72CB4CYB"], ["2000", "01JXKTKSVQ1TBRKGE0FMPCKE3X"]],
+    WLG: [["1979", "01H8JPJDFB33PWKWJQ2KRQR7FE"], ["1987", "01H8JPJ6EXWAXJ64YMESWMMP65"], ["1991", "01HYM3FK2KH59RNSDH56S00W86"],
+          ["2000", "01H8JPK000T892DXZPPJSDBB42"], ["2004", "01H8JJ5NT8WP4ZHH19HHH9PB8S"]],
+    CHC: [["1984", "01H8JBHNP6T2JMTWR8H2Y0CF5R"], ["1994", "01H8JBJ0NCEJE52EBJM3E969RE"], ["2000", "01H8JBJ795K7W1XASZCVY5D630"]],
+    PMR: [["1979", "01H8JBNGNNFY6NHKPW46811CR9"], ["1990s", "01KZT1THFHB2ZBP510GEG972QF"], ["1995", "01H8JFKD2GA5NA444DRQXF0SER"],
+          ["2001", "01H8JJWNQ32F3VY5BF8Q5HQ4JF"]],
+  };
+  const then = { on: false, layer: null, year: null, frac: 0.5 };
+  const thenFor = () => (satLayer ? THEN[state.airport] || [] : []);
+  function toggleThen(force) {
+    then.on = force ?? !then.on;
+    if (then.on && !thenFor().length) then.on = false;
+    document.querySelector(".then-btn")?.classList.toggle("on", then.on);
+    $("then-years").hidden = $("then-divider").hidden = !then.on;
+    if (!then.on) { if (then.layer) map.removeLayer(then.layer); then.layer = null; return; }
+    if (baseName !== "sat") setBase("sat");
+    const list = thenFor();
+    $("then-years").innerHTML = list.map(([y], i) => `<button data-i="${i}">${y}</button>`).join("");
+    showThen(Math.max(0, list.findIndex(([y]) => y === then.year)));
+  }
+  function showThen(i) {
+    const [year, id] = thenFor()[i];
+    then.year = year;
+    for (const b of $("then-years").children) b.classList.toggle("on", Number(b.dataset.i) === i);
+    $("then-lbl").textContent = year;
+    if (then.layer) map.removeLayer(then.layer);
+    then.layer = L.tileLayer(`https://basemaps.linz.govt.nz/v1/tiles/${id}/WebMercatorQuad/{z}/{x}/{y}.webp?api=${encodeURIComponent(CFG.linzKey)}`, {
+      maxZoom: 20, maxNativeZoom: 17, zIndex: 5, className: "sat-tiles",
+      attribution: `${year} aerial photo <a href="https://basemaps.linz.govt.nz" target="_blank">sourced from LINZ</a> CC BY 4.0`,
+    }).addTo(map);
+    then.layer.on("load tileload", clipThen);
+    clipThen();
+  }
+  function clipThen() {
+    if (!then.on || !then.layer) return;
+    const size = map.getSize(), x = Math.round(size.x * then.frac);
+    $("then-divider").style.left = x + "px";
+    const nw = map.containerPointToLayerPoint([0, 0]), cut = map.containerPointToLayerPoint([x, size.y]);
+    const c = then.layer.getContainer();
+    if (c) c.style.clip = `rect(${nw.y}px, ${cut.x}px, ${cut.y}px, ${nw.x}px)`;
+  }
+  map.on("move zoom resize zoomend moveend", clipThen);
+  $("then-years").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) showThen(Number(b.dataset.i)); });
+  (() => {
+    const handle = $("then-divider").querySelector("i");
+    let drag = false;
+    const moveTo = (clientX) => {
+      const r = map.getContainer().getBoundingClientRect();
+      then.frac = Math.min(0.98, Math.max(0.02, (clientX - r.left) / r.width));
+      clipThen();
+    };
+    handle.addEventListener("pointerdown", (e) => { drag = true; handle.setPointerCapture(e.pointerId); e.preventDefault(); e.stopPropagation(); });
+    handle.addEventListener("pointermove", (e) => { if (drag) moveTo(e.clientX); });
+    handle.addEventListener("pointerup", () => (drag = false));
+    handle.addEventListener("pointercancel", () => (drag = false));
+    L.DomEvent.disableClickPropagation(handle);
+  })();
   setBase(baseName);
 
   const airportLayer = L.layerGroup().addTo(map);
@@ -1180,6 +1249,7 @@
     for (const b of $("airports").children) b.classList.toggle("on", b.dataset.code === code);
     const ap = AIRPORTS[code];
     setTimeZone(ap.tz || DEFAULT_TZ);
+    if (then.on) toggleThen(false);
     setBase(wantBase, false);
     $("clock").textContent = fmtTime.format(new Date());
     $("clock-label").textContent = ap.tz ? `${ap.code} time` : "NZ time";
