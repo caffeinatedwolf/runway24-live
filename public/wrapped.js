@@ -11,28 +11,9 @@
   // keep in step with the live map
   const AIRPORTS = [["AKL", "Auckland"], ["WLG", "Wellington"], ["CHC", "Christchurch"], ["PMR", "Palmerston North"], ["LAX", "Los Angeles"]];
 
-  const AIRLINES = {
-    ANZ: "Air New Zealand", JST: "Jetstar", QFA: "Qantas", VOZ: "Virgin Australia", SDA: "Sounds Air", QLK: "QantasLink", NZM: "Air New Zealand (Mount Cook)",
-    ALK: "SriLankan", SIA: "Singapore Airlines", CPA: "Cathay Pacific", UAE: "Emirates", QTR: "Qatar Airways", AAL: "American Airlines", UAL: "United Airlines",
-    DAL: "Delta Air Lines", SWA: "Southwest", ASA: "Alaska Airlines", JBU: "JetBlue", ACA: "Air Canada", WJA: "WestJet", AAR: "Asiana", KAL: "Korean Air",
-    JAL: "Japan Airlines", ANA: "ANA", CCA: "Air China", CES: "China Eastern", CSN: "China Southern", CAL: "China Airlines", EVA: "EVA Air", FJI: "Fiji Airways",
-    ANG: "Air Niugini", ACI: "Aircalin", THT: "Air Tahiti Nui", HAL: "Hawaiian Airlines", LAN: "LATAM", AFR: "Air France", BAW: "British Airways",
-    DLH: "Lufthansa", KLM: "KLM", VIR: "Virgin Atlantic", ETD: "Etihad", THY: "Turkish Airlines", MXY: "Breeze", NKS: "Spirit", FFT: "Frontier",
-    FDX: "FedEx", UPS: "UPS", GTI: "Atlas Air", CLX: "Cargolux", GBA: "Gulf Air", CVA: "Air Chathams", MDK: "Air Napier", RXA: "Rex",
-    TAI: "Avianca El Salvador", ELY: "El Al", SJX: "Starlux", AMX: "Aeroméxico", VOI: "Volaris", SKW: "SkyWest", ENY: "Envoy", RPA: "Republic",
-    LFT: "Life Flight", GBY: "Garden City Helicopters", KZR: "Air Astana", NZB: "Air NZ (Bombardier)",
-  };
-  const TYPES = {
-    B789: "Boeing 787-9", B788: "Boeing 787-8", B78X: "Boeing 787-10", B77W: "Boeing 777-300ER", B772: "Boeing 777-200", B77L: "Boeing 777-200LR",
-    B744: "Boeing 747-400", B748: "Boeing 747-8", B738: "Boeing 737-800", B38M: "Boeing 737 MAX 8", B39M: "Boeing 737 MAX 9", B739: "Boeing 737-900",
-    B737: "Boeing 737-700", B763: "Boeing 767-300", B752: "Boeing 757-200", A320: "Airbus A320", A20N: "Airbus A320neo", A321: "Airbus A321",
-    A21N: "Airbus A321neo", A319: "Airbus A319", BCS3: "Airbus A220-300", A332: "Airbus A330-200", A333: "Airbus A330-300", A339: "Airbus A330neo",
-    A359: "Airbus A350-900", A35K: "Airbus A350-1000", A388: "Airbus A380", AT76: "ATR 72-600", AT75: "ATR 72-500", DH8C: "Dash 8-300",
-    DH8D: "Dash 8-400", SF34: "Saab 340", B190: "Beech 1900", C208: "Cessna Caravan", E75L: "Embraer 175", E75S: "Embraer 175", E190: "Embraer 190",
-    CRJ9: "CRJ-900", CRJ7: "CRJ-700", C17: "Boeing C-17", C30J: "C-130J Hercules", P8: "Boeing P-8 Poseidon", PC12: "Pilatus PC-12",
-  };
-  const airline = (c) => AIRLINES[c] || c;
-  const typeName = (c) => TYPES[c] || c;
+  // shared names from /airlines.js
+  const airline = (c) => R24.AIRLINES[c]?.[1] || c;
+  const typeName = (c) => R24.TYPES[c] || c;
   const tierOf = (s) => (s >= 80 ? 4 : s >= 60 ? 3 : s >= 40 ? 2 : s >= 20 ? 1 : 0);
   const dayFmt = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-NZ", { weekday: "short", day: "numeric", month: "long", timeZone: "UTC" });
   const hourLbl = (h) => `${String(h).padStart(2, "0")}:00`;

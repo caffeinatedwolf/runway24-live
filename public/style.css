@@ -326,3 +326,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* phones only: expand the compact flight card */
 .more-btn { display: none; width: 100%; margin-top: 6px; background: none; border: 1px solid var(--line); color: var(--sign); border-radius: 6px; padding: 6px; font-size: 13px; font-weight: 600; }
+
+/* airline colour badges (brand colour + two-letter code) */
+.al-badge { display: inline-block; font: 800 10px/1 var(--mono); padding: 3px 4px 2px; border-radius: 3px; margin-right: 5px; vertical-align: 1px; letter-spacing: .02em; box-shadow: 0 0 0 1px #ffffff30; }
+.al-badge.sm { font-size: 9px; padding: 2px 3px 1px; margin-right: 3px; }
+.fl-head h3 .al-badge { font-size: 12px; vertical-align: 3px; }
+.plane .lbl .al-badge { text-shadow: none; }
+.board tr.mv td { border-top: 1px solid var(--line); padding-bottom: 1px; }
+.board tr.mv-sub td { border-top: 0; padding: 0 4px 6px; font: 11px/1.35 var(--sans); color: var(--muted); white-space: normal; }
+.board tr.mv-sub .cs { font-family: var(--mono); font-size: 10px; opacity: .8; }
+.board tr.mv:hover td, .board tr.mv:hover + tr.mv-sub td, .board tr.mv-sub:hover td { background: #0f2242; }
+.notable .who { color: var(--text); opacity: .85; }

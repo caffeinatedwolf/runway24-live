@@ -514,7 +514,12 @@
     m.plane.classList.toggle("sel", state.selected?.hex === hex);
     const tier = tierOf(rarityOf(hex, meta, p.cs).score);
     if (tier !== m.tier) { m.tier = tier; m.plane.dataset.rare = tier >= 2 ? tier : ""; }
-    if (p.cs !== m.label) { m.label = p.cs; m.lbl.textContent = p.cs; }
+    if (p.cs !== m.label) {
+      m.label = p.cs;
+      const al = R24.airline(p.cs);
+      const num = String(p.cs).slice(3).replace(/^0+(?=\d)/, "");
+      m.lbl.innerHTML = al && al.iata && num ? `${R24.badge(p.cs, true)}${esc(num)}` : esc(p.cs);
+    }
     setTrail(m, state.mode === "replay" && state.lightTrails ? null : trailPts);
     m.data = { ...p, meta };
     m.seen = true;
@@ -693,8 +698,8 @@
     const rarHtml = rar.score > 0 || state.stats ? `<div class="rarity t${tierOf(rar.score)}"><b>${rar.score}</b><div><span>${esc(rar.label || "Common")}${rar.learning ? ' <i title="Still learning what is normal here">· learning</i>' : ""}</span><small>${esc(rar.reasons.join(" · ") || "an everyday visitor here")}</small></div><a class="r-help" href="/rarity.html" target="_blank" title="How rarity scores work">?</a></div>` : "";
     card.innerHTML = `
       <div class="fl-head">
-        <h3>${esc(sel.cs)}</h3>
-        <span>${esc(r?.airline?.name || "")}</span>
+        <h3>${R24.badge(sel.cs)}${esc(sel.cs)}</h3>
+        <span>${esc(R24.airline(sel.cs) ? `${R24.airline(sel.cs).name}${R24.airline(sel.cs).iata ? " · flight " + R24.ticket(sel.cs) : ""}` : r?.airline?.name || R24.operator(sel.cs, meta[1], meta[3]))}</span>
       </div>
       ${routeHtml}
       ${rarHtml}
@@ -703,7 +708,7 @@
         <div><dt>Speed</dt><dd>${d ? `${d.gs} kt <small>${Math.round(d.gs * 1.852)} km/h</small>` : "—"}</dd></div>
         <div><dt>Climb / descent</dt><dd>${vr}</dd></div>
         <div><dt>Heading</dt><dd>${d ? `${d.trk}°` : "—"}</dd></div>
-        <div class="wide"><dt>Aircraft</dt><dd>${esc(sel.desc || meta[0] || "Unknown")}${meta[1] ? ` · ${esc(meta[1])}` : ""}</dd></div>
+        <div class="wide"><dt>Aircraft</dt><dd>${esc(R24.TYPES[meta[0]] || sel.desc || meta[0] || "Unknown")}${meta[1] ? ` · ${esc(meta[1])}` : ""}</dd></div>
       </dl>
       ${d ? "" : '<p class="muted">Out of range now.</p>'}
       ${d ? `<button class="saw-it" id="saw-it">✓ I saw it <small>add to My Hangar</small></button>` : ""}
@@ -903,11 +908,46 @@
     if (!moves.length) {
       board.innerHTML = `<tr><td colspan="5" class="empty">Waiting for the first movement…</td></tr>`;
     } else {
-      board.innerHTML = moves.slice(0, 80).map((m) =>
-        `<tr data-hex="${esc(m.hex)}" data-t="${m.t}"><td>${hhmm(m.t)}</td><td class="fl">${rarePill(m)}${esc(m.cs)}</td><td>${esc(m.type)}</td><td><span class="tag ${m.kind === "ARR" ? "arr" : "dep"}">${m.kind}</span></td><td>${esc(m.rwy)}</td></tr>`,
-      ).join("");
+      // two lines per movement: the board, then who / what / where in plain English for newcomers
+      board.innerHTML = moves.slice(0, 80).map((m, i) => {
+        const al = R24.airline(m.cs);
+        const who = al ? `${al.name} <span class="cs">${esc(m.cs)}</span>` : esc(R24.operator(m.cs, m.meta?.[1], m.meta?.[3]) || (m.meta?.[1] || "Private or local flight"));
+        const what = R24.typeName(m.type);
+        return `<tr data-hex="${esc(m.hex)}" data-t="${m.t}" class="mv"><td>${hhmm(m.t)}</td><td class="fl">${rarePill(m)}${flightLabel(m.cs)}</td><td>${esc(m.type)}</td><td><span class="tag ${m.kind === "ARR" ? "arr" : "dep"}">${m.kind}</span></td><td>${esc(m.rwy)}</td></tr>
+          <tr data-hex="${esc(m.hex)}" data-t="${m.t}" class="mv-sub"><td></td><td colspan="4">${who}${what ? ` · ${esc(what)}` : ""}<span class="rt" data-rt="${esc(m.cs)}" data-kind="${m.kind}">${i < 30 ? routeText(m.cs, m.kind) : ""}</span></td></tr>`;
+      }).join("");
     }
     renderRarest();
+  }
+
+  // [NZ] 104 – the airline's colour badge plus the number on the ticket; anything else shows its callsign
+  function flightLabel(cs) {
+    const al = R24.airline(cs);
+    return al && al.iata ? `${R24.badge(cs, true)}<span>${esc(String(cs).slice(3).replace(/^0+(?=\d)/, ""))}</span>` : al ? `${R24.badge(cs, true)}<span>${esc(cs)}</span>` : `<span>${esc(cs)}</span>`;
+  }
+  // " · from Sydney" / " · to Sydney" when the published route involves this airport
+  const routeKnown = new Map(), routeQueue = [];
+  let routeBusy = 0;
+  function routeText(cs, kind) {
+    if (!R24.airline(cs)) return "";
+    if (!routeKnown.has(cs)) { if (!routeQueue.includes(cs)) routeQueue.push(cs); pumpRoutes(); return ""; }
+    const r = routeKnown.get(cs);
+    const here = (a) => a && (a.iata_code === state.airport);
+    const city = (a) => esc(a.municipality || a.name || a.iata_code);
+    if (!r) return "";
+    if (kind === "ARR" && here(r.destination) && r.origin) return ` · from ${city(r.origin)}`;
+    if (kind === "DEP" && here(r.origin) && r.destination) return ` · to ${city(r.destination)}`;
+    return "";
+  }
+  function pumpRoutes() {
+    while (routeBusy < 4 && routeQueue.length) {
+      const cs = routeQueue.shift();
+      routeBusy++;
+      lookupRoute(cs).then((r) => {
+        routeKnown.set(cs, r || null);
+        for (const el of document.querySelectorAll(`[data-rt="${CSS.escape(cs)}"]`)) el.innerHTML = routeText(cs, el.dataset.kind);
+      }).finally(() => { routeBusy--; pumpRoutes(); });
+    }
   }
 
   function rarePill(m) {
@@ -920,7 +960,7 @@
     const top = (state.stats?.top || []).filter((v) => passes([v.type, v.reg, v.cat, v.mil ? 1 : 0], v.cs, v.hex));
     if (!top.length) { el.innerHTML = `<li class="empty">${state.stats ? "Nothing rare yet. The engine learns as it records." : "Loading…"}</li>`; return; }
     el.innerHTML = top.slice(0, 10).map((v) =>
-      `<li data-hex="${esc(v.hex)}" data-t="${v.t}" title="${esc((v.why || []).join("; "))}"><span class="rpill t${tierOf(v.score)}">${v.score}</span><span><b>${esc(v.type || "?")}</b> ${esc(v.cs)} <small>${esc(v.reg)}</small><br><small class="why">${esc((v.why || [])[0] || v.label)}</small></span><span class="when">${fmtWhen.format(new Date(v.t * 1000))}</span></li>`).join("");
+      `<li data-hex="${esc(v.hex)}" data-t="${v.t}" title="${esc((v.why || []).join("; "))}"><span class="rpill t${tierOf(v.score)}">${v.score}</span><span><b>${esc(R24.typeName(v.type) || "?")}</b> ${R24.badge(v.cs, true)}${esc(v.cs)} <small>${esc(v.reg)}</small><br>${R24.operator(v.cs, v.reg, v.mil) ? `<small class="who">${esc(R24.operator(v.cs, v.reg, v.mil))}</small> · ` : ""}<small class="why">${esc((v.why || [])[0] || v.label)}</small></span><span class="when">${fmtWhen.format(new Date(v.t * 1000))}</span></li>`).join("");
   }
 
   function jumpTo(hex, t) {
