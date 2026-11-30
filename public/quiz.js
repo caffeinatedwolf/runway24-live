@@ -29,7 +29,7 @@
     quiz = r && r.ok ? await r.json() : null;
     if (!quiz || !quiz.questions?.length) { $("q-body").innerHTML = '<div class="w-empty">Couldn\'t load today\'s challenge. Try again in a minute.</div>'; return; }
     $("q-num").textContent = `#${quiz.number}`;
-    document.title = `Daily Challenge #${quiz.number} – Runway 24 Live`;
+    document.title = `Squawk #${quiz.number}: the daily aviation quiz – Runway 24 Live`;
     const done = load()[quiz.day];
     render(done);
     showStreak(localStreak(quiz.day));
@@ -86,13 +86,13 @@
       ex.innerHTML = `${res.right ? '<b class="ok">Correct.</b>' : '<b class="no">Not this time.</b>'} ${esc(res.explain)}`;
     });
     const grid = d.results.map((x) => (x.right ? "✈️" : "⬜")).join("");
-    const share = `Runway 24 Daily #${quiz.number}  ${d.score}/${d.of}\n${grid}\nrunway24.live/quiz`;
-    const line = d.score === d.of ? "Perfect score. Cleared to land." : d.score >= 3 ? "Nice flying." : "Holding pattern. Try again tomorrow.";
+    const share = `Squawk #${quiz.number}  ${d.score}/${d.of}\n${grid}\nThe daily aviation quiz: runway24.live/squawk`;
+    const line = d.score === d.of ? "Perfect score. Cleared to land." : d.score >= 3 ? "Nice flying." : d.score === 0 ? "Squawk 7700: mayday! Try again tomorrow." : "Holding pattern. Try again tomorrow.";
     $("q-result").innerHTML = `<div class="q-result">
       <div class="score">${d.score}<small>/${d.of}</small></div>
       <div><div class="grid">${grid}</div><div>${line}</div></div>
       <div class="acts"><button id="q-share">Share result</button></div>
-      <p class="note">${d.signedIn === false ? 'Your streak is saved in this browser. <a href="/hangar.html">Sign in to My Hangar</a> to join the leaderboard and keep your streak on any device.' : d.already ? "You'd already played today, so your first score is the one on the leaderboard." : "Back tomorrow for five new questions."} New challenge in <span id="q-next"></span>.</p>
+      <p class="note">${d.signedIn === false ? 'Your streak is saved in this browser. <a href="/hangar.html">Sign in to My Hangar</a> to join the leaderboard and keep your streak on any device.' : d.already ? "You'd already played today, so your first score is the one on the leaderboard." : "Back tomorrow for the next Squawk."} Next Squawk in <span id="q-next"></span>.</p>
     </div>`;
     $("q-share").addEventListener("click", async () => {
       if (navigator.share) { try { await navigator.share({ text: share }); return; } catch {} }

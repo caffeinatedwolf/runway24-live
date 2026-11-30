@@ -5,7 +5,7 @@ import { dailyStore } from "./daily.mts"
 // @ts-ignore plain JS module shared with the browser
 import { LIVERIES } from "../../public/rarity.mjs"
 
-// Daily Challenge: five questions a day, the same for everyone, built from our own recordings.
+// Squawk, the daily aviation quiz: five questions a day, the same for everyone, built from our own recordings.
 // Generated on the first request of the NZ day and kept, so everyone gets the same set.
 
 export const QUIZ_EPOCH = "2026-11-30" // Daily #1

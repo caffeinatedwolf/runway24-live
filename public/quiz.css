@@ -1,5 +1,7 @@
 .q-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px; }
 .q-head h1 span { color: var(--sign); font-family: var(--mono); }
+.q-head .lede b { color: var(--text); }
+.q-why { font-size: 13px; color: var(--muted); margin: 6px 0 0; max-width: 640px; }
 .q-streak { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; text-align: center; }
 .q-streak b { display: block; font: 900 28px/1 var(--mono); color: #f2c94c; }
 .q-streak span { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }

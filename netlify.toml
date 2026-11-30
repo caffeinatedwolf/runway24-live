@@ -26,7 +26,12 @@
   to = "/aircraft.html"
   status = 200
 
-# Daily Challenge: share links use runway24.live/quiz
+# Squawk (the daily quiz): share links use runway24.live/squawk; /quiz still works
+[[redirects]]
+  from = "/squawk"
+  to = "/quiz.html"
+  status = 200
+
 [[redirects]]
   from = "/quiz"
   to = "/quiz.html"
