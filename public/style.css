@@ -227,7 +227,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @media (max-width: 860px) {
   .flight { top: auto; bottom: 30px; left: 8px; width: auto; right: 8px; padding: 10px 12px; }
   .mode-replay .flight { bottom: 150px; }
-  .flight:not(.expanded) .fine, .flight:not(.expanded) .links, .flight:not(.expanded) .fl-head span, .flight:not(.expanded) .next-stop small { display: none; }
+  .flight:not(.expanded) .fine, .flight:not(.expanded) .links, .flight:not(.expanded) .fl-head > span, .flight:not(.expanded) .next-stop small { display: none; }
   .flight .stats-grid .wide { grid-column: 1 / -1; }
   .flight.expanded { max-height: 68vh; overflow-y: auto; overscroll-behavior: contain; }
   .flight.expanded .stats-grid { grid-template-columns: repeat(2, 1fr); }
@@ -337,3 +337,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .board tr.mv-sub .cs { font-family: var(--mono); font-size: 10px; opacity: .8; }
 .board tr.mv:hover td, .board tr.mv:hover + tr.mv-sub td, .board tr.mv-sub:hover td { background: #0f2242; }
 .notable .who { color: var(--text); opacity: .85; }
+
+/* my location */
+.locate-btn { width: 34px; height: 34px; background: #fff; border: 2px solid #0003 !important; border-radius: 4px; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.locate-btn svg { width: 18px; height: 18px; fill: #555; stroke: #555; stroke-width: 2; }
+.locate-btn.on svg { fill: #1a73e8; stroke: #1a73e8; }
+.locate-btn.wait svg { animation: me-pulse 1s infinite; }
+.me-dot { position: relative; }
+.me-dot i { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; background: #1a73e8; border: 3px solid #fff; box-shadow: 0 0 0 4px #1a73e855, 0 1px 4px #000a; box-sizing: border-box; animation: me-glow 2s infinite; }
+.me-dot span { position: absolute; left: 12px; top: -8px; font: 700 11px/16px var(--sans); color: #fff; background: #1a73e8; padding: 0 6px; border-radius: 8px; white-space: nowrap; }
+@keyframes me-glow { 0%, 100% { box-shadow: 0 0 0 3px #1a73e866, 0 1px 4px #000a; } 50% { box-shadow: 0 0 0 9px #1a73e822, 0 1px 4px #000a; } }
+@keyframes me-pulse { 50% { opacity: .35; } }
+.from-me { margin: 6px 0 2px; font-size: 13px; color: #9cc7ff; }
+.from-me b { color: #fff; }

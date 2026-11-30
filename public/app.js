@@ -268,6 +268,60 @@
   const map = L.map("map", { zoomControl: false, attributionControl: true, preferCanvas: false, zoomSnap: 0.5 })
     .setView([ap0.lat, ap0.lon], ap0.zoom);
   L.control.zoom({ position: "topright" }).addTo(map);
+
+  // ---------- "Where am I": the visitor's own position, from their device. Never sent to us. ----------
+  const me = { on: false, watch: null, marker: null, ring: null, pos: null, first: true };
+  const LocateControl = L.Control.extend({
+    options: { position: "topright" },
+    onAdd() {
+      const b = L.DomUtil.create("button", "leaflet-bar locate-btn");
+      b.type = "button"; b.title = "Show my location"; b.setAttribute("aria-label", "Show my location");
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8" fill="none"/></svg>';
+      L.DomEvent.disableClickPropagation(b);
+      b.addEventListener("click", () => (me.on ? stopLocate() : startLocate()));
+      return b;
+    },
+  });
+  new LocateControl().addTo(map);
+  function startLocate() {
+    if (!navigator.geolocation) return showNotice("Your browser can't share its location.");
+    me.on = true; me.first = true;
+    document.querySelector(".locate-btn")?.classList.add("on", "wait");
+    try { localStorage.setItem("r24-locate", "1"); } catch {}
+    me.watch = navigator.geolocation.watchPosition(onPos, (err) => {
+      stopLocate();
+      showNotice(err.code === 1 ? "Location is blocked. Allow it for runway24.live in your browser settings to see yourself on the map." : "Couldn't get your location just now.");
+    }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
+  }
+  function stopLocate() {
+    me.on = false;
+    if (me.watch != null) navigator.geolocation.clearWatch(me.watch);
+    me.watch = null; me.pos = null;
+    if (me.marker) { map.removeLayer(me.marker); map.removeLayer(me.ring); me.marker = me.ring = null; }
+    document.querySelector(".locate-btn")?.classList.remove("on", "wait");
+    try { localStorage.removeItem("r24-locate"); } catch {}
+  }
+  function onPos(p) {
+    const ll = [p.coords.latitude, p.coords.longitude];
+    me.pos = { lat: ll[0], lon: ll[1], acc: p.coords.accuracy };
+    document.querySelector(".locate-btn")?.classList.remove("wait");
+    if (!me.marker) {
+      me.ring = L.circle(ll, { radius: p.coords.accuracy, color: "#4da3ff", weight: 1, fillColor: "#4da3ff", fillOpacity: 0.12, interactive: false }).addTo(map);
+      me.marker = L.marker(ll, { icon: L.divIcon({ className: "", html: '<div class="me-dot"><i></i><span>You</span></div>', iconSize: [0, 0] }), keyboard: false, zIndexOffset: 900 }).addTo(map);
+    } else { me.marker.setLatLng(ll); me.ring.setLatLng(ll).setRadius(p.coords.accuracy); }
+    if (me.first) {
+      me.first = false;
+      const ap = AIRPORTS[state.airport];
+      const km = distNm(ll[0], ll[1], ap.lat, ap.lon) * 1.852;
+      if (km < 60) map.fitBounds(L.latLngBounds([ll, [ap.lat, ap.lon]]).pad(0.3), { maxZoom: 14 });
+      else showNotice(`You're ${Math.round(km).toLocaleString()} km from ${ap.name}. Pick your nearest airport to see yourself on the map.`);
+    }
+  }
+  // turn it back on next visit if the visitor already allowed it (no fresh prompt)
+  try {
+    if (localStorage.getItem("r24-locate") && navigator.permissions)
+      navigator.permissions.query({ name: "geolocation" }).then((st) => { if (st.state === "granted") startLocate(); }).catch(() => {});
+  } catch {}
   map.createPane("approach"); map.getPane("approach").style.zIndex = 380;
   map.createPane("light"); map.getPane("light").style.zIndex = 390; map.getPane("light").style.pointerEvents = "none";
   map.createPane("spots"); map.getPane("spots").style.zIndex = 610;
@@ -703,6 +757,7 @@
       </div>
       ${routeHtml}
       ${rarHtml}
+      ${d && me.pos ? `<div class="from-me">${fromMe(d)}</div>` : ""}
       <dl class="stats-grid">
         <div><dt>Altitude</dt><dd>${alt}</dd></div>
         <div><dt>Speed</dt><dd>${d ? `${d.gs} kt <small>${Math.round(d.gs * 1.852)} km/h</small>` : "—"}</dd></div>
@@ -719,6 +774,13 @@
         <a href="https://globe.adsb.lol/?icao=${encodeURIComponent(sel.hex)}" target="_blank" rel="noopener">Full history</a>
       </div>
       <p class="fine">${r?.corrected ? "This flight number covers more than one leg: departure taken from the flight's actual path." : "Route from adsbdb.com (scheduled route; may differ on the day)."}</p>`;
+  }
+  // "3.4 km from you, to the north-east" (straight-line, ground distance)
+  function fromMe(d) {
+    const km = distNm(me.pos.lat, me.pos.lon, d.lat, d.lon) * 1.852;
+    const dirs = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+    const dir = dirs[Math.round(bearingDeg(me.pos.lat, me.pos.lon, d.lat, d.lon) / 45) % 8];
+    return km < 0.3 ? "<b>Right above you</b>" : `<b>${km < 10 ? km.toFixed(1) : Math.round(km).toLocaleString()} km</b> from you, to the ${dir}`;
   }
   function progressHtml(r, d) {
     if (!d || !r.origin?.latitude || !r.destination?.latitude) return "";
