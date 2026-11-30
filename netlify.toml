@@ -25,3 +25,9 @@
   from = "/aircraft/*"
   to = "/aircraft.html"
   status = 200
+
+# Daily Challenge: share links use runway24.live/quiz
+[[redirects]]
+  from = "/quiz"
+  to = "/quiz.html"
+  status = 200

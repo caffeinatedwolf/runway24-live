@@ -5,3 +5,4 @@ dev/*.log
 dev/hangar-demo.json
 dev/wrapped-*.json
 dev/aircraft-demo.json
+dev/quiz-demo.json

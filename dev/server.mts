@@ -53,7 +53,19 @@ createServer(async (req, res) => {
     if (!existsSync(f)) { res.writeHead(404); return res.end("{}") }
     return res.end(readFileSync(f))
   }
-  if (req.method === "POST") { res.writeHead(200); return res.end("ok") }
+  if (req.method === "POST" && !url.pathname.startsWith("/api/quiz/")) { res.writeHead(200); return res.end("ok") }
+  // Daily Challenge demo (dev/quiz-demo.json, a full quiz with answers)
+  if (url.pathname.startsWith("/api/quiz/")) {
+    const q = JSON.parse(readFileSync("dev/quiz-demo.json", "utf8"))
+    res.writeHead(200, { "content-type": "application/json" })
+    if (url.pathname.endsWith("/today")) return res.end(JSON.stringify({ day: q.day, number: q.number, questions: q.questions.map(({ kind, prompt, options, svg }: any) => ({ kind, prompt, options, svg })) }))
+    if (url.pathname.endsWith("/board")) return res.end(JSON.stringify({ day: q.day, players: 3, top: [{ name: "Dave", score: 5 }, { name: "Mia", score: 4 }, { name: "Spotter 7", score: 2 }], me: null }))
+    let body = ""; for await (const c of req) body += c
+    const answers = JSON.parse(body).answers
+    const results = q.questions.map((x: any, i: number) => ({ correct: x.answer, right: answers[i] === x.answer, explain: x.explain }))
+    return res.end(JSON.stringify({ day: q.day, number: q.number, score: results.filter((x: any) => x.right).length, of: 5, results, signedIn: false }))
+  }
+  if (url.pathname === "/quiz") url.pathname = "/quiz.html"
   // Aircraft DNA demo (dev/aircraft-demo.json)
   if (url.pathname.startsWith("/api/aircraft/")) {
     const f = "dev/aircraft-demo.json"

@@ -350,3 +350,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes me-pulse { 50% { opacity: .35; } }
 .from-me { margin: 6px 0 2px; font-size: 13px; color: #9cc7ff; }
 .from-me b { color: #fff; }
+
+.daily-link { color: #f2c94c; border: 1px solid #f2c94c; text-decoration: none; font-weight: 700; font-size: 13px; padding: 5px 11px; border-radius: 6px; white-space: nowrap; }
+@media (max-width: 860px) { .daily-link { margin-left: auto; } .daily-link ~ .wrapped-link { margin-left: 0; } }
