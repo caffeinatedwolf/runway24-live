@@ -83,9 +83,11 @@
     return /^[A-Z]{3}$/.test(code) && /\d/.test(String(cs).slice(3, 4) || "") ? A[code] && { icao: code, iata: A[code][0], name: A[code][1], bg: A[code][2], fg: A[code][3] } : null;
   };
   // "ANZ104" -> "NZ104", the number on the passenger's ticket
+  // Alphanumeric callsigns (ANZ186M) are air-traffic-control codes, not ticket numbers: no ticket number for those.
+  const isFlightNo = (cs) => /^[A-Z]{3}\d{1,4}$/.test(String(cs || ""));
   const ticket = (cs) => {
     const a = airline(cs);
-    return a && a.iata ? a.iata + String(cs).slice(3).replace(/^0+(?=\d)/, "") : String(cs || "");
+    return a && a.iata && isFlightNo(cs) ? a.iata + String(cs).slice(3).replace(/^0+(?=\d)/, "") : String(cs || "");
   };
   // who flies it, when it isn't an airline: RNZAF regs are NZ + 4 digits
   const operator = (cs, reg, mil) => {
@@ -102,5 +104,5 @@
     if (!a) return "";
     return `<span class="al-badge${small ? " sm" : ""}" style="background:${a.bg};color:${a.fg}" title="${a.name}">${a.iata || a.icao}</span>`;
   };
-  window.R24 = Object.assign(window.R24 || {}, { AIRLINES: A, TYPES: T, airline, ticket, operator, typeName, badge });
+  window.R24 = Object.assign(window.R24 || {}, { AIRLINES: A, TYPES: T, airline, ticket, isFlightNo, operator, typeName, badge });
 })();

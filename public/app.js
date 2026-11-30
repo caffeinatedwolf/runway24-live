@@ -572,7 +572,7 @@
       m.label = p.cs;
       const al = R24.airline(p.cs);
       const num = String(p.cs).slice(3).replace(/^0+(?=\d)/, "");
-      m.lbl.innerHTML = al && al.iata && num ? `${R24.badge(p.cs, true)}${esc(num)}` : esc(p.cs);
+      m.lbl.innerHTML = al && al.iata && R24.isFlightNo(p.cs) ? `${R24.badge(p.cs, true)}${esc(num)}` : al ? `${R24.badge(p.cs, true)}${esc(p.cs)}` : esc(p.cs);
     }
     setTrail(m, state.mode === "replay" && state.lightTrails ? null : trailPts);
     m.data = { ...p, meta };
@@ -646,6 +646,31 @@
     }
     return best && aptObj(best);
   }
+  // No published route (private flights, Air NZ regional callsigns like ANZ186M): work it out from the plane.
+  // Departure = where we saw it take off. Arrival = an airport it's descending towards (marked "probably").
+  async function inferRoute(path, d) {
+    let origin = null, destination = null;
+    if (path?.fromLow && path.length) origin = await nearestAirport(path[0][0], path[0][1], 8);
+    if (d && d.alt != null && d.vr < -250 && d.alt < 14000) {
+      const list = await loadAirports();
+      let best = null, bestD = Infinity;
+      for (const a of list) {
+        if (Math.abs(a[3] - d.lat) > 1.6 || Math.abs(a[4] - d.lon) > 2.2) continue;
+        const dist = distNm(d.lat, d.lon, a[3], a[4]);
+        if (dist > 90) continue;
+        const off = angDiff(d.trk, bearingDeg(d.lat, d.lon, a[3], a[4]));
+        // ahead of it, and the lower it is the closer the airport should be
+        if ((off < 25 || dist < 6) && dist < Math.max(8, d.alt / 250) && dist < bestD) { bestD = dist; best = a; }
+      }
+      destination = best && aptObj(best);
+    } else if (d && d.alt == null) {
+      destination = await nearestAirport(d.lat, d.lon, 3); // on the ground there
+    }
+    if (!origin && !destination) return null;
+    if (origin && destination && sameApt(origin, destination) && d?.alt != null) destination = { ...destination, local: true };
+    return { origin, destination, inferred: true, destGuess: !!destination && d?.alt != null };
+  }
+
   async function checkRoute(route, path, pos) {
     if (!route?.origin || !path?.fromLow || !path.length) return route;
     const dep = await nearestAirport(path[0][0], path[0][1], 8);
@@ -676,7 +701,7 @@
       const T = state.mode === "replay" ? state.playT : Date.now() / 1000;
       sel.path = flightPathAt(trace.pts, T);
     }
-    sel.route = await checkRoute(route, sel.path, m.marker.getLatLng());
+    sel.route = (await checkRoute(route, sel.path, m.marker.getLatLng())) || (await inferRoute(sel.path, m.data));
     if (token !== selToken) return;
     drawFlight();
     renderFlightCard();
@@ -740,9 +765,9 @@
     const routeHtml = r === undefined
       ? '<div class="route muted">Looking up route…</div>'
       : r
-        ? `<div class="route"><div><b>${esc(r.origin.iata_code || r.origin.icao_code)}</b><span>${esc(r.origin.municipality || r.origin.name)}</span></div>
+        ? `<div class="route"><div>${r.origin ? `<b>${esc(r.origin.iata_code || r.origin.icao_code)}</b><span>${esc(r.origin.municipality || r.origin.name)}</span>` : "<b>?</b><span>Took off out of range</span>"}</div>
              <div class="arrow">✈</div>
-             ${r.destination ? `<div><b>${esc(r.destination.iata_code || r.destination.icao_code)}</b><span>${esc(r.destination.municipality || r.destination.name)}</span></div>` : '<div><b>?</b><span>Not published</span></div>'}</div>
+             ${r.destination ? `<div><b>${esc(r.destination.iata_code || r.destination.icao_code)}</b><span>${esc(r.destination.municipality || r.destination.name)}${r.destGuess ? " (probably)" : ""}</span></div>` : `<div><b>?</b><span>${r.inferred ? "Not known yet" : "Not published"}</span></div>`}</div>
            ${progressHtml(r, d)}
            ${r.nextStop ? `<div class="next-stop"><span>Next stop</span><b>${esc(r.nextStop.iata_code || r.nextStop.icao_code)}</b> ${esc(r.nextStop.municipality || r.nextStop.name)} <small>same flight number, continues after landing</small></div>` : ""}`
         : '<div class="route muted">No published route (private, training or local flight)</div>';
@@ -753,7 +778,7 @@
     card.innerHTML = `
       <div class="fl-head">
         <h3>${R24.badge(sel.cs)}${esc(sel.cs)}</h3>
-        <span>${esc(R24.airline(sel.cs) ? `${R24.airline(sel.cs).name}${R24.airline(sel.cs).iata ? " · flight " + R24.ticket(sel.cs) : ""}` : r?.airline?.name || R24.operator(sel.cs, meta[1], meta[3]))}</span>
+        <span>${esc(R24.airline(sel.cs) ? `${R24.airline(sel.cs).name}${R24.airline(sel.cs).iata && R24.isFlightNo(sel.cs) ? " · flight " + R24.ticket(sel.cs) : ""}` : r?.airline?.name || R24.operator(sel.cs, meta[1], meta[3]))}</span>
       </div>
       ${routeHtml}
       ${rarHtml}
@@ -773,7 +798,7 @@
         ${meta[1] ? `<a href="https://www.jetphotos.com/registration/${encodeURIComponent(meta[1])}" target="_blank" rel="noopener">Photos of ${esc(meta[1])}</a>` : ""}
         <a href="https://globe.adsb.lol/?icao=${encodeURIComponent(sel.hex)}" target="_blank" rel="noopener">Full history</a>
       </div>
-      <p class="fine">${r?.corrected ? "This flight number covers more than one leg: departure taken from the flight's actual path." : "Route from adsbdb.com (scheduled route; may differ on the day)."}</p>`;
+      <p class="fine">${r?.inferred ? "No published route for this callsign, so we worked it out from where it took off and where it's descending to." : r?.corrected ? "This flight number covers more than one leg: departure taken from the flight's actual path." : "Route from adsbdb.com (scheduled route; may differ on the day)."}</p>`;
   }
   // "3.4 km from you, to the north-east" (straight-line, ground distance)
   function fromMe(d) {
@@ -985,7 +1010,7 @@
   // [NZ] 104 – the airline's colour badge plus the number on the ticket; anything else shows its callsign
   function flightLabel(cs) {
     const al = R24.airline(cs);
-    return al && al.iata ? `${R24.badge(cs, true)}<span>${esc(String(cs).slice(3).replace(/^0+(?=\d)/, ""))}</span>` : al ? `${R24.badge(cs, true)}<span>${esc(cs)}</span>` : `<span>${esc(cs)}</span>`;
+    return al && al.iata && R24.isFlightNo(cs) ? `${R24.badge(cs, true)}<span>${esc(String(cs).slice(3).replace(/^0+(?=\d)/, ""))}</span>` : al ? `${R24.badge(cs, true)}<span>${esc(cs)}</span>` : `<span>${esc(cs)}</span>`;
   }
   // " · from Sydney" / " · to Sydney" when the published route involves this airport
   const routeKnown = new Map(), routeQueue = [];
