@@ -5,8 +5,25 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const n = (x) => Number(x || 0).toLocaleString("en-NZ");
   const params = new URLSearchParams(location.search);
-  const YEAR = Number(params.get("year")) || new Date().getFullYear();
+  const W = R24.wrapped; // season: 15 Dec - 15 Jan NZ time (season.js)
+  const YEAR = Number(params.get("year")) || W.edition;
+  const PV = W.preview ? "&preview" : "";
   $("year-label").textContent = YEAR;
+
+  // Out of season, this year's Wrapped is a surprise: show a countdown and the past editions instead.
+  if (YEAR >= W.edition && !W.show) {
+    const opens = new Date(`${W.edition}-12-15T00:00:00+13:00`);
+    const days = Math.max(1, Math.ceil((opens - Date.now()) / 86400000));
+    const past = []; for (let y = W.edition - 1; y >= 2026; y--) past.push(y);
+    document.querySelector(".tabs").hidden = true;
+    $("tab-me").hidden = true;
+    $("tab-airport").innerHTML = `<div class="w-teaser">
+      <div class="w-count">${days}<small>day${days === 1 ? "" : "s"}</small></div>
+      <div><h2>Wrapped ${W.edition} lands on 15 December</h2>
+      <p>Every airport's year in review, and yours: the planes you spotted, your rarest catch, your top airlines, and where you rank. Each plane you collect in <a href="/hangar.html">My Hangar</a> until then counts.</p>
+      ${past.length ? `<p>Past editions: ${past.map((y) => `<a href="/wrapped.html?year=${y}">Wrapped ${y}</a>`).join(" · ")}</p>` : ""}</div></div>`;
+    return;
+  }
 
   // keep in step with the live map
   const AIRPORTS = [["AKL", "Auckland"], ["WLG", "Wellington"], ["CHC", "Christchurch"], ["PMR", "Palmerston North"], ["LAX", "Los Angeles"]];
@@ -44,7 +61,7 @@
   async function loadAirport() {
     $("ap-body").innerHTML = '<p class="muted">Loading…</p>';
     const code = apCode;
-    const d = await fetch(`/api/wrapped/airport/${code}?year=${YEAR}`).then((r) => r.json()).catch(() => null);
+    const d = await fetch(`/api/wrapped/airport/${code}?year=${YEAR}${PV}`).then((r) => r.json()).catch(() => null);
     if (code !== apCode) return;
     apData = d;
     if (!d || !d.days) {
@@ -83,7 +100,7 @@
   async function loadMe() {
     if (meLoaded) return;
     meLoaded = true;
-    const r = await fetch(`/api/wrapped/me?year=${YEAR}`, { credentials: "same-origin" }).catch(() => null);
+    const r = await fetch(`/api/wrapped/me?year=${YEAR}${PV}`, { credentials: "same-origin" }).catch(() => null);
     if (!r || r.status === 401) {
       meLoaded = false;
       $("me-body").innerHTML = `<div class="w-empty"><b>Sign in to see your year.</b><br>Your Wrapped is built from the planes you collect in <a href="/hangar.html">My Hangar</a>. Sign in there, tap “I saw it” on planes you spot, and your year fills in here.</div>`;
@@ -111,6 +128,7 @@
       </dl>
       <button class="make-card" id="me-card">Make a share card</button>`;
     $("me-card").addEventListener("click", () => shareCard(meCard(d)));
+    if (d.saved) $("me-card").insertAdjacentHTML("afterend", `<p class="w-note">Saved to your Hangar: you can look back at your ${YEAR} Wrapped any time under “Past Wrapped”.</p>`);
   }
 
   // ---------- share cards: drawn in the browser, 1080 × 1920 ----------

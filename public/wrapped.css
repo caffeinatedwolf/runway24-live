@@ -53,3 +53,11 @@
 }
 
 .w-list a { color: var(--sign); }
+
+.w-teaser { display: flex; gap: 26px; align-items: center; margin-top: 30px; background: linear-gradient(135deg, #0b2a55, var(--panel)); border: 1px solid #1f4b85; border-radius: 14px; padding: 28px; }
+.w-teaser h2 { margin: 0 0 8px; font-size: 24px; text-transform: none; letter-spacing: 0; color: var(--text); }
+.w-teaser p { color: #c9d1d9; line-height: 1.6; margin: 0 0 8px; }
+.w-teaser a { color: var(--sign); }
+.w-count { font: 900 72px/1 var(--mono); color: var(--sign); text-align: center; min-width: 120px; }
+.w-count small { display: block; font: 600 13px var(--sans); color: var(--muted); letter-spacing: .1em; text-transform: uppercase; margin-top: 6px; }
+@media (max-width: 760px) { .w-teaser { flex-direction: column; text-align: center; } }

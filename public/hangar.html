@@ -16,7 +16,7 @@
   <header class="top">
     <a class="brand" href="/" aria-label="runway24.live home"><img src="/logo.png" alt="runway24.live" width="146" height="36"></a>
     <a class="nav-link" href="/">← Live map</a>
-    <a class="nav-link" href="/wrapped.html?tab=me">My Wrapped</a>
+    <a class="nav-link wrapped-only" href="/wrapped.html?tab=me">My Wrapped</a>
     <div class="top-right" id="who"></div>
   </header>
 
@@ -68,6 +68,11 @@
 
       <div class="rarest-card" id="rarest" hidden></div>
 
+      <div id="past-wrapped" hidden>
+        <h2>Past Wrapped</h2>
+        <div class="past-wrapped" id="past-list"></div>
+      </div>
+
       <h2>Badges</h2>
       <div class="badges" id="badges"></div>
 
@@ -81,6 +86,7 @@
   </main>
 
   <input type="file" id="photo-input" accept="image/jpeg,image/png,image/webp,image/heic" hidden>
+  <script src="/season.js"></script>
   <script type="module" src="/hangar.js"></script>
 </body>
 </html>

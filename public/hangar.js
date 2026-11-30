@@ -97,6 +97,12 @@ async function render() {
   $("who").innerHTML = `<span>${esc(h.user.email)}</span><button id="logout">Sign out</button>`;
   $("logout").onclick = async () => { await api("/api/auth/logout", { method: "POST" }); try { await identity?.logout(); } catch {} location.reload(); };
   $("hello").textContent = `Kia ora, ${h.user.name}`;
+  // each year's Wrapped is saved once it's been opened in the Wrapped season
+  api("/api/wrapped/saved").then((w) => {
+    const years = w.ok ? w.data.years || [] : [];
+    $("past-wrapped").hidden = !years.length;
+    $("past-list").innerHTML = years.map((y) => `<a href="/wrapped.html?tab=me&year=${y.year}"><b>${y.year}</b><span>Wrapped</span></a>`).join("");
+  });
   $("level-n").textContent = h.level;
   $("level-title").textContent = h.title;
   const span = h.nextLevelAt - h.levelFrom;
