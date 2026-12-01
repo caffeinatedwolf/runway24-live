@@ -6,8 +6,9 @@
 // Needs video/out/<CODE>-map.png from backdrop.mjs, and ffmpeg on the PATH.
 // Writes out.mp4 and out.json (title, description, stats for the upload step).
 import { spawn } from "node:child_process"
-import { writeFileSync, existsSync } from "node:fs"
+import { writeFileSync, existsSync, unlinkSync } from "node:fs"
 import { createCanvas, loadImage, GlobalFonts } from "@napi-rs/canvas"
+import { makeSoundtrack } from "./sound.mjs"
 import { W, H, loadAirports, zoomFor, projector, localParts, distNm } from "./lib.mjs"
 
 const root = new URL("..", import.meta.url).pathname
@@ -262,9 +263,9 @@ function drawOutro(k) {
 }
 
 // ---------- encode ----------
+const silentOut = out.replace(/\.mp4$/, ".silent.mp4"), wavOut = out.replace(/\.mp4$/, ".wav")
 const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", `${W}x${H}`, "-r", String(FPS), "-i", "-",
-  "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-shortest",
-  "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] })
+  "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", silentOut], { stdio: ["pipe", "inherit", "inherit"] })
 const write = (buf) => new Promise((res) => (ff.stdin.write(buf) ? res() : ff.stdin.once("drain", res)))
 // raw pixels without a fresh 8 MB copy each frame; collect garbage now and then (run with --expose-gc)
 const pixels = () => (typeof cv.data === "function" ? Buffer.from(cv.data()) : g.getImageData(0, 0, W, H).data)
@@ -301,8 +302,15 @@ if (slowAt == null) {
   for (let k = 0; k < nSlow; k++) { const u = k / nSlow; times.push(a + SLOW_SIM_S * (u - Math.sin(2 * Math.PI * u) / (2 * Math.PI) * 0.6)) }
   for (let k = 0; k < n2; k++) times.push(b + ((to - b) * k) / (n2 - 1))
 }
+const slowVideo = slowAt == null ? null : (() => { const k0 = times.findIndex((t) => t >= slowAt - SLOW_SIM_S / 2); return { start: k0 / FPS, end: (k0 + SLOW_VIDEO_S * FPS) / FPS } })()
 const slowness = (k) => { if (k <= 0 || k >= times.length - 1) return 1; return (times[k + 1] - times[k - 1]) / 2 / (span / normalFrames) }
+const blips = []
+let ei = 0
 for (let k = 0; k < times.length; k++) {
+  while (ei < events.length && events[ei].t <= times[k]) {
+    if (events[ei].t >= times[0]) { const [x] = P(events[ei].lat, events[ei].lon); blips.push({ t: k / FPS, kind: events[ei].kind, pan: Math.max(-0.7, Math.min(0.7, (x / W) * 2 - 1)) }) }
+    ei++
+  }
   drawMain(times[k], k, slowness(k))
   await frame()
   if (k % 150 === 0) process.stdout.write(`\rframe ${k}/${times.length + nOut}`)
@@ -315,6 +323,11 @@ for (let k = 0; k < nOut; k++) {
 }
 ff.stdin.end()
 await new Promise((res, rej) => ff.on("close", (c) => (c ? rej(new Error("ffmpeg " + c)) : res())))
+const duration = (times.length + nOut) / FPS
+makeSoundtrack({ duration, blips, slow: slowVideo, outro: times.length / FPS, out: wavOut })
+await new Promise((res, rej) => spawn("ffmpeg", ["-y", "-loglevel", "error", "-i", silentOut, "-i", wavOut, "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", out], { stdio: "inherit" })
+  .on("close", (c) => (c ? rej(new Error("ffmpeg mux " + c)) : res())))
+unlinkSync(silentOut); unlinkSync(wavOut)
 
 const shortDate = label.replace(/^[A-Za-z]+day,? /, "")
 const title = `${ap.name} Airport, ${shortDate}: 24 hours in ${MAIN_S} seconds ✈️ ${arrivals + departures} flights${rarest ? " + a rare " + (R24.typeName(rarest.type) || "visitor") : ""}`
