@@ -6,3 +6,5 @@ dev/hangar-demo.json
 dev/wrapped-*.json
 dev/aircraft-demo.json
 dev/quiz-demo.json
+video/node_modules/
+video/out/

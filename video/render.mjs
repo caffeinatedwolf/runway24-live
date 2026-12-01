@@ -1,0 +1,296 @@
+// Makes the daily YouTube Short: 24 hours at one airport in about 45 seconds, 1080x1920.
+//
+// usage: node video/render.mjs AKL [YYYY-MM-DD | last24] [out.mp4]
+//   YYYY-MM-DD = that local day at the airport (default: yesterday, local time)
+//   last24     = the most recent 24 hours recorded
+// Needs video/out/<CODE>-map.png from backdrop.mjs, and ffmpeg on the PATH.
+// Writes out.mp4 and out.json (title, description, stats for the upload step).
+import { spawn } from "node:child_process"
+import { writeFileSync, existsSync } from "node:fs"
+import { createCanvas, loadImage, GlobalFonts } from "@napi-rs/canvas"
+import { W, H, loadAirports, zoomFor, projector, localParts, distNm } from "./lib.mjs"
+
+const root = new URL("..", import.meta.url).pathname
+const BASE = process.env.R24_BASE || "https://runway24.live"
+const [code = "AKL", dayArg, outArg] = process.argv.slice(2)
+const ap = loadAirports(root)[code]
+if (!ap) throw new Error(`unknown airport ${code}`)
+const out = outArg || `${root}video/out/${code}.mp4`
+
+GlobalFonts.registerFromPath(`${root}video/fonts/DMSans.ttf`, "DM Sans")
+globalThis.window = {}
+await import(`${root}public/airlines.js`)
+const R24 = globalThis.window.R24
+const { rarity } = await import(`${root}public/rarity.mjs`)
+
+const C = { bg: "#010c24", cyan: "#00e5f5", arr: "#3ddc84", dep: "#ff9a3c", oth: "#e9edf1", gnd: "#6c7580", text: "#eef4fb", muted: "#8a9bb5" }
+const FPS = 30, MAIN_S = 38, OUTRO_S = 5, FADE_S = 0.6
+const TRAIL_S = 25 * 60
+
+// ---------- data ----------
+const getJSON = async (p) => { const r = await fetch(BASE + p); if (!r.ok) throw new Error(`${p} ${r.status}`); return r.json() }
+const { hours } = await getJSON(`/api/replay/${code}`)
+const blobs = (await Promise.all(hours.map((h) => getJSON(`/api/replay/${code}/${h}`).catch(() => null)))).filter(Boolean)
+const stats = await getJSON(`/api/rarity/${code}`).catch(() => ({}))
+const meta = {}
+const allFrames = []
+for (const b of blobs) { Object.assign(meta, b.meta); allFrames.push(...b.frames) }
+allFrames.sort((a, b) => a[0] - b[0])
+if (!allFrames.length) throw new Error("no recorded frames")
+
+let from, to, label
+const latest = allFrames.at(-1)[0]
+if (dayArg === "last24") {
+  to = latest; from = latest - 86400
+  label = "The last 24 hours"
+} else {
+  const day = dayArg || localParts(latest - 86400 + 3600 * 2, ap.tz).day
+  const inDay = allFrames.filter((f) => localParts(f[0], ap.tz).day === day)
+  if (!inDay.length) throw new Error(`nothing recorded on ${day}`)
+  from = inDay[0][0]; to = inDay.at(-1)[0]
+  label = new Date(`${day}T12:00:00Z`).toLocaleDateString("en-NZ", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })
+  // the day has to be (nearly) complete, or the video would end early
+  if (to - from < 22 * 3600) throw new Error(`only ${((to - from) / 3600).toFixed(1)} h recorded on ${day}`)
+}
+const frames = allFrames.filter((f) => f[0] >= from && f[0] <= to)
+
+// tracks per aircraft: [t, cs, lat, lon, alt, gs, trk, vr]
+const tracks = new Map()
+for (const [t, rows] of frames) for (const r of rows) {
+  if (!tracks.has(r[0])) tracks.set(r[0], [])
+  tracks.get(r[0]).push([t, ...r.slice(1)])
+}
+
+// arrivals and departures: same rule as the site (high -> low near the field = arrival, low -> high = departure)
+const NEAR_NM = 3, LOW_FT = 400, HIGH_FT = 1500, GAP_S = 900
+const HELI = new Set(["R22", "R44", "R66", "EC20", "EC30", "EC35", "EC45", "EC55", "AS50", "AS55", "AS65", "B06", "B407", "B412", "B429", "H125", "H130"])
+const events = []
+const perHour = new Array(24).fill(0)
+const scored = []
+for (const [hex, pts] of tracks) {
+  const m = meta[hex] || []
+  const type = m[0] || "", reg = m[1] || "", cat = m[2] || "", mil = !!m[3]
+  const cs = pts.find((p) => p[1])?.[1] || ""
+  const r = rarity({ hex, cs, type, reg, cat, mil }, stats, to)
+  if (r.score >= 30) scored.push({ hex, cs, type, reg, mil, score: r.score, label: r.label })
+  if (cat === "A7" || HELI.has(type)) continue
+  let phase = null, prevT = -Infinity
+  for (const [t, , lat, lon, alt] of pts) {
+    if (t - prevT > GAP_S) phase = null
+    prevT = t
+    const low = distNm(lat, lon, ap.lat, ap.lon) < NEAR_NM && (alt == null || alt < LOW_FT)
+    const high = alt != null && alt > HIGH_FT
+    const push = (kind) => { events.push({ t, kind, lat, lon }); perHour[localParts(t, ap.tz).hour]++ }
+    if (low) { if (phase === "high") push("arr"); phase = "low" }
+    else if (high) { if (phase === "low") push("dep"); phase = "high" }
+  }
+}
+events.sort((a, b) => a.t - b.t)
+scored.sort((a, b) => b.score - a.score)
+const rarest = scored[0] || null
+const arrivals = events.filter((e) => e.kind === "arr").length
+const departures = events.length - arrivals
+const busiest = perHour.indexOf(Math.max(...perHour))
+const hourName = (h) => `${((h + 11) % 12) + 1}${h < 12 ? "am" : "pm"}`
+const describe = (p) => {
+  const name = R24.typeName(p.type) || "unknown type"
+  const who = R24.operator(p.cs, p.reg, p.mil)
+  return who ? `${who} ${name}` : name
+}
+console.log(`${code} ${label}: ${arrivals} arrivals, ${departures} departures, ${tracks.size} aircraft, busiest ${hourName(busiest)}, rarest ${rarest ? describe(rarest) + " (" + rarest.score + ")" : "-"}`)
+
+// ---------- drawing ----------
+const zoom = zoomFor(ap)
+const P = projector(ap, zoom)
+const mapImg = await loadImage(`${root}video/out/${code}-map.png`)
+const logo = await loadImage(`${root}public/logo.png`) // 356x88, the site's radar wordmark
+const cv = createCanvas(W, H)
+const g = cv.getContext("2d")
+
+// tint the map once: brand navy, a touch brighter so land and water read on a phone
+const bg = createCanvas(W, H), bgc = bg.getContext("2d")
+bgc.drawImage(mapImg, 0, 0)
+bgc.globalCompositeOperation = "color"; bgc.fillStyle = "#0b2a5a"; bgc.fillRect(0, 0, W, H)
+bgc.globalCompositeOperation = "screen"; bgc.fillStyle = "#06122a"; bgc.fillRect(0, 0, W, H)
+bgc.globalCompositeOperation = "source-over"
+// range rings every 5 nm
+const pxPerNm = W / (2 * 14)
+bgc.strokeStyle = "rgba(0,229,245,0.16)"; bgc.lineWidth = 2; bgc.setLineDash([10, 14])
+for (const nm of [5, 10, 15, 20, 25]) { bgc.beginPath(); bgc.arc(W / 2, H / 2, nm * pxPerNm, 0, Math.PI * 2); bgc.stroke() }
+bgc.setLineDash([])
+bgc.fillStyle = "rgba(0,229,245,0.45)"; bgc.font = "500 24px 'DM Sans'"; bgc.textAlign = "left"
+for (const nm of [5, 10, 15]) bgc.fillText(`${nm} nm`, W / 2 + 8, H / 2 - nm * pxPerNm - 8)
+// runways
+bgc.strokeStyle = "#dfe8f5"; bgc.lineCap = "round"; bgc.lineWidth = 7
+for (const rw of ap.runways) { const [ax, ay] = P(...rw.a), [bx, by] = P(...rw.b); bgc.beginPath(); bgc.moveTo(ax, ay); bgc.lineTo(bx, by); bgc.stroke() }
+// darken behind the top and bottom panels
+let gr = bgc.createLinearGradient(0, 0, 0, 520); gr.addColorStop(0, "rgba(1,12,36,0.95)"); gr.addColorStop(1, "rgba(1,12,36,0)")
+bgc.fillStyle = gr; bgc.fillRect(0, 0, W, 520)
+gr = bgc.createLinearGradient(0, H - 560, 0, H); gr.addColorStop(0, "rgba(1,12,36,0)"); gr.addColorStop(0.35, "rgba(1,12,36,0.9)"); gr.addColorStop(1, "rgba(1,12,36,1)")
+bgc.fillStyle = gr; bgc.fillRect(0, H - 560, W, 560)
+
+function colourOf(alt, vr, lat, lon) {
+  if (alt == null) return C.gnd
+  const near = distNm(lat, lon, ap.lat, ap.lon) < 15
+  if (near && alt < 12000 && vr < -300) return C.arr
+  if (near && alt < 12000 && vr > 300) return C.dep
+  return C.oth
+}
+
+// position of an aircraft at time T (linear between one-minute samples), with its trail
+function stateAt(pts, T) {
+  let lo = 0, hi = pts.length - 1
+  if (T < pts[0][0] || T > pts[hi][0] + 120) return null
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (pts[mid][0] <= T) lo = mid; else hi = mid - 1 }
+  const a = pts[lo], b = pts[lo + 1]
+  let lat = a[2], lon = a[3]
+  if (b && b[0] - a[0] <= 420) { /* bridges minutes the recorder missed */ const f = (T - a[0]) / (b[0] - a[0]); lat += (b[2] - a[2]) * f; lon += (b[3] - a[3]) * f }
+  else if (T - a[0] > 150) return null
+  return { i: lo, lat, lon, alt: a[4], gs: a[5], trk: a[6], vr: a[7] }
+}
+
+const tracksArr = [...tracks.entries()]
+const brandPill = (x, y, s = 1) => { g.drawImage(logo, x, y - 20 * s, 356 * 1.25 * s, 88 * 1.25 * s) }
+const fmtClock = (t) => { const p = localParts(t, ap.tz); return `${String(p.hour).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}` }
+
+function drawMain(T, k) {
+  g.drawImage(bg, 0, 0)
+  // trails then aircraft
+  const live = []
+  for (const [hex, pts] of tracksArr) {
+    const s = stateAt(pts, T)
+    if (!s) continue
+    const col = colourOf(s.alt, s.vr, s.lat, s.lon)
+    // trail: the last 12 minutes, fading out
+    let j = s.i, prev = P(s.lat, s.lon)
+    g.lineWidth = 4; g.lineCap = "round"
+    while (j >= 0 && T - pts[j][0] < TRAIL_S) {
+      const p = P(pts[j][2], pts[j][3])
+      g.strokeStyle = col; g.globalAlpha = 0.75 * (1 - (T - pts[j][0]) / TRAIL_S)
+      g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); g.stroke()
+      prev = p; j--
+    }
+    g.globalAlpha = 1
+    live.push({ hex, s, col })
+  }
+  for (const { hex, s, col } of live) {
+    const [x, y] = P(s.lat, s.lon)
+    if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue
+    const r = s.alt == null ? 5 : 9
+    g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill()
+    if (rarest && hex === rarest.hex) {
+      const pulse = 22 + 8 * Math.sin(T / 40)
+      g.strokeStyle = "#ffd84d"; g.lineWidth = 4; g.beginPath(); g.arc(x, y, pulse, 0, Math.PI * 2); g.stroke()
+      g.font = "700 30px 'DM Sans'"; g.textAlign = x > W - 360 ? "right" : "left"
+      const tx = x > W - 360 ? x - 34 : x + 34
+      g.lineWidth = 6; g.strokeStyle = C.bg; g.strokeText(`RARE: ${describe(rarest)}`, tx, y + 10)
+      g.fillStyle = "#ffd84d"; g.fillText(`RARE: ${describe(rarest)}`, tx, y + 10)
+    }
+  }
+  // a flash on the runway for each movement in the last few minutes
+  for (const e of events) {
+    if (e.t > T) break
+    const age = (T - e.t) / 300
+    if (age > 1) continue
+    const [x, y] = P(e.lat, e.lon)
+    g.strokeStyle = e.kind === "arr" ? C.arr : C.dep; g.globalAlpha = 1 - age; g.lineWidth = 4
+    g.beginPath(); g.arc(x, y, 14 + 50 * age, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1
+  }
+
+  // top panel
+  brandPill(60, 70)
+  g.textAlign = "left"; g.fillStyle = C.text; g.font = "700 76px 'DM Sans'"
+  g.fillText(`${ap.name} Airport`, 60, 250)
+  g.fillStyle = C.muted; g.font = "500 38px 'DM Sans'"
+  g.fillText(`${label} · 24 hours in ${MAIN_S} seconds`, 60, 306)
+  g.textAlign = "right"; g.fillStyle = C.cyan; g.font = "700 96px 'DM Sans'"
+  g.fillText(fmtClock(T), W - 60, 430)
+  g.textAlign = "left"; g.fillStyle = C.muted; g.font = "500 30px 'DM Sans'"
+  g.fillText("local time", 60, 430)
+
+  // bottom panel: counters and the hour-by-hour chart filling up
+  const done = events.filter((e) => e.t <= T)
+  const nArr = done.filter((e) => e.kind === "arr").length, nDep = done.length - nArr
+  const counter = (x, n, word, col) => {
+    g.textAlign = "left"; g.fillStyle = col; g.font = "700 92px 'DM Sans'"; g.fillText(String(n), x, H - 330)
+    g.fillStyle = C.text; g.font = "500 34px 'DM Sans'"; g.fillText(word, x, H - 282)
+  }
+  counter(60, nArr, "landings", C.arr)
+  counter(W / 2 + 20, nDep, "take-offs", C.dep)
+  const hoursSoFar = new Array(24).fill(0)
+  for (const e of done) hoursSoFar[localParts(e.t, ap.tz).hour]++
+  const maxH = Math.max(4, ...perHour), bw = (W - 120) / 24
+  const nowH = localParts(T, ap.tz).hour
+  for (let h = 0; h < 24; h++) {
+    const bh = (hoursSoFar[h] / maxH) * 130
+    g.fillStyle = h === nowH ? C.cyan : "rgba(0,229,245,0.45)"
+    g.fillRect(60 + h * bw + 3, H - 90 - bh, bw - 6, bh)
+  }
+  g.fillStyle = C.muted; g.font = "500 24px 'DM Sans'"
+  for (const [h, txt] of [[0, "midnight"], [6, "6am"], [12, "noon"], [18, "6pm"]]) { g.textAlign = "left"; g.fillText(txt, 60 + h * bw + 3, H - 52) }
+  g.textAlign = "right"; g.fillText("runway24.live", W - 60, H - 52)
+  // intro fade
+  if (k < FADE_S * FPS) { g.fillStyle = `rgba(1,12,36,${1 - k / (FADE_S * FPS)})`; g.fillRect(0, 0, W, H) }
+}
+
+function drawOutro(k) {
+  const a = Math.min(1, k / (FPS * 0.5))
+  g.fillStyle = `rgba(1,12,36,${a})`; g.fillRect(0, 0, W, H)
+  g.globalAlpha = a
+  brandPill(50, 300, 1.6)
+  g.textAlign = "left"; g.fillStyle = C.text; g.font = "700 72px 'DM Sans'"
+  g.fillText(`${ap.name} Airport`, 60, 500); g.fillStyle = C.muted; g.font = "500 40px 'DM Sans'"; g.fillText(label, 60, 560)
+  const row = (y, big, col, small) => { g.fillStyle = col; g.font = "700 88px 'DM Sans'"; g.fillText(big, 60, y); g.fillStyle = C.text; g.font = "500 38px 'DM Sans'"; g.fillText(small, 60, y + 50) }
+  row(740, String(arrivals), C.arr, "landings")
+  row(920, String(departures), C.dep, "take-offs")
+  row(1100, hourName(busiest) + "–" + hourName((busiest + 1) % 24), C.cyan, `busiest hour (${perHour[busiest]} movements)`)
+  if (rarest) { g.fillStyle = "#ffd84d"; g.font = "700 46px 'DM Sans'"; g.fillText("Rarest visitor", 60, 1280); g.fillStyle = C.text; g.font = "500 40px 'DM Sans'"; g.fillText(describe(rarest), 60, 1336) }
+  g.fillStyle = C.cyan; g.font = "700 56px 'DM Sans'"; g.fillText("Watch it live:", 60, 1560)
+  g.fillStyle = C.text; g.font = "700 72px 'DM Sans'"; g.fillText("runway24.live", 60, 1645)
+  g.fillStyle = C.muted; g.font = "500 26px 'DM Sans'"; g.fillText("Aircraft data: adsb.lol (ODbL) · Map © OpenStreetMap contributors, OpenFreeMap", 60, H - 70)
+  g.globalAlpha = 1
+}
+
+// ---------- encode ----------
+const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", `${W}x${H}`, "-r", String(FPS), "-i", "-",
+  "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-shortest",
+  "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] })
+const write = (buf) => new Promise((res) => (ff.stdin.write(buf) ? res() : ff.stdin.once("drain", res)))
+// raw pixels without a fresh 8 MB copy each frame; collect garbage now and then (run with --expose-gc)
+const pixels = () => (typeof cv.data === "function" ? Buffer.from(cv.data()) : g.getImageData(0, 0, W, H).data)
+let written = 0
+const frame = async () => { await write(pixels()); if (++written % 30 === 0) globalThis.gc?.() }
+const nMain = MAIN_S * FPS, nOut = OUTRO_S * FPS
+const span = to - from
+let lastFrame = null
+for (let k = 0; k < nMain; k++) {
+  drawMain(from + (span * k) / (nMain - 1), k)
+  await frame()
+  if (k % 150 === 0) process.stdout.write(`\rframe ${k}/${nMain + nOut}`)
+}
+lastFrame = createCanvas(W, H); lastFrame.getContext("2d").drawImage(cv, 0, 0)
+for (let k = 0; k < nOut; k++) {
+  g.drawImage(lastFrame, 0, 0)
+  drawOutro(k)
+  await frame()
+}
+ff.stdin.end()
+await new Promise((res, rej) => ff.on("close", (c) => (c ? rej(new Error("ffmpeg " + c)) : res())))
+
+const title = `24 hours at ${ap.name} Airport in ${MAIN_S} seconds ✈️ ${arrivals + departures} flights${rarest ? " + a rare " + (R24.typeName(rarest.type) || "visitor") : ""}`
+const description = [
+  `Every landing and take-off at ${ap.name} Airport (${ap.code}) on ${label}, sped up into ${MAIN_S} seconds.`,
+  ``,
+  `🛬 ${arrivals} landings  🛫 ${departures} take-offs`,
+  `⏰ Busiest hour: ${hourName(busiest)}–${hourName((busiest + 1) % 24)} (${perHour[busiest]} movements)`,
+  rarest ? `⭐ Rarest visitor: ${describe(rarest)}` : null,
+  ``,
+  `Watch ${ap.name} live, replay any hour and get rare-aircraft alerts: https://runway24.live/#${ap.code}`,
+  ``,
+  `Green = arriving, orange = departing, white = passing through.`,
+  `Aircraft data from adsb.lol (Open Database License). Map © OpenStreetMap contributors, OpenFreeMap.`,
+  ``,
+  `#planespotting #aviation #${ap.name.replace(/\s+/g, "")}Airport #${ap.code} #shorts`,
+].filter((l) => l !== null).join("\n")
+writeFileSync(out.replace(/\.mp4$/, ".json"), JSON.stringify({ airport: code, label, from, to, arrivals, departures, aircraft: tracks.size, busiest, rarest, title: title.slice(0, 100), description }, null, 2))
+console.log(`\nwrote ${out}`)
