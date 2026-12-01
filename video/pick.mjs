@@ -6,8 +6,9 @@
 //        node video/pick.mjs AKL        -> force that airport (yesterday, local)
 import { loadAirports, localParts } from "./lib.mjs"
 
-const ROTATION = ["AKL", "SYD", "LAX", "WLG", "MEL", "SFO", "CHC", "BNE", "PER", "PMR"]
-const EPOCH = Date.UTC(2026, 11, 2) // 2 Dec 2026 = first in the rotation
+// Auckland (1 Dec) and Palmerston North (2 Dec) were the first Shorts, so the rotation starts with Sydney
+const ROTATION = ["SYD", "LAX", "WLG", "MEL", "SFO", "CHC", "BNE", "PER", "AKL", "PMR"]
+const EPOCH = Date.UTC(2026, 11, 2) // UTC 2 Dec 2026 = Sydney (its 1-7 am on 3 Dec falls on that UTC day)
 const root = new URL("..", import.meta.url).pathname
 const airports = loadAirports(root)
 const now = Date.now() / 1000
