@@ -11,7 +11,8 @@ const TAU = Math.PI * 2
 const hz = (midi) => 440 * 2 ** ((midi - 69) / 12)
 
 // A minor feel: Am9, Fmaj7, Cmaj7, G6 (MIDI notes)
-const CHORDS = [[45, 52, 55, 59, 60], [41, 48, 52, 57, 64], [48, 55, 59, 64, 67], [43, 50, 52, 59, 62]]
+// one octave higher than a typical pad, so phone speakers can play it
+const CHORDS = [[45, 64, 67, 71, 72], [41, 60, 64, 69, 76], [48, 67, 71, 76, 79], [43, 62, 64, 71, 74]]
 const CHORD_S = 8
 
 // small seeded random so every render sounds the same for the same input
@@ -56,8 +57,8 @@ export function makeSoundtrack({ duration, blips, slow, outro, out }) {
     }
     // breathing filter: darker during slow motion
     const inSlow = slow && t > slow.start && t < slow.end
-    let cutoff = 900 + 500 * Math.sin((TAU * t) / 11)
-    if (inSlow) cutoff = 450
+    let cutoff = 2200 + 900 * Math.sin((TAU * t) / 11)
+    if (inSlow) cutoff = 1100
     const k = 1 - Math.exp((-TAU * cutoff) / SR)
     lpL += k * (sL - lpL); lpR += k * (sR - lpR)
     L[i] += lpL; R[i] += lpR
@@ -90,7 +91,7 @@ export function makeSoundtrack({ duration, blips, slow, outro, out }) {
     if (b.t - last < 0.09 || b.t >= outro) continue
     last = b.t
     const f = b.kind === "arr" ? hz(88) : hz(83) // E6 landing, B5 take-off
-    const g = 0.09
+    const g = 0.16
     const ping = (t) => g * Math.min(1, t / 0.003) * Math.exp(-t / 0.07) * (Math.sin(TAU * f * t) + 0.3 * Math.sin(TAU * f * 2 * t))
     add(b.t, 0.4, b.pan, ping)
     add(b.t + 0.16, 0.4, -b.pan * 0.6, (t) => 0.35 * ping(t)) // echo

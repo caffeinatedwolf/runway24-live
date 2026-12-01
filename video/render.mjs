@@ -325,7 +325,7 @@ ff.stdin.end()
 await new Promise((res, rej) => ff.on("close", (c) => (c ? rej(new Error("ffmpeg " + c)) : res())))
 const duration = (times.length + nOut) / FPS
 makeSoundtrack({ duration, blips, slow: slowVideo, outro: times.length / FPS, out: wavOut })
-await new Promise((res, rej) => spawn("ffmpeg", ["-y", "-loglevel", "error", "-i", silentOut, "-i", wavOut, "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", out], { stdio: "inherit" })
+await new Promise((res, rej) => spawn("ffmpeg", ["-y", "-loglevel", "error", "-i", silentOut, "-i", wavOut, "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", out], { stdio: "inherit" })
   .on("close", (c) => (c ? rej(new Error("ffmpeg mux " + c)) : res())))
 unlinkSync(silentOut); unlinkSync(wavOut)
 
