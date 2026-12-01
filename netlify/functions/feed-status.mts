@@ -12,7 +12,10 @@ async function probe(url: string, headers: Record<string, string> = {}) {
     if (!r.ok) return { ok: false, status: r.status, ms }
     const d = await r.json()
     const ac = d.ac ?? d.aircraft ?? d.results ?? (Array.isArray(d) ? d : [])
-    return { ok: true, status: r.status, ms, aircraft: ac.length }
+    // does the record carry the fields lib/adsb.mts reads?
+    const need = ["hex", "lat", "lon", "alt_baro", "gs", "track", "flight", "t", "r"]
+    const have = new Set(ac.flatMap((a: any) => Object.keys(a)))
+    return { ok: true, status: r.status, ms, aircraft: ac.length, missingFields: need.filter((f) => !have.has(f)) }
   } catch (e) {
     return { ok: false, error: String(e).slice(0, 120), ms: Date.now() - start }
   }
