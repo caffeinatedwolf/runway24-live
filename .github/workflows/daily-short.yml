@@ -1,0 +1,66 @@
+name: Daily YouTube Short
+
+# One airport a day, in rotation (video/pick.mjs), made at about 1:40 am local time.
+# The cron lines cover 1:40 am at every airport through daylight saving changes;
+# the runs that aren't due stop after a few seconds.
+on:
+  schedule:
+    - cron: "40 8 * * *"   # LAX/SFO 1:40 am in summer (PDT)
+    - cron: "40 9 * * *"   # LAX/SFO 1:40 am in winter (PST)
+    - cron: "40 12 * * *"  # NZ 1:40 am in summer (NZDT)
+    - cron: "40 13 * * *"  # NZ 1:40 am in winter (NZST)
+    - cron: "40 14 * * *"  # Sydney/Melbourne summer (AEDT)
+    - cron: "40 15 * * *"  # Sydney/Melbourne winter, Brisbane all year
+    - cron: "40 17 * * *"  # Perth
+  workflow_dispatch:
+    inputs:
+      airport:
+        description: "Make a Short for this airport now (e.g. AKL)"
+        required: true
+        default: "AKL"
+      upload:
+        description: "Upload to YouTube"
+        type: boolean
+        default: true
+
+concurrency: daily-short
+
+jobs:
+  short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Which airport is due?
+        id: pick
+        run: echo "job=$(node video/pick.mjs ${{ github.event.inputs.airport }})" >> "$GITHUB_OUTPUT"
+      - name: Install video tools
+        if: steps.pick.outputs.job != ''
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          cd video && npm ci && npx playwright install --with-deps chromium
+      - name: Make the video
+        if: steps.pick.outputs.job != ''
+        run: |
+          set -- ${{ steps.pick.outputs.job }}
+          echo "AIRPORT=$1" >> "$GITHUB_ENV"
+          mkdir -p video/out
+          node video/backdrop.mjs "$1" "video/out/$1-map.png"
+          node --expose-gc video/render.mjs "$1" "$2" "video/out/$1.mp4"
+      - name: Keep a copy
+        if: steps.pick.outputs.job != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: short-${{ env.AIRPORT }}
+          path: video/out/${{ env.AIRPORT }}.*
+          retention-days: 14
+      - name: Upload to YouTube
+        if: steps.pick.outputs.job != '' && (github.event_name == 'schedule' || github.event.inputs.upload == 'true')
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: node video/upload.mjs "video/out/$AIRPORT.mp4"
