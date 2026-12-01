@@ -1,6 +1,6 @@
 name: Daily YouTube Short
 
-# One airport a day, in rotation (video/pick.mjs), made between 1 am and 5 am local time
+# One airport a day, in rotation (video/pick.mjs), made between 1 am and 7 am local time
 # (GitHub often starts scheduled jobs late, so there is a window rather than one moment).
 # Several cron lines fall in that window at every airport through daylight saving changes;
 # the first one to run makes the video, and the rest see it's done and stop after a few seconds.
