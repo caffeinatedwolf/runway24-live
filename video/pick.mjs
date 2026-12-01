@@ -13,7 +13,7 @@ const airports = loadAirports(root)
 const now = Date.now() / 1000
 
 const forced = process.argv[2]
-const code = forced || ROTATION[Math.floor((now * 1000 - EPOCH) / 86400000) % ROTATION.length]
+const code = forced || ROTATION[((Math.floor((now * 1000 - EPOCH) / 86400000) % ROTATION.length) + ROTATION.length) % ROTATION.length]
 const ap = airports[code]
 const local = localParts(now, ap.tz)
 if (!forced && local.hour !== 1) process.exit(0) // not 1 am there yet (or already past)
