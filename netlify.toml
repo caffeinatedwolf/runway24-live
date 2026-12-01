@@ -36,3 +36,14 @@
   from = "/quiz"
   to = "/quiz.html"
   status = 200
+
+# Comparison lab: runway24.live/compare/B789-vs-A388
+[[redirects]]
+  from = "/compare/*"
+  to = "/compare.html"
+  status = 200
+
+[[redirects]]
+  from = "/compare"
+  to = "/compare.html"
+  status = 200

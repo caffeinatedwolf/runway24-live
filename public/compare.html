@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aircraft comparison lab – Runway 24 Live</title>
+  <meta name="description" content="Compare any two aircraft side by side at true scale: length, wingspan, weight, range, seats and more.">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/hangar.css">
+  <link rel="stylesheet" href="/compare.css">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#010c24">
+  <meta property="og:image" content="https://runway24.live/og-image.png">
+</head>
+<body class="hangar-page">
+  <header class="top">
+    <a class="brand" href="/" aria-label="runway24.live home"><img src="/logo.png" alt="runway24.live" width="146" height="36"></a>
+    <a class="nav-link" href="/">← Live map</a>
+    <a class="nav-link" href="/squawk">Squawk</a>
+    <a class="nav-link" href="/hangar.html">My Hangar</a>
+  </header>
+  <main class="hangar compare">
+    <h1>Comparison lab</h1>
+    <p class="lede">Pick any two aircraft to see them side by side, drawn to the same scale, with the numbers that matter.</p>
+    <div class="cmp-pick">
+      <label class="a"><span>Aircraft A</span><select id="pick-a"></select></label>
+      <button id="swap" type="button" title="Swap">⇄</button>
+      <label class="b"><span>Aircraft B</span><select id="pick-b"></select></label>
+    </div>
+    <div class="cmp-presets" id="presets"></div>
+    <h2 class="cmp-title" id="cmp-title"></h2>
+    <div class="cmp-views">
+      <figure class="cmp-overlay"><div id="overlay"></div><figcaption>Overlaid at the same scale, noses lined up</figcaption></figure>
+      <figure class="cmp-side"><div id="side"></div><figcaption>Side by side, same scale</figcaption></figure>
+    </div>
+    <table class="cmp-table" id="cmp-table"></table>
+    <div class="cmp-notes" id="cmp-notes"></div>
+    <div class="cmp-acts"><button id="share" type="button">Copy link to this comparison</button></div>
+    <p class="fine">Figures are published manufacturer numbers, rounded. Range and seats vary by version, engines and how an airline fits out the cabin. Drawings are simplified top-down outlines at true relative size, not exact plans.</p>
+  </main>
+  <script src="/airlines.js"></script>
+  <script src="/specs.js"></script>
+  <script src="/compare.js"></script>
+</body>
+</html>

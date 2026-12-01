@@ -66,6 +66,7 @@ createServer(async (req, res) => {
     return res.end(JSON.stringify({ day: q.day, number: q.number, score: results.filter((x: any) => x.right).length, of: 5, results, signedIn: false }))
   }
   if (url.pathname === "/quiz" || url.pathname === "/squawk") url.pathname = "/quiz.html"
+  if (url.pathname === "/compare" || url.pathname.startsWith("/compare/")) url.pathname = "/compare.html"
   // Aircraft DNA demo (dev/aircraft-demo.json)
   if (url.pathname.startsWith("/api/aircraft/")) {
     const f = "dev/aircraft-demo.json"

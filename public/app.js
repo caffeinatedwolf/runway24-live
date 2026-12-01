@@ -795,6 +795,7 @@
       <button class="more-btn" id="fl-more" type="button">${$("flight").classList.contains("expanded") ? "Fewer details ▴" : "More details ▾"}</button>
       <div class="links">
         <a href="/aircraft/${encodeURIComponent(meta[1] || sel.hex)}">Aircraft DNA</a>
+        ${R24.SPECS?.[meta[0]] ? `<a href="/compare/${meta[0]}-vs-${R24.RIVAL[meta[0]] || "A320"}">Compare size</a>` : ""}
         ${meta[1] ? `<a href="https://www.jetphotos.com/registration/${encodeURIComponent(meta[1])}" target="_blank" rel="noopener">Photos of ${esc(meta[1])}</a>` : ""}
         <a href="https://globe.adsb.lol/?icao=${encodeURIComponent(sel.hex)}" target="_blank" rel="noopener">Full history</a>
       </div>

@@ -62,6 +62,7 @@
           ${d.reg ? `<a href="https://www.jetphotos.com/registration/${encodeURIComponent(d.reg)}" target="_blank" rel="noopener">Photos on JetPhotos</a>
           <a href="https://www.planespotters.net/search?q=${encodeURIComponent(d.reg)}" target="_blank" rel="noopener">Planespotters</a>` : ""}
           ${d.hex ? `<a href="https://globe.adsb.lol/?icao=${encodeURIComponent(d.hex)}" target="_blank" rel="noopener">Live and past tracks</a>` : ""}
+          ${R24.SPECS?.[d.type] ? `<a href="/compare/${d.type}-vs-${R24.RIVAL[d.type] || "A320"}">Compare its size</a>` : ""}
         </div>
       </div>
       ${s ? `
