@@ -153,7 +153,8 @@ const tracksArr = [...tracks.entries()]
 const brandPill = (x, y, s = 1) => { g.drawImage(logo, x, y - 20 * s, 356 * 1.25 * s, 88 * 1.25 * s) }
 const fmtClock = (t) => { const p = localParts(t, ap.tz); return `${String(p.hour).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}` }
 
-function drawMain(T, k) {
+function drawMain(T, k, speed = 1) {
+  const slow = speed < 0.5
   g.drawImage(bg, 0, 0)
   // trails then aircraft
   const live = []
@@ -178,13 +179,9 @@ function drawMain(T, k) {
     if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue
     const r = s.alt == null ? 5 : 9
     g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill()
-    if (rarest && hex === rarest.hex) {
-      const pulse = 22 + 8 * Math.sin(T / 40)
-      g.strokeStyle = "#ffd84d"; g.lineWidth = 4; g.beginPath(); g.arc(x, y, pulse, 0, Math.PI * 2); g.stroke()
-      g.font = "700 30px 'DM Sans'"; g.textAlign = x > W - 360 ? "right" : "left"
-      const tx = x > W - 360 ? x - 34 : x + 34
-      g.lineWidth = 6; g.strokeStyle = C.bg; g.strokeText(`RARE: ${describe(rarest)}`, tx, y + 10)
-      g.fillStyle = "#ffd84d"; g.fillText(`RARE: ${describe(rarest)}`, tx, y + 10)
+    if (rarest && hex === rarest.hex && slow) {
+      const pulse = 26 + 8 * Math.sin(k / 4)
+      g.strokeStyle = "#ffd84d"; g.lineWidth = 5; g.beginPath(); g.arc(x, y, pulse, 0, Math.PI * 2); g.stroke()
     }
   }
   // a flash on the runway for each movement in the last few minutes
@@ -197,6 +194,18 @@ function drawMain(T, k) {
     g.beginPath(); g.arc(x, y, 14 + 50 * age, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1
   }
 
+  if (slow && rarest) {
+    const a = Math.min(1, (1 - speed) * 1.6)
+    g.globalAlpha = a
+    g.fillStyle = "rgba(1,12,36,0.88)"; g.fillRect(40, 1180, W - 80, 230)
+    g.strokeStyle = "#ffd84d"; g.lineWidth = 4; g.strokeRect(40, 1180, W - 80, 230)
+    g.textAlign = "left"; g.fillStyle = "#ffd84d"; g.font = "700 40px 'DM Sans'"; g.fillText("SLOW MOTION · RARE VISITOR", 80, 1250)
+    g.fillStyle = C.text; g.font = "700 46px 'DM Sans'"
+    const who = R24.operator(rarest.cs, rarest.reg, rarest.mil), what = R24.typeName(rarest.type) || rarest.type
+    g.fillText(what, 80, 1316)
+    g.fillStyle = C.muted; g.font = "500 36px 'DM Sans'"; g.fillText([who, rarest.reg].filter(Boolean).join(" · "), 80, 1370)
+    g.globalAlpha = 1
+  }
   // top panel
   brandPill(60, 70)
   g.textAlign = "left"; g.fillStyle = C.text; g.font = "700 76px 'DM Sans'"
@@ -260,15 +269,44 @@ const write = (buf) => new Promise((res) => (ff.stdin.write(buf) ? res() : ff.st
 const pixels = () => (typeof cv.data === "function" ? Buffer.from(cv.data()) : g.getImageData(0, 0, W, H).data)
 let written = 0
 const frame = async () => { await write(pixels()); if (++written % 30 === 0) globalThis.gc?.() }
-const nMain = MAIN_S * FPS, nOut = OUTRO_S * FPS
+const nOut = OUTRO_S * FPS
 const span = to - from
-let lastFrame = null
-for (let k = 0; k < nMain; k++) {
-  drawMain(from + (span * k) / (nMain - 1), k)
-  await frame()
-  if (k % 150 === 0) process.stdout.write(`\rframe ${k}/${nMain + nOut}`)
+
+// Slow motion for the rarest visitor: find when it is on screen and closest to the airport,
+// play 8 minutes around that moment over 4 seconds, then speed back up.
+const SLOW_SIM_S = 8 * 60, SLOW_VIDEO_S = 4
+let slowAt = null
+if (rarest) {
+  let best = Infinity
+  for (const p of tracks.get(rarest.hex)) {
+    const [x, y] = P(p[2], p[3])
+    if (x < 60 || x > W - 60 || y < 200 || y > H - 600) continue
+    // prefer it flying, then close to the airport
+    const d = distNm(p[2], p[3], ap.lat, ap.lon) + (p[4] == null ? 100 : 0)
+    if (d < best && p[0] - from > SLOW_SIM_S && to - p[0] > SLOW_SIM_S) { best = d; slowAt = p[0] }
+  }
 }
-lastFrame = createCanvas(W, H); lastFrame.getContext("2d").drawImage(cv, 0, 0)
+console.log("slow motion at", slowAt ? fmtClock(slowAt) : "none")
+const times = []
+const normalFrames = MAIN_S * FPS
+if (slowAt == null) {
+  for (let k = 0; k < normalFrames; k++) times.push(from + (span * k) / (normalFrames - 1))
+} else {
+  const a = slowAt - SLOW_SIM_S / 2, b = slowAt + SLOW_SIM_S / 2
+  const fastSpan = span - SLOW_SIM_S, nSlow = SLOW_VIDEO_S * FPS
+  const n1 = Math.round((normalFrames * (a - from)) / fastSpan), n2 = normalFrames - n1
+  for (let k = 0; k < n1; k++) times.push(from + ((a - from) * k) / n1)
+  // ease in and out of the slow part so it doesn't jolt
+  for (let k = 0; k < nSlow; k++) { const u = k / nSlow; times.push(a + SLOW_SIM_S * (u - Math.sin(2 * Math.PI * u) / (2 * Math.PI) * 0.6)) }
+  for (let k = 0; k < n2; k++) times.push(b + ((to - b) * k) / (n2 - 1))
+}
+const slowness = (k) => { if (k <= 0 || k >= times.length - 1) return 1; return (times[k + 1] - times[k - 1]) / 2 / (span / normalFrames) }
+for (let k = 0; k < times.length; k++) {
+  drawMain(times[k], k, slowness(k))
+  await frame()
+  if (k % 150 === 0) process.stdout.write(`\rframe ${k}/${times.length + nOut}`)
+}
+const lastFrame = createCanvas(W, H); lastFrame.getContext("2d").drawImage(cv, 0, 0)
 for (let k = 0; k < nOut; k++) {
   g.drawImage(lastFrame, 0, 0)
   drawOutro(k)
