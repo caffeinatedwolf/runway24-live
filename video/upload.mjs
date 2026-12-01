@@ -1,13 +1,14 @@
 // Uploads a rendered Short to the @runway24live channel.
 // usage: node video/upload.mjs video/out/AKL.mp4   (reads video/out/AKL.json for title and description)
-// Needs YT_CLIENT_ID, YT_CLIENT_SECRET and YT_REFRESH_TOKEN (GitHub Actions secrets).
+// Needs YT_CLIENT_ID (public, set in the workflow), plus YT_CLIENT_SECRET and YT_REFRESH_TOKEN (GitHub Actions secrets).
 // Until Google approves the project's audit, YouTube keeps API uploads private:
 // make each one public from the YouTube app (and add music there if you like).
 import { readFileSync, statSync } from "node:fs"
 
 const file = process.argv[2]
 const info = JSON.parse(readFileSync(file.replace(/\.mp4$/, ".json"), "utf8"))
-const { YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN } = process.env
+// stray spaces or line breaks from copy and paste would make Google reject the values
+const [YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN] = ["YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN"].map((k) => (process.env[k] || "").trim())
 if (!YT_CLIENT_ID || !YT_CLIENT_SECRET || !YT_REFRESH_TOKEN) throw new Error("YouTube secrets not set")
 
 const tok = await fetch("https://oauth2.googleapis.com/token", {

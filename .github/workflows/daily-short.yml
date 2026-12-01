@@ -60,7 +60,8 @@ jobs:
       - name: Upload to YouTube
         if: steps.pick.outputs.job != '' && (github.event_name == 'schedule' || github.event.inputs.upload == 'true')
         env:
-          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          # the OAuth client ID is a public identifier (Google Cloud project "Runway 24 Live uploader")
+          YT_CLIENT_ID: 1059128532998-4ne5kgjqhq56i3dndpp5l1fo17i3oakt.apps.googleusercontent.com
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
         run: node video/upload.mjs "video/out/$AIRPORT.mp4"
