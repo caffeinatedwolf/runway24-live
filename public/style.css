@@ -32,16 +32,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .brand-live i { width: 8px; height: 8px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 0 0 #ff3b3b88; animation: pulse 1.8s infinite; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 #ff3b3b88 } 70% { box-shadow: 0 0 0 8px #ff3b3b00 } 100% { box-shadow: 0 0 0 0 #ff3b3b00 } }
 
-.airports { display: flex; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.airports::-webkit-scrollbar { display: none; }
-.airports button { flex: none; }
-.airports button:not(.on) span { display: none; } /* names only on the selected airport, so 5+ airports fit */
-.airports button {
-  background: transparent; border: 1px solid var(--line); border-radius: 4px;
-  padding: 5px 10px; font-family: var(--mono); font-weight: 700; letter-spacing: .06em;
-}
-.airports button span { font-family: var(--sans); font-weight: 400; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
-.airports button.on { border-color: var(--sign); color: var(--sign); }
+.airports { position: relative; flex: none; }
+.ap-current { display: flex; align-items: center; gap: 8px; background: transparent; border: 1px solid var(--sign); color: var(--sign); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.ap-current b { font: 700 15px var(--mono); letter-spacing: .06em; }
+.ap-current span { color: var(--text); font-size: 14px; }
+.ap-current i { font-style: normal; color: var(--muted); font-size: 12px; }
+.ap-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 2000; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px; display: flex; gap: 14px; box-shadow: 0 10px 30px #000a; }
+.ap-menu[hidden] { display: none; }
+.ap-group { display: flex; flex-direction: column; gap: 3px; min-width: 170px; }
+.ap-country { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding: 2px 8px 4px; }
+.ap-menu button { display: flex; align-items: center; gap: 10px; background: none; border: 1px solid transparent; color: var(--text); text-align: left; padding: 6px 8px; border-radius: 6px; font-size: 14px; cursor: pointer; }
+.ap-menu button b { font: 700 13px var(--mono); color: var(--sign); width: 34px; }
+.ap-menu button:hover { background: #0f2242; }
+.ap-menu button.on { border-color: var(--sign); }
+@media (max-width: 860px) { .ap-menu { flex-direction: column; max-height: 70vh; overflow-y: auto; } }
 
 .modes { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 3px; }
 .mode { background: none; border: 0; padding: 5px 14px; border-radius: 4px; color: var(--muted); font-weight: 600; }

@@ -26,7 +26,7 @@
   }
 
   // keep in step with the live map
-  const AIRPORTS = [["AKL", "Auckland"], ["WLG", "Wellington"], ["CHC", "Christchurch"], ["PMR", "Palmerston North"], ["LAX", "Los Angeles"]];
+  const AIRPORTS = [["AKL", "Auckland"], ["WLG", "Wellington"], ["CHC", "Christchurch"], ["PMR", "Palmerston North"], ["SYD", "Sydney"], ["MEL", "Melbourne"], ["BNE", "Brisbane"], ["PER", "Perth"], ["LAX", "Los Angeles"], ["SFO", "San Francisco"]];
 
   // shared names from /airlines.js
   const airline = (c) => R24.AIRLINES[c]?.[1] || c;

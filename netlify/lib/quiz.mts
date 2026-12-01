@@ -90,6 +90,11 @@ const RUNWAY_HINT: Record<string, string> = {
   CHC: "a main runway running north-east, crossed by a shorter one.",
   PMR: "a single east-west runway out in farmland.",
   LAX: "four parallel east-west runways, with arrivals lined up from the east.",
+  SYD: "two parallel north-south runways plus a third running east-west, the main one reaching out into Botany Bay.",
+  MEL: "two runways in a T: a long north-south one and a shorter east-west one.",
+  BNE: "two widely spaced parallel runways running north-north-east, beside Moreton Bay.",
+  PER: "a long north-north-east runway crossed by a shorter one.",
+  SFO: "two pairs of parallel runways crossing each other in an X.",
 }
 async function trackSvg(ap: Airport, now: number, r: () => number) {
   // the busiest two consecutive recorded hours of the last day

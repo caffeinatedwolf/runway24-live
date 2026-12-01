@@ -77,6 +77,31 @@ export const AIRPORTS: Record<string, Airport> = {
       { ends: ["07R", "25L"], bearing: 83 },
     ],
   },
+  SYD: {
+    code: "SYD", icao: "YSSY", name: "Sydney", lat: -33.9461, lon: 151.1772, radiusNm: 20, tz: "Australia/Sydney", zoom: 12,
+    runways: [{ ends: ["16R", "34L"], bearing: 168 }, { ends: ["16L", "34R"], bearing: 168 }, { ends: ["07", "25"], bearing: 74 }],
+  },
+  MEL: {
+    code: "MEL", icao: "YMML", name: "Melbourne", lat: -37.6690, lon: 144.8410, radiusNm: 20, tz: "Australia/Melbourne", zoom: 12,
+    runways: [{ ends: ["16", "34"], bearing: 171 }, { ends: ["09", "27"], bearing: 94 }],
+  },
+  BNE: {
+    code: "BNE", icao: "YBBN", name: "Brisbane", lat: -27.3842, lon: 153.1175, radiusNm: 20, tz: "Australia/Brisbane", zoom: 12,
+    runways: [{ ends: ["01R", "19L"], bearing: 27 }, { ends: ["01L", "19R"], bearing: 27 }],
+  },
+  PER: {
+    code: "PER", icao: "YPPH", name: "Perth", lat: -31.9403, lon: 115.9669, radiusNm: 20, tz: "Australia/Perth", zoom: 12,
+    runways: [{ ends: ["03", "21"], bearing: 14 }, { ends: ["06", "24"], bearing: 59 }],
+  },
+  SFO: {
+    code: "SFO", icao: "KSFO", name: "San Francisco", lat: 37.6198, lon: -122.3748,
+    radiusNm: 10, // Oakland is only 9 nm away
+    alertNm: 150, tz: "America/Los_Angeles", zoom: 13,
+    runways: [
+      { ends: ["28L", "10R"], bearing: 298 }, { ends: ["28R", "10L"], bearing: 298 },
+      { ends: ["01L", "19R"], bearing: 28 }, { ends: ["01R", "19L"], bearing: 28 },
+    ],
+  },
 }
 
 export const ATTRIBUTION = "Flight data © adsb.lol contributors (ODbL)"

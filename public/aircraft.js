@@ -4,8 +4,8 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const n = (x) => Number(x || 0).toLocaleString("en-NZ");
-  const NAMES = { AKL: "Auckland", WLG: "Wellington", CHC: "Christchurch", PMR: "Palmerston North", LAX: "Los Angeles" };
-  const TZ = { LAX: "America/Los_Angeles" };
+  const NAMES = { AKL: "Auckland", WLG: "Wellington", CHC: "Christchurch", PMR: "Palmerston North", SYD: "Sydney", MEL: "Melbourne", BNE: "Brisbane", PER: "Perth", LAX: "Los Angeles", SFO: "San Francisco" };
+  const TZ = { LAX: "America/Los_Angeles", SFO: "America/Los_Angeles", SYD: "Australia/Sydney", MEL: "Australia/Melbourne", BNE: "Australia/Brisbane", PER: "Australia/Perth" };
   const tierOf = (s) => (s >= 80 ? 4 : s >= 60 ? 3 : s >= 40 ? 2 : s >= 20 ? 1 : 0);
   const labelOf = (s) => (s >= 80 ? "Extremely rare" : s >= 60 ? "Very rare" : s >= 40 ? "Rare" : s >= 20 ? "Uncommon" : "Common");
   const when = (iso, ap) => new Date(iso).toLocaleString("en-NZ", { timeZone: TZ[ap] || "Pacific/Auckland", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
@@ -81,7 +81,7 @@
           ${s.recent.map((v) => `<tr><td>${esc(dayOnly(v.day))}</td><td class="mono">${esc(v.airport)}</td><td class="mono">${esc(String(v.callsigns || "—").replace(/,/g, ", "))}</td>
             <td class="hide-sm">${esc(time(v.first, v.airport))}–${esc(time(v.last, v.airport))}</td><td class="mono">${v.arrivals} / ${v.departures}</td></tr>`).join("")}
           </tbody></table></div>
-      </dl>` : `${regCard ? `<dl class="w-grid">${regCard}</dl>` : ""}<div class="w-empty">We haven't recorded ${esc(d.reg || id)} at our airports yet. When it visits Auckland, Wellington, Christchurch, Palmerston North or LAX, its visits will show up here.</div>`}
+      </dl>` : `${regCard ? `<dl class="w-grid">${regCard}</dl>` : ""}<div class="w-empty">We haven't recorded ${esc(d.reg || id)} at our airports yet. When it visits one of the airports we cover, its visits will show up here.</div>`}
       <p class="ac-source">Registration details from <a href="https://www.adsbdb.com" target="_blank" rel="noopener">adsbdb.com</a>${reg ? ` and the <a href="https://www.aviation.govt.nz/aircraft/aircraft-registration/aircraft-register-search/" target="_blank" rel="noopener">NZ CAA aircraft register</a> (as at ${esc(dayOnly(reg.updated))})` : ""}. Visits come from our own recordings of the airports we cover (aircraft positions from adsb.lol, ODbL), from 30 November 2026. Times are local to each airport. Owners of private aircraft aren't shown, and aircraft whose owners have opted out of tracking are never recorded.</p>`;
   }
 })();

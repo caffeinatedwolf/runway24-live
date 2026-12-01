@@ -38,6 +38,44 @@
         { ends: ["07R", "25L"], a: [33.933659, -118.419074], b: [33.937371, -118.3827], hdg: 83 },
       ],
     },
+    SYD: {
+      code: "SYD", name: "Sydney", tz: "Australia/Sydney", lat: -33.9461, lon: 151.1772, radiusNm: 20, zoom: 13,
+      runways: [
+        { ends: ["16R", "34L"], a: [-33.929343, 151.17159], b: [-33.964267, 151.180646], hdg: 168 },
+        { ends: ["16L", "34R"], a: [-33.949601, 151.188322], b: [-33.9711, 151.194], hdg: 168 },
+        { ends: ["07", "25"], a: [-33.943747, 151.163596], b: [-33.9375, 151.190002], hdg: 74 },
+      ],
+    },
+    MEL: {
+      code: "MEL", name: "Melbourne", tz: "Australia/Melbourne", lat: -37.6690, lon: 144.8410, radiusNm: 20, zoom: 13,
+      runways: [
+        { ends: ["16", "34"], a: [-37.653198, 144.835007], b: [-37.685798, 144.841], hdg: 171 },
+        { ends: ["09", "27"], a: [-37.660738, 144.822262], b: [-37.6623, 144.848007], hdg: 94 },
+      ],
+    },
+    BNE: {
+      code: "BNE", name: "Brisbane", tz: "Australia/Brisbane", lat: -27.3842, lon: 153.1175, radiusNm: 20, zoom: 13,
+      runways: [
+        { ends: ["01R", "19L"], a: [-27.403322, 153.117944], b: [-27.374654, 153.134324], hdg: 27 },
+        { ends: ["01L", "19R"], a: [-27.383096, 153.106741], b: [-27.3566, 153.121994], hdg: 27 },
+      ],
+    },
+    PER: {
+      code: "PER", name: "Perth", tz: "Australia/Perth", lat: -31.9403, lon: 115.9669, radiusNm: 20, zoom: 13,
+      runways: [
+        { ends: ["03", "21"], a: [-31.958719, 115.959697], b: [-31.928592, 115.96847], hdg: 14 },
+        { ends: ["06", "24"], a: [-31.940968, 115.959226], b: [-31.930901, 115.978996], hdg: 59 },
+      ],
+    },
+    SFO: {
+      code: "SFO", name: "San Francisco", tz: "America/Los_Angeles", lat: 37.6198, lon: -122.3748, radiusNm: 10, zoom: 14,
+      runways: [
+        { ends: ["10L", "28R"], a: [37.628742, -122.39341], b: [37.613538, -122.35716], hdg: 118 },
+        { ends: ["10R", "28L"], a: [37.626298, -122.393124], b: [37.61172, -122.358367], hdg: 118 },
+        { ends: ["01L", "19R"], a: [37.607898, -122.38295], b: [37.626476, -122.37063], hdg: 28 },
+        { ends: ["01R", "19L"], a: [37.606333, -122.381061], b: [37.627346, -122.367124], hdg: 28 },
+      ],
+    },
   };
 
   // Spotting locations. "ends" = runway ends whose traffic you see well from here.
@@ -89,7 +127,33 @@
         sees: "Park in the parking lane on either side of Airport Drive, near the Railway Road roundabout. Side-on view across the field to the runway: all arrivals and departures, both directions.",
         best: "Early morning and evening (you look north, so midday is into the sun)" },
     ],
-    // Positions approximate.
+    // Positions approximate, from the airports' own and spotters' guides.
+    SYD: [
+      { name: "Shep's Mound", official: true, lat: -33.9486, lon: 151.1687, ends: ["16R", "34L", "07", "25"],
+        sees: "Sydney Airport's official spotters' lookout under the control tower, off Ross Smith Ave. All three runways in view, closest to 16R/34L.", best: "Morning to early afternoon" },
+      { name: "Lady Robinsons Beach (Kyeemagh)", lat: -33.9545, lon: 151.1625, ends: ["34L", "16R", "07"],
+        sees: "Beach on Botany Bay beside the main runway, with heavies lining up and departing.", best: "Afternoon" },
+    ],
+    MEL: [
+      { name: "Sunbury Road viewing area", official: true, lat: -37.6397, lon: 144.8327, ends: ["16", "34"],
+        sees: "Official viewing area at Sunbury Rd and Oaklands Rd, directly under the runway 16 approach. Food vans on busy days.", best: "Morning" },
+      { name: "Operations Road viewing area", official: true, lat: -37.6830, lon: 144.8335, ends: ["34", "16"],
+        sees: "Official car park on the southern perimeter: runway 34 arrivals and aircraft lining up.", best: "Morning (sun behind you)" },
+    ],
+    BNE: [
+      { name: "Fellowship Place (Acacia St)", official: true, lat: -27.3935, lon: 153.1155, ends: ["19L", "01R"],
+        sees: "Brisbane Airport's new official spotting area (opened July 2026) with a raised platform and a Fokker F28 tail. Runway 19 landings and taxiing traffic.", best: "Afternoon. Open 6am to sunset" },
+    ],
+    PER: [
+      { name: "Airport Viewing Area (Dunreath Dr)", official: true, lat: -31.9560, lon: 115.9565, ends: ["03", "21"],
+        sees: "Official elevated platform 320 m from the main runway: runway 03 arrivals and line-ups, heavy departures off 21.", best: "Afternoon. Open 6:30am–7pm in summer" },
+    ],
+    SFO: [
+      { name: "Bayfront Park (Millbrae)", lat: 37.5995, lon: -122.3790, ends: ["28L", "28R", "01L", "01R"],
+        sees: "SFO's most famous spot, at the end of Millbrae Ave: departures off the 1s and views across to runways 28L/R.", best: "Afternoon and evening" },
+      { name: "Coyote Point", lat: 37.5895, lon: -122.3255, ends: ["28L", "28R"],
+        sees: "Park on the bay: arrivals to the 28s pass right overhead. Small entry fee before 6pm.", best: "Golden hour" },
+    ],
     LAX: [
       { name: "In-N-Out Burger & Landing View Park", lat: 33.9533, lon: -118.3964, ends: ["24R", "24L"],
         sees: "Heavies low overhead on final for 24R. Sepulveda Blvd & 92nd St. Park across the street.", best: "Summer evenings" },
@@ -1382,18 +1446,31 @@
   }
   for (const b of document.querySelectorAll(".mode")) b.addEventListener("click", () => setMode(b.dataset.mode));
 
+  // Airport picker: the current airport, and a menu grouped by country (too many airports for a row of buttons)
+  const countryOf = (a) => (!a.tz || a.tz === "Pacific/Auckland" ? "New Zealand" : a.tz.startsWith("Australia/") ? "Australia" : "United States");
   function buildAirportButtons() {
-    $("airports").innerHTML = Object.values(AIRPORTS).map((a) =>
-      `<button data-code="${a.code}" title="${a.name}" class="${a.code === state.airport ? "on" : ""}">${a.code}<span>${a.name}</span></button>`).join("");
-    $("airports").addEventListener("click", (e) => {
-      const b = e.target.closest("button"); if (!b || b.dataset.code === state.airport) return;
-      selectAirport(b.dataset.code, state.mode);
+    const groups = { "New Zealand": [], Australia: [], "United States": [] };
+    for (const a of Object.values(AIRPORTS)) (groups[countryOf(a)] ??= []).push(a);
+    $("airports").innerHTML = `<button type="button" class="ap-current" aria-haspopup="true" aria-expanded="false"><b></b><span></span><i>▾</i></button>
+      <div class="ap-menu" hidden>${Object.entries(groups).map(([c, list]) => `<div class="ap-group"><div class="ap-country">${c}</div>
+        ${list.map((a) => `<button type="button" data-code="${a.code}"><b>${a.code}</b>${a.name}</button>`).join("")}</div>`).join("")}</div>`;
+    const menu = $("airports").querySelector(".ap-menu"), cur = $("airports").querySelector(".ap-current");
+    const close = () => { menu.hidden = true; cur.setAttribute("aria-expanded", "false"); };
+    cur.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; cur.setAttribute("aria-expanded", String(!menu.hidden)); });
+    menu.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-code]"); if (!b) return;
+      close();
+      if (b.dataset.code !== state.airport) selectAirport(b.dataset.code, state.mode);
     });
+    document.addEventListener("click", (e) => { if (!$("airports").contains(e.target)) close(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
   }
 
   async function selectAirport(code, mode) {
     state.airport = code;
-    for (const b of $("airports").children) b.classList.toggle("on", b.dataset.code === code);
+    for (const b of $("airports").querySelectorAll("button[data-code]")) b.classList.toggle("on", b.dataset.code === code);
+    const curBtn = $("airports").querySelector(".ap-current");
+    if (curBtn) { curBtn.querySelector("b").textContent = code; curBtn.querySelector("span").textContent = AIRPORTS[code].name; }
     const ap = AIRPORTS[code];
     setTimeZone(ap.tz || DEFAULT_TZ);
     if (then.on) toggleThen(false);
