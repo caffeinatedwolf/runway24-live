@@ -10,31 +10,45 @@ const SR = 48000
 const TAU = Math.PI * 2
 const hz = (midi) => 440 * 2 ** ((midi - 69) / 12)
 
-// A minor feel: Am9, Fmaj7, Cmaj7, G6 (MIDI notes)
-// one octave higher than a typical pad, so phone speakers can play it
-const CHORDS = [[45, 64, 67, 71, 72], [41, 60, 64, 69, 76], [48, 67, 71, 76, 79], [43, 62, 64, 71, 74]]
-const CHORD_S = 8
+// Chord progressions, written in A (minor or major feel) at a phone-friendly octave; each video
+// transposes one to its own key. Root note low, the rest an octave up so phone speakers play them.
+const PROGRESSIONS = [
+  { name: "drift", chords: [[45, 64, 67, 71, 72], [41, 60, 64, 69, 76], [48, 67, 71, 76, 79], [43, 62, 64, 71, 74]] }, // Am9 Fmaj7 Cmaj7 G6
+  { name: "dawn", chords: [[45, 61, 64, 68, 71], [42, 61, 64, 66, 69], [38, 62, 66, 69, 73], [40, 59, 64, 68, 71]] }, // Amaj9 F#m7 Dmaj7 E
+  { name: "night", chords: [[45, 60, 64, 67, 71], [50, 60, 65, 69, 72], [43, 62, 65, 67, 71], [48, 64, 67, 71, 74]] }, // Am7 Dm7 G7sus Cmaj9
+  { name: "horizon", chords: [[45, 64, 69, 71, 73], [47, 62, 66, 69, 71], [50, 62, 66, 69, 73], [52, 64, 68, 71, 74]] }, // Asus2 Bm7 Dmaj7 E7
+  { name: "harbour", chords: [[41, 60, 64, 69, 72], [43, 62, 65, 67, 71], [45, 60, 64, 67, 69], [40, 59, 62, 67, 71]] }, // Fmaj7 G Am7 Em7
+]
+// notes the blips may use (A major pentatonic / A minor pentatonic), transposed with the key
+const BLIP_SCALES = { major: [81, 83, 85, 88, 90, 93], minor: [81, 84, 86, 88, 91, 93] }
 
-// small seeded random so every render sounds the same for the same input
+// small seeded random: the same airport and date always sound the same, different days sound different
 let seed = 7
 const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+const seedFrom = (text) => { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (Math.abs(h) % 2147483646) + 1 }
+const pick = (arr) => arr[Math.floor(rand() * arr.length)]
 
-/**
- * @param {object} o
- * @param {number} o.duration seconds
- * @param {{t:number, kind:"arr"|"dep", pan:number}[]} o.blips video times
- * @param {{start:number, end:number}|null} o.slow video times of the slow-motion part
- * @param {number} o.outro video time the end card starts
- * @param {string} o.out WAV path
- */
-export function makeSoundtrack({ duration, blips, slow, outro, out }) {
+export function makeSoundtrack({ duration, blips, slow, outro, out, seedText = "runway24" }) {
+  seed = seedFrom(seedText)
+  // this video's character
+  const prog = pick(PROGRESSIONS)
+  const shift = pick([-5, -3, -2, 0, 2, 3, 5]) // key
+  const CHORD_S = pick([6, 8, 10])
+  const tone = { second: 0.1 + rand() * 0.35, third: rand() * 0.18, detune: 0.002 + rand() * 0.004 }
+  const cutBase = 1700 + rand() * 1100, cutSwing = 500 + rand() * 600, cutRate = 8 + rand() * 8
+  const major = prog.name === "dawn" || prog.name === "horizon" || prog.name === "harbour"
+  const scale = BLIP_SCALES[major ? "major" : "minor"].map((m) => m + shift)
+  const arrNotes = scale.slice(2), depNotes = scale.slice(0, 4)
+  const tick = rand() < 0.5 ? 1.5 + rand() * 1.5 : 0 // some videos get a soft radar-sweep tick
+  const CHORDS = prog.chords.map((c) => c.map((m) => m + shift))
+  console.log(`soundtrack: ${prog.name}, key ${shift >= 0 ? "+" : ""}${shift}, ${CHORD_S} s chords${tick ? ", sweep tick every " + tick.toFixed(1) + " s" : ""}`)
   const n = Math.ceil(duration * SR)
   const L = new Float32Array(n), R = new Float32Array(n)
 
   // ---------- pad ----------
   // each chord fades in and out over 2 s, overlapping the next; a slow low-pass breathes with the music
   let lpL = 0, lpR = 0
-  const voices = CHORDS.map((c) => c.map((m) => ({ f: hz(m), detune: 1 + (rand() - 0.5) * 0.004, ph1: rand() * TAU, ph2: rand() * TAU })))
+  const voices = CHORDS.map((c) => c.map((m) => ({ f: hz(m), detune: 1 + (rand() - 0.5) * tone.detune * 2, ph1: rand() * TAU, ph2: rand() * TAU })))
   for (let i = 0; i < n; i++) {
     const t = i / SR
     let sL = 0, sR = 0
@@ -49,16 +63,16 @@ export function makeSoundtrack({ duration, blips, slow, outro, out }) {
       const chord = atOutro ? voices[0] : voices[k % voices.length]
       for (let v = 0; v < chord.length; v++) {
         const vo = chord[v]
-        const a = Math.sin(TAU * vo.f * t + vo.ph1) + 0.25 * Math.sin(TAU * vo.f * 2 * t + vo.ph2)
-        const b = Math.sin(TAU * vo.f * vo.detune * t + vo.ph2) + 0.25 * Math.sin(TAU * vo.f * 2 * vo.detune * t + vo.ph1)
+        const a = Math.sin(TAU * vo.f * t + vo.ph1) + tone.second * Math.sin(TAU * vo.f * 2 * t + vo.ph2) + tone.third * Math.sin(TAU * vo.f * 3 * t + vo.ph1)
+        const b = Math.sin(TAU * vo.f * vo.detune * t + vo.ph2) + tone.second * Math.sin(TAU * vo.f * 2 * vo.detune * t + vo.ph1)
         const g = env * 0.055 * (v === 0 ? 1.3 : 1)
         sL += g * (a * 0.7 + b * 0.3); sR += g * (a * 0.3 + b * 0.7)
       }
     }
     // breathing filter: darker during slow motion
     const inSlow = slow && t > slow.start && t < slow.end
-    let cutoff = 2200 + 900 * Math.sin((TAU * t) / 11)
-    if (inSlow) cutoff = 1100
+    let cutoff = cutBase + cutSwing * Math.sin((TAU * t) / cutRate)
+    if (inSlow) cutoff = cutBase / 2
     const k = 1 - Math.exp((-TAU * cutoff) / SR)
     lpL += k * (sL - lpL); lpR += k * (sR - lpR)
     L[i] += lpL; R[i] += lpR
@@ -90,21 +104,29 @@ export function makeSoundtrack({ duration, blips, slow, outro, out }) {
   for (const b of sorted) {
     if (b.t - last < 0.09 || b.t >= outro) continue
     last = b.t
-    const f = b.kind === "arr" ? hz(88) : hz(83) // E6 landing, B5 take-off
+    const f = hz(b.kind === "arr" ? pick(arrNotes) : pick(depNotes)) // notes from this video's scale; landings sit higher
     const g = 0.16
     const ping = (t) => g * Math.min(1, t / 0.003) * Math.exp(-t / 0.07) * (Math.sin(TAU * f * t) + 0.3 * Math.sin(TAU * f * 2 * t))
     add(b.t, 0.4, b.pan, ping)
     add(b.t + 0.16, 0.4, -b.pan * 0.6, (t) => 0.35 * ping(t)) // echo
   }
 
+  if (tick) {
+    // a faint high tick, like a radar sweep passing, panned slowly left to right
+    for (let t0 = 1, k = 0; t0 < outro; t0 += tick, k++) {
+      const pan = Math.sin(k * 0.7) * 0.6
+      add(t0, 0.08, pan, (t) => 0.05 * Math.exp(-t / 0.012) * Math.sin(TAU * 3200 * t))
+    }
+  }
+
   if (slow) {
     whoosh(slow.start - 0.6, 1.0, true, 0.22)
-    bell(slow.start + 0.25, hz(76), 0.16, -0.2) // E5
-    bell(slow.start + 0.55, hz(81), 0.11, 0.2) // A5
+    bell(slow.start + 0.25, hz(scale[2] - 12), 0.16, -0.2)
+    bell(slow.start + 0.55, hz(scale[0]), 0.11, 0.2)
     whoosh(slow.end - 0.3, 0.9, false, 0.16)
   }
-  bell(outro + 0.1, hz(69), 0.18, 0) // A4 on the end card
-  bell(outro + 0.5, hz(76), 0.1, 0.3)
+  bell(outro + 0.1, hz(CHORDS[0][1] - 12 + (major ? 0 : 0)), 0.18, 0) // home note on the end card
+  bell(outro + 0.5, hz(scale[2] - 12), 0.1, 0.3)
 
   // ---------- master: fade in/out, gentle limiter, 16-bit WAV ----------
   const buf = Buffer.alloc(44 + n * 4)
