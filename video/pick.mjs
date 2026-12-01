@@ -16,6 +16,10 @@ const forced = process.argv[2]
 const code = forced || ROTATION[((Math.floor((now * 1000 - EPOCH) / 86400000) % ROTATION.length) + ROTATION.length) % ROTATION.length]
 const ap = airports[code]
 const local = localParts(now, ap.tz)
-if (!forced && local.hour !== 1) process.exit(0) // not 1 am there yet (or already past)
+// due from 1 am to 4:59 am local: GitHub often starts scheduled jobs late, so allow a few hours.
+// The workflow remembers which days are done, so a later run the same night doesn't upload twice.
+if (!forced && (local.hour < 1 || local.hour > 4)) process.exit(0)
 // a manual run (airport given) uses the last 24 hours, so it works at any time of day
-console.log(forced ? `${code} last24` : `${code} ${localParts(now - 86400, ap.tz).day}`)
+// prints: airport, what to render, and a key for "already done" (manual runs never count as done)
+const day = localParts(now - 86400, ap.tz).day
+console.log(forced ? `${code} last24 manual-${Date.now()}` : `${code} ${day} ${code}-${day}`)

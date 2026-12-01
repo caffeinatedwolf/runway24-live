@@ -1,8 +1,9 @@
 name: Daily YouTube Short
 
-# One airport a day, in rotation (video/pick.mjs), made at about 1:40 am local time.
-# The cron lines cover 1:40 am at every airport through daylight saving changes;
-# the runs that aren't due stop after a few seconds.
+# One airport a day, in rotation (video/pick.mjs), made between 1 am and 5 am local time
+# (GitHub often starts scheduled jobs late, so there is a window rather than one moment).
+# Several cron lines fall in that window at every airport through daylight saving changes;
+# the first one to run makes the video, and the rest see it's done and stop after a few seconds.
 on:
   schedule:
     - cron: "40 8 * * *"   # LAX/SFO 1:40 am in summer (PDT)
@@ -11,7 +12,8 @@ on:
     - cron: "40 13 * * *"  # NZ 1:40 am in winter (NZST)
     - cron: "40 14 * * *"  # Sydney/Melbourne summer (AEDT)
     - cron: "40 15 * * *"  # Sydney/Melbourne winter, Brisbane all year
-    - cron: "40 17 * * *"  # Perth
+    - cron: "40 17 * * *"  # Perth 1:40 am (and Sydney 4:40 am in summer)
+    - cron: "40 19 * * *"  # Perth 3:40 am, in case the 1:40 run starts very late
   workflow_dispatch:
     inputs:
       airport:
@@ -36,14 +38,24 @@ jobs:
           node-version: 22
       - name: Which airport is due?
         id: pick
-        run: echo "job=$(node video/pick.mjs ${{ github.event.inputs.airport }})" >> "$GITHUB_OUTPUT"
+        run: |
+          set -- $(node video/pick.mjs ${{ github.event.inputs.airport }})
+          if [ -n "$1" ]; then echo "job=$1 $2" >> "$GITHUB_OUTPUT"; echo "key=short-$3" >> "$GITHUB_OUTPUT"; else echo "job=none" >> "$GITHUB_OUTPUT"; fi
+      - name: Already made tonight?
+        id: done
+        if: steps.pick.outputs.job != 'none'
+        uses: actions/cache/restore@v4
+        with:
+          path: video/.done
+          key: ${{ steps.pick.outputs.key }}
+          lookup-only: true
       - name: Install video tools
-        if: steps.pick.outputs.job != ''
+        if: steps.pick.outputs.job != 'none' && steps.done.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
           cd video && npm ci && npx playwright install --with-deps chromium
       - name: Make the video
-        if: steps.pick.outputs.job != ''
+        if: steps.pick.outputs.job != 'none' && steps.done.outputs.cache-hit != 'true'
         run: |
           set -- ${{ steps.pick.outputs.job }}
           echo "AIRPORT=$1" >> "$GITHUB_ENV"
@@ -51,17 +63,26 @@ jobs:
           node video/backdrop.mjs "$1" "video/out/$1-map.png"
           node --expose-gc video/render.mjs "$1" "$2" "video/out/$1.mp4"
       - name: Keep a copy
-        if: steps.pick.outputs.job != ''
+        if: steps.pick.outputs.job != 'none' && steps.done.outputs.cache-hit != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: short-${{ env.AIRPORT }}
           path: video/out/${{ env.AIRPORT }}.*
           retention-days: 14
       - name: Upload to YouTube
-        if: steps.pick.outputs.job != '' && (github.event_name == 'schedule' || github.event.inputs.upload == 'true')
+        if: steps.pick.outputs.job != 'none' && steps.done.outputs.cache-hit != 'true' && (github.event_name == 'schedule' || github.event.inputs.upload == 'true')
         env:
           # the OAuth client ID is a public identifier (Google Cloud project "Runway 24 Live uploader")
           YT_CLIENT_ID: 1059128532998-4ne5kgjqhq56i3dndpp5l1fo17i3oakt.apps.googleusercontent.com
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
         run: node video/upload.mjs "video/out/$AIRPORT.mp4"
+      - name: Remember it's done
+        if: steps.pick.outputs.job != 'none' && steps.done.outputs.cache-hit != 'true' && github.event_name == 'schedule'
+        run: echo done > video/.done
+      - name: Save the done marker
+        if: steps.pick.outputs.job != 'none' && steps.done.outputs.cache-hit != 'true' && github.event_name == 'schedule'
+        uses: actions/cache/save@v4
+        with:
+          path: video/.done
+          key: ${{ steps.pick.outputs.key }}

@@ -9,7 +9,8 @@ export type HourBlob = {
   frames: [number, Row[]][]
 }
 
-export const RETAIN_HOURS = 26
+// 32 h, so the daily YouTube Short can still read all of yesterday if GitHub starts its job a few hours late
+export const RETAIN_HOURS = 32
 
 export function tracksStore() {
   return getStore({ name: "tracks", consistency: "strong" })
