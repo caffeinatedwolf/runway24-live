@@ -14,19 +14,45 @@ export type Snapshot = { t: number; rows: Row[]; meta: Record<string, Meta> }
 
 const r4 = (n: number) => Math.round(n * 1e4) / 1e4
 
-export async function fetchSnapshot(ap: Airport): Promise<Snapshot> {
-  const url = `https://api.adsb.lol/v2/lat/${ap.lat}/lon/${ap.lon}/dist/${ap.radiusNm}`
-  const res = await fetch(url, {
-    headers: { "user-agent": "runway24-live (contact via site)" },
-    signal: AbortSignal.timeout(8000),
-  })
-  if (!res.ok) throw new Error(`adsb.lol ${res.status}`)
-  const data = await res.json()
+// ---------- where the data comes from ----------
+// adsb.lol is the main source. If it fails and a FlyItalyADSB key is set
+// (Netlify environment variable FLYITALY_API_KEY), we ask FlyItalyADSB instead.
+// Both return readsb-style records, so everything downstream is the same.
+
+export type Source = "adsb.lol" | "flyitalyadsb"
+export type Nearby = { data: any; source: Source }
+
+async function getJSON(url: string, headers: Record<string, string>, timeoutMs: number) {
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) })
+  if (!res.ok) throw new Error(`${new URL(url).host} ${res.status}`)
+  return res.json()
+}
+
+const UA = { "user-agent": "runway24-live (info@runway24.live)" }
+
+export async function fetchNearby(lat: number, lon: number, nm: number, timeoutMs = 8000): Promise<Nearby> {
+  try {
+    const data = await getJSON(`https://api.adsb.lol/v2/lat/${lat}/lon/${lon}/dist/${nm}`, UA, timeoutMs)
+    return { data, source: "adsb.lol" }
+  } catch (e) {
+    const key = process.env.FLYITALY_API_KEY
+    if (!key) throw e
+    console.warn("adsb.lol failed, trying FlyItalyADSB:", String(e))
+    // FlyItalyADSB measures the radius in kilometres
+    const km = Math.ceil(nm * 1.852)
+    const raw = await getJSON(`https://api.flyitalyadsb.com/v2/lat/${lat}/lon/${lon}/dist/${km}`, { ...UA, "X-Api-Key": key }, timeoutMs)
+    const ac = raw.ac ?? raw.aircraft ?? raw.results ?? (Array.isArray(raw) ? raw : [])
+    return { data: { now: raw.now ?? Date.now(), ac }, source: "flyitalyadsb" }
+  }
+}
+
+// readsb records -> the compact rows the map and recorder use
+export function compact(data: any): Snapshot {
   const t = Math.round((data.now ?? Date.now()) / 1000)
   const rows: Row[] = []
   const meta: Record<string, Meta> = {}
   for (const a of data.ac ?? []) {
-    if (a.lat == null || a.lon == null) continue
+    if (!a.hex || a.lat == null || a.lon == null) continue
     if ((a.dbFlags ?? 0) & PRIVACY_FLAGS) continue
     const cat: string = a.category ?? ""
     // C0–C7 are surface vehicles, towers and obstacles – not aircraft.
@@ -48,4 +74,9 @@ export async function fetchSnapshot(ap: Airport): Promise<Snapshot> {
     meta[a.hex] = [a.t ?? "", a.r ?? "", cat, (a.dbFlags ?? 0) & 1]
   }
   return { t, rows, meta }
+}
+
+export async function fetchSnapshot(ap: Airport): Promise<Snapshot> {
+  const { data } = await fetchNearby(ap.lat, ap.lon, ap.radiusNm)
+  return compact(data)
 }

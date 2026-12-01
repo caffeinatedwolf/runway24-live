@@ -15,10 +15,6 @@ createServer(async (req, res) => {
     const r = await fetch("https://api.adsb.lol/1/trace/full/" + url.pathname.slice(11))
     res.writeHead(r.status, { "content-type": "application/json" }); return res.end(Buffer.from(await r.arrayBuffer()))
   }
-  if (url.pathname.startsWith("/api/adsb/")) {
-    const r = await fetch("https://api.adsb.lol/v2/" + url.pathname.slice(10))
-    res.writeHead(r.status, { "content-type": "application/json" }); return res.end(Buffer.from(await r.arrayBuffer()))
-  }
   // demo My Hangar (DEMO_HANGAR=1): pretend to be signed in with sample data
   if (process.env.DEMO_HANGAR && url.pathname === "/api/auth/me") { res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify({ user: { id: 1, email: "dave@example.com", name: "Dave" } })) }
   if (process.env.DEMO_HANGAR && url.pathname === "/api/hangar") { res.writeHead(200, { "content-type": "application/json" }); return res.end(readFileSync("dev/hangar-demo.json")) }
@@ -46,7 +42,7 @@ createServer(async (req, res) => {
     const code = m[2].toUpperCase(), ap = AIRPORTS[code]
     if (!ap) { res.writeHead(404); return res.end() }
     res.setHeader("content-type", "application/json")
-    if (m[1] === "live") return res.end(JSON.stringify({ airport: code, ...(await fetchSnapshot(ap)) }))
+    if (m[1] === "live") return res.end(JSON.stringify({ ...(await fetchSnapshot(ap)), src: "adsb.lol" }))
     const dir = `dev/data/${code}`
     if (!m[3]) return res.end(JSON.stringify({ airport: code, hours: existsSync(dir) ? readdirSync(dir).map((f) => f.replace(".json", "")).sort() : [], now: Math.round(Date.now() / 1000) }))
     const f = `${dir}/${m[3]}.json`

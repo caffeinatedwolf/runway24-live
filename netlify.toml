@@ -5,13 +5,7 @@
 [functions]
   node_bundler = "esbuild"
 
-# Live positions: the CDN proxies adsb.lol directly (no function compute).
-# The browser filters out opted-out aircraft and ground vehicles.
-[[redirects]]
-  from = "/api/adsb/*"
-  to = "https://api.adsb.lol/v2/:splat"
-  status = 200
-  force = true
+# Live positions: netlify/functions/live.mts (/api/live/AKL), shared and CDN-cached.
 
 # Full flight path for a clicked aircraft (adsb.lol trace, ODbL).
 [[redirects]]

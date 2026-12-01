@@ -1132,24 +1132,6 @@
   }
 
   // ---------- live mode ----------
-  const PRIVACY_FLAGS = 4 | 8; // PIA, LADD: owners asked not to be tracked
-  function parseAdsb(data) {
-    const t = Math.round((data.now || Date.now()) / 1000);
-    const rows = [], meta = {};
-    for (const a of data.ac || []) {
-      if (a.lat == null || a.lon == null) continue;
-      if ((a.dbFlags || 0) & PRIVACY_FLAGS) continue;
-      const cat = a.category || "";
-      if (cat.startsWith("C") || a.t === "TWR" || a.t === "GND") continue;
-      if ((a.seen_pos || 0) > 30) continue;
-      const alt = a.alt_baro === "ground" ? null : Math.round(Number(a.alt_baro ?? a.alt_geom ?? 0));
-      const cs = (a.flight || "").trim() || (a.r || "").replace("-", "") || a.hex.toUpperCase();
-      rows.push([a.hex, cs, a.lat, a.lon, alt, Math.round(a.gs || 0), Math.round(a.track ?? a.true_heading ?? 0), Math.round(a.baro_rate ?? a.geom_rate ?? 0)]);
-      meta[a.hex] = [a.t || "", a.r || "", cat, (a.dbFlags || 0) & 1];
-    }
-    return { t, rows, meta };
-  }
-
   // The free feed has the odd slow or failed request. Planes keep gliding on their last course meanwhile,
   // so retry quickly and only say something if it keeps failing for ~20 seconds.
   let liveFails = 0, liveBusy = false;
@@ -1163,10 +1145,14 @@
     const ap = AIRPORTS[code];
     if (document.hidden) return;
     try {
-      const res = await fetch(`/api/adsb/lat/${ap.lat}/lon/${ap.lon}/dist/${ap.radiusNm}`, { signal: AbortSignal.timeout(7000) });
+      // shared, CDN-cached feed: every viewer of this airport gets the same answer for a few seconds
+      const res = await fetch(`/api/live/${code}`, { signal: AbortSignal.timeout(7000) });
       if (!res.ok) throw new Error(res.status);
-      const d = parseAdsb(await res.json());
+      const d = await res.json();
       if (code !== state.airport) return;
+      // both live sources are down and the server sent its last recorded frame (up to a minute old):
+      // only worth showing on an empty map, otherwise keep the planes we have gliding
+      if (d.stale && state.live.size) throw new Error("stale");
       const now = performance.now();
       const fresh = new Map();
       for (const r of d.rows) {
@@ -1179,7 +1165,8 @@
       state.live = fresh;
       $("n-air").textContent = d.rows.filter((r) => r[4] != null).length;
       liveFails = 0;
-      hideNotice();
+      if (d.stale) showNotice("The live feed is down for a moment. Showing the last recorded positions…");
+      else hideNotice();
     } catch (e) {
       liveFails++;
       if (liveFails >= 3) showNotice("The live feed is slow right now. Still trying…");

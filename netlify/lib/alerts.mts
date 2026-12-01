@@ -1,3 +1,4 @@
+import { fetchNearby } from "./adsb.mts"
 import { getStore } from "@netlify/blobs"
 import { AIRPORTS, type Airport } from "./airports.mts"
 // @ts-ignore plain JS module shared with the browser
@@ -230,9 +231,7 @@ export async function checkAlerts(statsByAirport: Record<string, any> = {}) {
     if (!mine.length) return
     let data: any
     try {
-      const r = await fetch(`https://api.adsb.lol/v2/lat/${ap.lat}/lon/${ap.lon}/dist/${ap.alertNm ?? 250}`, { signal: AbortSignal.timeout(8000) })
-      if (!r.ok) return
-      data = await r.json()
+      data = (await fetchNearby(ap.lat, ap.lon, ap.alertNm ?? 250)).data
     } catch { return }
 
     const mails: Mail[] = []
