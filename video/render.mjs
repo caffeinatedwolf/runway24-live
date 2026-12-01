@@ -42,13 +42,14 @@ let from, to, label
 const latest = allFrames.at(-1)[0]
 if (dayArg === "last24") {
   to = latest; from = latest - 86400
-  label = "The last 24 hours"
+  const d = (t) => new Date(t * 1000).toLocaleDateString("en-NZ", { day: "numeric", month: "short", timeZone: ap.tz })
+  label = `${d(from)} – ${d(to)} ${new Date(to * 1000).toLocaleDateString("en-NZ", { year: "numeric", timeZone: ap.tz })}`
 } else {
   const day = dayArg || localParts(latest - 86400 + 3600 * 2, ap.tz).day
   const inDay = allFrames.filter((f) => localParts(f[0], ap.tz).day === day)
   if (!inDay.length) throw new Error(`nothing recorded on ${day}`)
   from = inDay[0][0]; to = inDay.at(-1)[0]
-  label = new Date(`${day}T12:00:00Z`).toLocaleDateString("en-NZ", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })
+  label = new Date(`${day}T12:00:00Z`).toLocaleDateString("en-NZ", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
   // the day has to be (nearly) complete, or the video would end early
   if (to - from < 22 * 3600) throw new Error(`only ${((to - from) / 3600).toFixed(1)} h recorded on ${day}`)
 }
@@ -211,7 +212,7 @@ function drawMain(T, k, speed = 1) {
   g.textAlign = "left"; g.fillStyle = C.text; g.font = "700 76px 'DM Sans'"
   g.fillText(`${ap.name} Airport`, 60, 250)
   g.fillStyle = C.muted; g.font = "500 38px 'DM Sans'"
-  g.fillText(`${label} · 24 hours in ${MAIN_S} seconds`, 60, 306)
+  g.fillText(label, 60, 306)
   g.textAlign = "right"; g.fillStyle = C.cyan; g.font = "700 96px 'DM Sans'"
   g.fillText(fmtClock(T), W - 60, 430)
   g.textAlign = "left"; g.fillStyle = C.muted; g.font = "500 30px 'DM Sans'"
@@ -315,7 +316,8 @@ for (let k = 0; k < nOut; k++) {
 ff.stdin.end()
 await new Promise((res, rej) => ff.on("close", (c) => (c ? rej(new Error("ffmpeg " + c)) : res())))
 
-const title = `24 hours at ${ap.name} Airport in ${MAIN_S} seconds ✈️ ${arrivals + departures} flights${rarest ? " + a rare " + (R24.typeName(rarest.type) || "visitor") : ""}`
+const shortDate = label.replace(/^[A-Za-z]+day,? /, "")
+const title = `${ap.name} Airport, ${shortDate}: 24 hours in ${MAIN_S} seconds ✈️ ${arrivals + departures} flights${rarest ? " + a rare " + (R24.typeName(rarest.type) || "visitor") : ""}`
 const description = [
   `Every landing and take-off at ${ap.name} Airport (${ap.code}) on ${label}, sped up into ${MAIN_S} seconds.`,
   ``,
