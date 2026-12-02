@@ -24,7 +24,22 @@ await import(`${root}public/airlines.js`)
 const R24 = globalThis.window.R24
 const { rarity } = await import(`${root}public/rarity.mjs`)
 
-const C = { bg: "#010c24", cyan: "#00e5f5", arr: "#3ddc84", dep: "#ff9a3c", oth: "#e9edf1", gnd: "#6c7580", text: "#eef4fb", muted: "#8a9bb5" }
+// Colour themes: navy base with a different accent and map tint, changing every 5 videos.
+// Arrival green and departure orange never change, so the map always reads the same way.
+const THEMES = [
+  { name: "Runway blue", accent: "#00e5f5", tint: "#0b2a5a", lift: "#06122a", bg: "#010c24" },
+  { name: "Golden hour", accent: "#ffc247", tint: "#1b2650", lift: "#0a1230", bg: "#020b22" },
+  { name: "Aurora", accent: "#5cf2b0", tint: "#07303d", lift: "#04161f", bg: "#010f18" },
+  { name: "Twilight", accent: "#b48cff", tint: "#221a55", lift: "#0d0b2a", bg: "#070620" },
+  { name: "Rose", accent: "#ff7ab8", tint: "#261c4c", lift: "#100c26", bg: "#0a071c" },
+  { name: "Arctic", accent: "#a6e4ff", tint: "#123456", lift: "#081a2c", bg: "#03101f" },
+]
+const THEME_EPOCH = Date.UTC(2026, 11, 2) // first video of the rotation; 5 videos (days) per theme
+const pickTheme = (t) => process.env.R24_THEME != null ? THEMES[Number(process.env.R24_THEME) % THEMES.length]
+  : THEMES[Math.max(0, Math.floor((t * 1000 - THEME_EPOCH) / 86400000 / 5)) % THEMES.length]
+const hexA = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`
+let TH = THEMES[0]
+const C = { bg: TH.bg, cyan: TH.accent, arr: "#3ddc84", dep: "#ff9a3c", oth: "#e9edf1", gnd: "#6c7580", text: "#eef4fb", muted: "#8a9bb5" }
 const FPS = 30, MAIN_S = 38, OUTRO_S = 5, FADE_S = 0.6
 const TRAIL_S = 25 * 60
 
@@ -54,6 +69,8 @@ if (dayArg === "last24") {
   // the day has to be (nearly) complete, or the video would end early
   if (to - from < 22 * 3600) throw new Error(`only ${((to - from) / 3600).toFixed(1)} h recorded on ${day}`)
 }
+TH = pickTheme(to); C.bg = TH.bg; C.cyan = TH.accent
+console.log(`theme: ${TH.name}`)
 const frames = allFrames.filter((f) => f[0] >= from && f[0] <= to)
 
 // tracks per aircraft: [t, cs, lat, lon, alt, gs, trk, vr]
@@ -112,23 +129,23 @@ const g = cv.getContext("2d")
 // tint the map once: brand navy, a touch brighter so land and water read on a phone
 const bg = createCanvas(W, H), bgc = bg.getContext("2d")
 bgc.drawImage(mapImg, 0, 0)
-bgc.globalCompositeOperation = "color"; bgc.fillStyle = "#0b2a5a"; bgc.fillRect(0, 0, W, H)
-bgc.globalCompositeOperation = "screen"; bgc.fillStyle = "#06122a"; bgc.fillRect(0, 0, W, H)
+bgc.globalCompositeOperation = "color"; bgc.fillStyle = TH.tint; bgc.fillRect(0, 0, W, H)
+bgc.globalCompositeOperation = "screen"; bgc.fillStyle = TH.lift; bgc.fillRect(0, 0, W, H)
 bgc.globalCompositeOperation = "source-over"
 // range rings every 5 nm
 const pxPerNm = W / (2 * 14)
-bgc.strokeStyle = "rgba(0,229,245,0.16)"; bgc.lineWidth = 2; bgc.setLineDash([10, 14])
+bgc.strokeStyle = hexA(TH.accent, 0.16); bgc.lineWidth = 2; bgc.setLineDash([10, 14])
 for (const nm of [5, 10, 15, 20, 25]) { bgc.beginPath(); bgc.arc(W / 2, H / 2, nm * pxPerNm, 0, Math.PI * 2); bgc.stroke() }
 bgc.setLineDash([])
-bgc.fillStyle = "rgba(0,229,245,0.45)"; bgc.font = "500 24px 'DM Sans'"; bgc.textAlign = "left"
+bgc.fillStyle = hexA(TH.accent, 0.45); bgc.font = "500 24px 'DM Sans'"; bgc.textAlign = "left"
 for (const nm of [5, 10, 15]) bgc.fillText(`${nm} nm`, W / 2 + 8, H / 2 - nm * pxPerNm - 8)
 // runways
 bgc.strokeStyle = "#dfe8f5"; bgc.lineCap = "round"; bgc.lineWidth = 7
 for (const rw of ap.runways) { const [ax, ay] = P(...rw.a), [bx, by] = P(...rw.b); bgc.beginPath(); bgc.moveTo(ax, ay); bgc.lineTo(bx, by); bgc.stroke() }
 // darken behind the top and bottom panels
-let gr = bgc.createLinearGradient(0, 0, 0, 520); gr.addColorStop(0, "rgba(1,12,36,0.95)"); gr.addColorStop(1, "rgba(1,12,36,0)")
+let gr = bgc.createLinearGradient(0, 0, 0, 520); gr.addColorStop(0, hexA(TH.bg, 0.95)); gr.addColorStop(1, hexA(TH.bg, 0))
 bgc.fillStyle = gr; bgc.fillRect(0, 0, W, 520)
-gr = bgc.createLinearGradient(0, H - 560, 0, H); gr.addColorStop(0, "rgba(1,12,36,0)"); gr.addColorStop(0.35, "rgba(1,12,36,0.9)"); gr.addColorStop(1, "rgba(1,12,36,1)")
+gr = bgc.createLinearGradient(0, H - 560, 0, H); gr.addColorStop(0, hexA(TH.bg, 0)); gr.addColorStop(0.35, hexA(TH.bg, 0.9)); gr.addColorStop(1, hexA(TH.bg, 1))
 bgc.fillStyle = gr; bgc.fillRect(0, H - 560, W, 560)
 
 function colourOf(alt, vr, lat, lon) {
@@ -199,7 +216,7 @@ function drawMain(T, k, speed = 1) {
   if (slow && rarest) {
     const a = Math.min(1, (1 - speed) * 1.6)
     g.globalAlpha = a
-    g.fillStyle = "rgba(1,12,36,0.88)"; g.fillRect(40, 1180, W - 80, 230)
+    g.fillStyle = hexA(TH.bg, 0.88); g.fillRect(40, 1180, W - 80, 230)
     g.strokeStyle = "#ffd84d"; g.lineWidth = 4; g.strokeRect(40, 1180, W - 80, 230)
     g.textAlign = "left"; g.fillStyle = "#ffd84d"; g.font = "700 40px 'DM Sans'"; g.fillText("SLOW MOTION · RARE VISITOR", 80, 1250)
     g.fillStyle = C.text; g.font = "700 46px 'DM Sans'"
@@ -234,7 +251,7 @@ function drawMain(T, k, speed = 1) {
   const nowH = localParts(T, ap.tz).hour
   for (let h = 0; h < 24; h++) {
     const bh = (hoursSoFar[h] / maxH) * 130
-    g.fillStyle = h === nowH ? C.cyan : "rgba(0,229,245,0.45)"
+    g.fillStyle = h === nowH ? C.cyan : hexA(TH.accent, 0.45)
     g.fillRect(60 + h * bw + 3, H - 90 - bh, bw - 6, bh)
   }
   g.fillStyle = C.muted; g.font = "500 24px 'DM Sans'"
@@ -244,7 +261,7 @@ function drawMain(T, k, speed = 1) {
 
 function drawOutro(k) {
   const a = Math.min(1, k / (FPS * 0.5))
-  g.fillStyle = `rgba(1,12,36,${a})`; g.fillRect(0, 0, W, H)
+  g.fillStyle = hexA(TH.bg, a); g.fillRect(0, 0, W, H)
   g.globalAlpha = a
   brandPill(50, 300, 1.6)
   g.textAlign = "left"; g.fillStyle = C.text; g.font = "700 72px 'DM Sans'"
@@ -258,6 +275,14 @@ function drawOutro(k) {
   g.fillStyle = C.text; g.font = "700 72px 'DM Sans'"; g.fillText("runway24.live", 60, 1645)
   g.fillStyle = C.muted; g.font = "500 26px 'DM Sans'"; g.fillText("Aircraft data: adsb.lol (ODbL) · Map © OpenStreetMap contributors, OpenFreeMap", 60, H - 70)
   g.globalAlpha = 1
+}
+
+// ---------- preview: one still frame (R24_STILL=fraction of the day) ----------
+if (process.env.R24_STILL) {
+  const { writeFileSync: wf } = await import("node:fs")
+  drawMain(from + Number(process.env.R24_STILL) * (to - from), 999, 1)
+  wf(out.replace(/\.mp4$/, ".png"), cv.toBuffer("image/png"))
+  console.log("still", out.replace(/\.mp4$/, ".png")); process.exit(0)
 }
 
 // ---------- encode ----------
@@ -326,7 +351,7 @@ for (let k = 0; k < HOOK_N; k++) {
   drawMain(hookFrom + (k / HOOK_N) * 1800, k, 1)
   // cover the clock and counters (they belong to the main run) and put the headline on top
   g.fillStyle = C.bg; g.fillRect(0, 0, W, 470)
-  let gr = g.createLinearGradient(0, 470, 0, 720); gr.addColorStop(0, C.bg); gr.addColorStop(1, "rgba(1,12,36,0)")
+  let gr = g.createLinearGradient(0, 470, 0, 720); gr.addColorStop(0, C.bg); gr.addColorStop(1, hexA(TH.bg, 0))
   g.fillStyle = gr; g.fillRect(0, 470, W, 250)
   g.fillStyle = C.bg; g.fillRect(0, H - 470, W, 470)
   const pop = Math.min(1, k / 6) // headline pops in over the first 0.2 s
