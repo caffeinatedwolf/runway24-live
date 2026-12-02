@@ -130,7 +130,7 @@ export function makeSoundtrack({ duration, blips, slow, outro, out, seedText = "
 
   // ---------- master: fade in/out, gentle limiter, 16-bit WAV ----------
   const buf = Buffer.alloc(44 + n * 4)
-  const fadeIn = 0.8 * SR, fadeOut = 1.6 * SR
+  const fadeIn = 0.12 * SR, fadeOut = 1.6 * SR
   for (let i = 0; i < n; i++) {
     const g = Math.min(1, i / fadeIn, (n - i) / fadeOut)
     buf.writeInt16LE(Math.round(Math.tanh(L[i] * g * 2.0) * 0.89 * 32767), 44 + i * 4)

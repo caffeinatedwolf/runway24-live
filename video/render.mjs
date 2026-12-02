@@ -82,7 +82,7 @@ for (const [hex, pts] of tracks) {
     prevT = t
     const low = distNm(lat, lon, ap.lat, ap.lon) < NEAR_NM && (alt == null || alt < LOW_FT)
     const high = alt != null && alt > HIGH_FT
-    const push = (kind) => { events.push({ t, kind, lat, lon }); perHour[localParts(t, ap.tz).hour]++ }
+    const push = (kind) => { events.push({ t, kind, lat, lon, cs }); perHour[localParts(t, ap.tz).hour]++ }
     if (low) { if (phase === "high") push("arr"); phase = "low" }
     else if (high) { if (phase === "low") push("dep"); phase = "high" }
   }
@@ -240,8 +240,6 @@ function drawMain(T, k, speed = 1) {
   g.fillStyle = C.muted; g.font = "500 24px 'DM Sans'"
   for (const [h, txt] of [[0, "midnight"], [6, "6am"], [12, "noon"], [18, "6pm"]]) { g.textAlign = "left"; g.fillText(txt, 60 + h * bw + 3, H - 52) }
   g.textAlign = "right"; g.fillText("runway24.live", W - 60, H - 52)
-  // intro fade
-  if (k < FADE_S * FPS) { g.fillStyle = `rgba(1,12,36,${1 - k / (FADE_S * FPS)})`; g.fillRect(0, 0, W, H) }
 }
 
 function drawOutro(k) {
@@ -289,26 +287,63 @@ if (rarest) {
   }
 }
 console.log("slow motion at", slowAt ? fmtClock(slowAt) : "none")
+// Busy hours play slower and quiet hours (night curfews) race past: the clock speed follows how many
+// aircraft are in view, in 10-minute buckets. "weight" is how much screen time each bucket earns.
+const BUCKET = 600
+const nB = Math.ceil(span / BUCKET) + 1
+const load = new Array(nB).fill(0), seen = new Array(nB).fill(0)
+for (const [t, rows] of frames) { const b = Math.floor((t - from) / BUCKET); load[b] += rows.filter((r) => r[4] != null).length; seen[b]++ }
+const avg = load.map((l, i) => (seen[i] ? l / seen[i] : 0))
+const peak = Math.max(1, ...avg)
+const weight = avg.map((a) => 0.25 + a / peak) // never fully stops, busiest hour about 5x the screen time of the quietest
+const cum = [0]; for (let i = 0; i < nB; i++) cum.push(cum[i] + weight[i])
+const W_at = (t) => { const x = (t - from) / BUCKET, i = Math.min(nB - 1, Math.max(0, Math.floor(x))); return cum[i] + (x - i) * weight[i] }
+const t_at = (w) => { let i = 0; while (i < nB - 1 && cum[i + 1] < w) i++; return from + (i + (w - cum[i]) / weight[i]) * BUCKET }
+const warp = (t0, t1, f) => t_at(W_at(t0) + f * (W_at(t1) - W_at(t0)))
+
 const times = []
 const normalFrames = MAIN_S * FPS
 if (slowAt == null) {
-  for (let k = 0; k < normalFrames; k++) times.push(from + (span * k) / (normalFrames - 1))
+  for (let k = 0; k < normalFrames; k++) times.push(warp(from, to, k / (normalFrames - 1)))
 } else {
   const a = slowAt - SLOW_SIM_S / 2, b = slowAt + SLOW_SIM_S / 2
-  const fastSpan = span - SLOW_SIM_S, nSlow = SLOW_VIDEO_S * FPS
-  const n1 = Math.round((normalFrames * (a - from)) / fastSpan), n2 = normalFrames - n1
-  for (let k = 0; k < n1; k++) times.push(from + ((a - from) * k) / n1)
+  const nSlow = SLOW_VIDEO_S * FPS
+  const wBefore = W_at(a) - W_at(from), wAfter = W_at(to) - W_at(b)
+  const n1 = Math.round((normalFrames * wBefore) / (wBefore + wAfter)), n2 = normalFrames - n1
+  for (let k = 0; k < n1; k++) times.push(warp(from, a, k / n1))
   // ease in and out of the slow part so it doesn't jolt
   for (let k = 0; k < nSlow; k++) { const u = k / nSlow; times.push(a + SLOW_SIM_S * (u - Math.sin(2 * Math.PI * u) / (2 * Math.PI) * 0.6)) }
-  for (let k = 0; k < n2; k++) times.push(b + ((to - b) * k) / (n2 - 1))
+  for (let k = 0; k < n2; k++) times.push(warp(b, to, k / (n2 - 1)))
 }
 const slowVideo = slowAt == null ? null : (() => { const k0 = times.findIndex((t) => t >= slowAt - SLOW_SIM_S / 2); return { start: k0 / FPS, end: (k0 + SLOW_VIDEO_S * FPS) / FPS } })()
-const slowness = (k) => { if (k <= 0 || k >= times.length - 1) return 1; return (times[k + 1] - times[k - 1]) / 2 / (span / normalFrames) }
+const slowStartK = slowAt == null ? -1 : times.findIndex((t) => t >= slowAt - SLOW_SIM_S / 2)
+const slowness = (k) => (slowStartK >= 0 && k >= slowStartK && k < slowStartK + SLOW_VIDEO_S * FPS ? Math.min(1, 0.15 + 2 * Math.abs((k - slowStartK) / (SLOW_VIDEO_S * FPS) - 0.5) ** 2) : 1)
+// ---------- cold open: 1.6 s of the busiest hour with the headline, so the first frame stops the scroll ----------
+const HOOK_N = Math.round(1.6 * FPS)
+const busyEvent = events.find((e) => localParts(e.t, ap.tz).hour === busiest) || events[0]
+const hookFrom = busyEvent ? busyEvent.t - 300 : from + span / 2
+for (let k = 0; k < HOOK_N; k++) {
+  drawMain(hookFrom + (k / HOOK_N) * 1800, k, 1)
+  // cover the clock and counters (they belong to the main run) and put the headline on top
+  g.fillStyle = C.bg; g.fillRect(0, 0, W, 470)
+  let gr = g.createLinearGradient(0, 470, 0, 720); gr.addColorStop(0, C.bg); gr.addColorStop(1, "rgba(1,12,36,0)")
+  g.fillStyle = gr; g.fillRect(0, 470, W, 250)
+  g.fillStyle = C.bg; g.fillRect(0, H - 470, W, 470)
+  const pop = Math.min(1, k / 6) // headline pops in over the first 0.2 s
+  g.save(); g.translate(W / 2, 330); g.scale(0.85 + 0.15 * pop, 0.85 + 0.15 * pop)
+  g.textAlign = "center"; g.fillStyle = C.cyan; g.font = "700 168px 'DM Sans'"; g.fillText(`${arrivals + departures} flights`, 0, 0)
+  g.fillStyle = C.text; g.font = "700 74px 'DM Sans'"; g.fillText(`in ${MAIN_S} seconds`, 0, 100)
+  g.restore()
+  g.textAlign = "center"; g.fillStyle = C.muted; g.font = "500 40px 'DM Sans'"; g.fillText(`${ap.name} Airport · ${label}`, W / 2, 540)
+  brandPill(W / 2 - 222, H - 300)
+  await frame()
+}
+
 const blips = []
 let ei = 0
 for (let k = 0; k < times.length; k++) {
   while (ei < events.length && events[ei].t <= times[k]) {
-    if (events[ei].t >= times[0]) { const [x] = P(events[ei].lat, events[ei].lon); blips.push({ t: k / FPS, kind: events[ei].kind, pan: Math.max(-0.7, Math.min(0.7, (x / W) * 2 - 1)) }) }
+    if (events[ei].t >= times[0]) { const [x] = P(events[ei].lat, events[ei].lon); blips.push({ t: (HOOK_N + k) / FPS, kind: events[ei].kind, pan: Math.max(-0.7, Math.min(0.7, (x / W) * 2 - 1)) }) }
     ei++
   }
   drawMain(times[k], k, slowness(k))
@@ -323,14 +358,30 @@ for (let k = 0; k < nOut; k++) {
 }
 ff.stdin.end()
 await new Promise((res, rej) => ff.on("close", (c) => (c ? rej(new Error("ffmpeg " + c)) : res())))
-const duration = (times.length + nOut) / FPS
-makeSoundtrack({ duration, blips, slow: slowVideo, outro: times.length / FPS, out: wavOut, seedText: `${code} ${label}` })
+const duration = (HOOK_N + times.length + nOut) / FPS
+const slowShifted = slowVideo && { start: slowVideo.start + HOOK_N / FPS, end: slowVideo.end + HOOK_N / FPS }
+makeSoundtrack({ duration, blips, slow: slowShifted, outro: (HOOK_N + times.length) / FPS, out: wavOut, seedText: `${code} ${label}` })
 await new Promise((res, rej) => spawn("ffmpeg", ["-y", "-loglevel", "error", "-i", silentOut, "-i", wavOut, "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", out], { stdio: "inherit" })
   .on("close", (c) => (c ? rej(new Error("ffmpeg mux " + c)) : res())))
 unlinkSync(silentOut); unlinkSync(wavOut)
 
 const shortDate = label.replace(/^[A-Za-z]+day,? /, "")
 const title = `${ap.name} Airport, ${shortDate}: 24 hours in ${MAIN_S} seconds ✈️ ${arrivals + departures} flights${rarest ? " + a rare " + (R24.typeName(rarest.type) || "visitor") : ""}`
+// hashtags: the spotting niche, the airport, what we do, plus the day's busiest airline and the rare visitor
+const tagify = (t) => "#" + String(t).replace(/[^\p{L}\d]/gu, "")
+const airlineCount = {}
+for (const e of events) { const a = R24.airline(e.cs); if (a) airlineCount[a.name] = (airlineCount[a.name] || 0) + 1 }
+const topAirline = Object.entries(airlineCount).sort((x, y) => y[1] - x[1])[0]?.[0]
+// rare visitor as a tag: a nickname when it has one (Hercules, Poseidon), else maker + model (Boeing747, AirbusA380)
+const rareWord = (() => {
+  if (!rarest) return null
+  const words = (R24.typeName(rarest.type) || rarest.type).split(/\s+/)
+  const last = words.at(-1)
+  if (words.length >= 3 && /^[A-Za-z]{4,}$/.test(last)) return last
+  return words.slice(0, 2).join("").replace(/-.*$/, "")
+})()
+const hashtags = ["#planespotting", "#avgeek", tagify(ap.name + "Airport"), "#aviationlovers", "#flighttracking", topAirline && tagify(topAirline), rareWord && tagify(rareWord), "#shorts"]
+  .filter((t, i, a) => t && a.indexOf(t) === i).join(" ")
 const description = [
   `Every landing and take-off at ${ap.name} Airport (${ap.code}) on ${label}, sped up into ${MAIN_S} seconds.`,
   ``,
@@ -343,7 +394,7 @@ const description = [
   `Green = arriving, orange = departing, white = passing through.`,
   `Aircraft data from adsb.lol (Open Database License). Map © OpenStreetMap contributors, OpenFreeMap.`,
   ``,
-  `#planespotting #aviation #${ap.name.replace(/\s+/g, "")}Airport #${ap.code} #shorts`,
+  hashtags,
 ].filter((l) => l !== null).join("\n")
 writeFileSync(out.replace(/\.mp4$/, ".json"), JSON.stringify({ airport: code, label, from, to, arrivals, departures, aircraft: tracks.size, busiest, rarest, title: title.slice(0, 100), description }, null, 2))
 console.log(`\nwrote ${out}`)
