@@ -53,12 +53,14 @@ async function fromFlyItaly(lat: number, lon: number, nm: number, timeoutMs: num
   const km = Math.ceil(nm * 1.852)
   const raw = await getJSON(`https://api.flyitalyadsb.com/v2/lat/${lat}/lon/${lon}/dist/${km}`, { ...UA, "X-Api-Key": process.env.FLYITALY_API_KEY! }, timeoutMs)
   const ac = raw.ac ?? raw.aircraft ?? raw.results ?? (Array.isArray(raw) ? raw : [])
-  return { data: { now: raw.now ?? Date.now(), ac }, source: "flyitalyadsb" }
+  return { data: { now: raw.now ?? Date.now(), ac }, source: "flyitalyadsb" } // compact() handles seconds or ms
 }
 
 // readsb records -> the compact rows the map and recorder use
 export function compact(data: any): Snapshot {
-  const t = Math.round((data.now ?? Date.now()) / 1000)
+  // adsb.lol gives "now" in milliseconds, FlyItalyADSB in seconds
+  const now = Number(data.now ?? Date.now())
+  const t = Math.round(now < 1e11 ? now : now / 1000)
   const rows: Row[] = []
   const meta: Record<string, Meta> = {}
   for (const a of data.ac ?? []) {
