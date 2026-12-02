@@ -152,6 +152,45 @@ bgc.fillStyle = gr; bgc.fillRect(0, 0, W, 520)
 gr = bgc.createLinearGradient(0, H - 560, 0, H); gr.addColorStop(0, hexA(TH.bg, 0)); gr.addColorStop(0.35, hexA(TH.bg, 0.9)); gr.addColorStop(1, hexA(TH.bg, 1))
 bgc.fillStyle = gr; bgc.fillRect(0, H - 560, W, 560)
 
+// ---------- day and night ----------
+// Sun height at the airport (degrees above the horizon), from the date, time and position.
+function sunElevation(t) {
+  const d = new Date(t * 1000)
+  const doy = (Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 0)) / 86400000
+  const decl = (-23.44 * Math.cos(((2 * Math.PI) / 365) * (doy + 10)) * Math.PI) / 180
+  const utcH = d.getUTCHours() + d.getUTCMinutes() / 60 + d.getUTCSeconds() / 3600
+  const hourAngle = ((utcH + ap.lon / 15 - 12) * 15 * Math.PI) / 180
+  const lat = (ap.lat * Math.PI) / 180
+  return (Math.asin(Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * Math.cos(decl) * Math.cos(hourAngle)) * 180) / Math.PI
+}
+// daytime version of the map: the same map, lifted and washed with the theme colour (panels stay dark for the text)
+const dayBg = createCanvas(W, H), dbc = dayBg.getContext("2d")
+dbc.drawImage(bg, 0, 0)
+dbc.globalCompositeOperation = "screen"
+{ const lift = dbc.createLinearGradient(0, 0, 0, H)
+  lift.addColorStop(0, hexA(TH.glow, 0)); lift.addColorStop(0.24, hexA(TH.glow, 0.34)); lift.addColorStop(0.7, hexA(TH.glow, 0.34)); lift.addColorStop(0.86, hexA(TH.glow, 0))
+  dbc.fillStyle = lift; dbc.fillRect(0, 0, W, H)
+  const white = dbc.createLinearGradient(0, 0, 0, H)
+  white.addColorStop(0, "rgba(255,255,255,0)"); white.addColorStop(0.26, "rgba(255,255,255,0.07)"); white.addColorStop(0.68, "rgba(255,255,255,0.07)"); white.addColorStop(0.84, "rgba(255,255,255,0)")
+  dbc.fillStyle = white; dbc.fillRect(0, 0, W, H) }
+dbc.globalCompositeOperation = "source-over"
+// night version: a little darker than the theme's own
+const nightBg = createCanvas(W, H), nbc = nightBg.getContext("2d")
+nbc.drawImage(bg, 0, 0); nbc.fillStyle = "rgba(0,4,14,0.35)"; nbc.fillRect(0, 0, W, H)
+function drawSky(T) {
+  const e = sunElevation(T)
+  const day = Math.max(0, Math.min(1, (e + 6) / 14)) // fully dark below -6 deg (end of twilight), full day above 8 deg
+  g.drawImage(nightBg, 0, 0)
+  if (day > 0) { g.globalAlpha = day; g.drawImage(dayBg, 0, 0); g.globalAlpha = 1 }
+  // sunrise and sunset: a warm glow while the sun is near the horizon
+  const glow = Math.max(0, 1 - Math.abs(e - 1) / 8)
+  if (glow > 0) {
+    const sg = g.createLinearGradient(0, 200, 0, H - 450)
+    sg.addColorStop(0, "rgba(255,140,70,0)"); sg.addColorStop(0.2, `rgba(255,140,70,${0.32 * glow})`); sg.addColorStop(0.6, `rgba(255,90,120,${0.14 * glow})`); sg.addColorStop(1, "rgba(255,90,120,0)")
+    g.globalCompositeOperation = "screen"; g.fillStyle = sg; g.fillRect(0, 200, W, H - 650); g.globalCompositeOperation = "source-over"
+  }
+}
+
 function colourOf(alt, vr, lat, lon) {
   if (alt == null) return C.gnd
   const near = distNm(lat, lon, ap.lat, ap.lon) < 15
@@ -178,7 +217,7 @@ const fmtClock = (t) => { const p = localParts(t, ap.tz); return `${String(p.hou
 
 function drawMain(T, k, speed = 1) {
   const slow = speed < 0.5
-  g.drawImage(bg, 0, 0)
+  drawSky(T)
   // trails then aircraft
   const live = []
   for (const [hex, pts] of tracksArr) {
