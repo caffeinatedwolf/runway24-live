@@ -30,20 +30,30 @@ async function getJSON(url: string, headers: Record<string, string>, timeoutMs: 
 
 const UA = { "user-agent": "runway24-live (info@runway24.live)" }
 
-export async function fetchNearby(lat: number, lon: number, nm: number, timeoutMs = 8000): Promise<Nearby> {
+// prefer: which source to ask first. The recorder splits the airports between the two sources so
+// neither gets 10 requests in the same second (adsb.lol answers "429 too many requests" when it's busy).
+export async function fetchNearby(lat: number, lon: number, nm: number, timeoutMs = 8000, prefer: Source = "adsb.lol"): Promise<Nearby> {
+  if (prefer === "flyitalyadsb" && process.env.FLYITALY_API_KEY) {
+    try { return await fromFlyItaly(lat, lon, nm, timeoutMs) } catch (e) { console.warn("FlyItalyADSB failed, trying adsb.lol:", String(e)) }
+    const data = await getJSON(`https://api.adsb.lol/v2/lat/${lat}/lon/${lon}/dist/${nm}`, UA, timeoutMs)
+    return { data, source: "adsb.lol" }
+  }
   try {
     const data = await getJSON(`https://api.adsb.lol/v2/lat/${lat}/lon/${lon}/dist/${nm}`, UA, timeoutMs)
     return { data, source: "adsb.lol" }
   } catch (e) {
-    const key = process.env.FLYITALY_API_KEY
-    if (!key) throw e
+    if (!process.env.FLYITALY_API_KEY) throw e
     console.warn("adsb.lol failed, trying FlyItalyADSB:", String(e))
-    // FlyItalyADSB measures the radius in kilometres
-    const km = Math.ceil(nm * 1.852)
-    const raw = await getJSON(`https://api.flyitalyadsb.com/v2/lat/${lat}/lon/${lon}/dist/${km}`, { ...UA, "X-Api-Key": key }, timeoutMs)
-    const ac = raw.ac ?? raw.aircraft ?? raw.results ?? (Array.isArray(raw) ? raw : [])
-    return { data: { now: raw.now ?? Date.now(), ac }, source: "flyitalyadsb" }
+    return fromFlyItaly(lat, lon, nm, timeoutMs)
   }
+}
+
+async function fromFlyItaly(lat: number, lon: number, nm: number, timeoutMs: number): Promise<Nearby> {
+  // FlyItalyADSB measures the radius in kilometres
+  const km = Math.ceil(nm * 1.852)
+  const raw = await getJSON(`https://api.flyitalyadsb.com/v2/lat/${lat}/lon/${lon}/dist/${km}`, { ...UA, "X-Api-Key": process.env.FLYITALY_API_KEY! }, timeoutMs)
+  const ac = raw.ac ?? raw.aircraft ?? raw.results ?? (Array.isArray(raw) ? raw : [])
+  return { data: { now: raw.now ?? Date.now(), ac }, source: "flyitalyadsb" }
 }
 
 // readsb records -> the compact rows the map and recorder use
@@ -76,7 +86,7 @@ export function compact(data: any): Snapshot {
   return { t, rows, meta }
 }
 
-export async function fetchSnapshot(ap: Airport): Promise<Snapshot> {
-  const { data } = await fetchNearby(ap.lat, ap.lon, ap.radiusNm)
+export async function fetchSnapshot(ap: Airport, prefer: Source = "adsb.lol"): Promise<Snapshot> {
+  const { data } = await fetchNearby(ap.lat, ap.lon, ap.radiusNm, 8000, prefer)
   return compact(data)
 }

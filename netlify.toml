@@ -1,6 +1,9 @@
 [build]
   publish = "public"
   functions = "netlify/functions"
+  # Every production deploy costs credits (about 15 each). Skip the deploy when a push only
+  # changes things the website doesn't use: the YouTube Short maker, GitHub jobs, the dev server, docs.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':(exclude)video' ':(exclude).github' ':(exclude)dev' ':(exclude)*.md'"
 
 [functions]
   node_bundler = "esbuild"

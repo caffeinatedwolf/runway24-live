@@ -85,9 +85,10 @@ export default async () => {
     const wait = start + offset - Date.now()
     if (wait > 0) await sleep(wait)
     await Promise.all(
-      codes.map(async (c) => {
+      codes.map(async (c, i) => {
         try {
-          snaps[c].push(await fetchSnapshot(AIRPORTS[c]))
+          // half the airports ask FlyItalyADSB first, half ask adsb.lol first; each falls back to the other
+          snaps[c].push(await fetchSnapshot(AIRPORTS[c], i % 2 ? "flyitalyadsb" : "adsb.lol"))
         } catch (e) {
           console.error(`fetch ${c} failed:`, e)
         }
