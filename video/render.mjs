@@ -27,12 +27,12 @@ const { rarity } = await import(`${root}public/rarity.mjs`)
 // Colour themes: navy base with a different accent and map tint, changing every 5 videos.
 // Arrival green and departure orange never change, so the map always reads the same way.
 const THEMES = [
-  { name: "Runway blue", accent: "#00e5f5", tint: "#0b2a5a", lift: "#06122a", bg: "#010c24" },
-  { name: "Golden hour", accent: "#ffc247", tint: "#1b2650", lift: "#0a1230", bg: "#020b22" },
-  { name: "Aurora", accent: "#5cf2b0", tint: "#07303d", lift: "#04161f", bg: "#010f18" },
-  { name: "Twilight", accent: "#b48cff", tint: "#221a55", lift: "#0d0b2a", bg: "#070620" },
-  { name: "Rose", accent: "#ff7ab8", tint: "#261c4c", lift: "#100c26", bg: "#0a071c" },
-  { name: "Arctic", accent: "#a6e4ff", tint: "#123456", lift: "#081a2c", bg: "#03101f" },
+  { name: "Runway blue", accent: "#00e5f5", tint: "#0a4fa8", lift: "#0a1f45", bg: "#010c24", glow: "#00b4ff" },
+  { name: "Golden hour", accent: "#ffc53d", tint: "#a8640a", lift: "#3a2208", bg: "#1a0f04", glow: "#ff9a1f" },
+  { name: "Aurora", accent: "#3dffd0", tint: "#0a8a78", lift: "#06302c", bg: "#021613", glow: "#19ffb0" },
+  { name: "Twilight", accent: "#c79bff", tint: "#5a2fc2", lift: "#1d1048", bg: "#0c0624", glow: "#9a5bff" },
+  { name: "Rose", accent: "#ff6fb8", tint: "#b02a74", lift: "#3d0f2a", bg: "#1c0613", glow: "#ff4fa0" },
+  { name: "Arctic", accent: "#9fe8ff", tint: "#2f7fb8", lift: "#123a58", bg: "#061827", glow: "#7fd8ff" },
 ]
 const THEME_EPOCH = Date.UTC(2026, 11, 2) // first video of the rotation; 5 videos (days) per theme
 const pickTheme = (t) => process.env.R24_THEME != null ? THEMES[Number(process.env.R24_THEME) % THEMES.length]
@@ -131,10 +131,14 @@ const bg = createCanvas(W, H), bgc = bg.getContext("2d")
 bgc.drawImage(mapImg, 0, 0)
 bgc.globalCompositeOperation = "color"; bgc.fillStyle = TH.tint; bgc.fillRect(0, 0, W, H)
 bgc.globalCompositeOperation = "screen"; bgc.fillStyle = TH.lift; bgc.fillRect(0, 0, W, H)
+bgc.globalCompositeOperation = "soft-light"; bgc.fillStyle = TH.tint; bgc.fillRect(0, 0, W, H)
 bgc.globalCompositeOperation = "source-over"
+// a wash of the theme colour, strongest at the top, so each theme reads at a glance
+{ const wash = bgc.createLinearGradient(0, 0, 0, H); wash.addColorStop(0, hexA(TH.glow, 0.30)); wash.addColorStop(0.45, hexA(TH.glow, 0.06)); wash.addColorStop(0.8, hexA(TH.glow, 0.10)); wash.addColorStop(1, hexA(TH.glow, 0.22))
+  bgc.fillStyle = wash; bgc.fillRect(0, 0, W, H) }
 // range rings every 5 nm
 const pxPerNm = W / (2 * 14)
-bgc.strokeStyle = hexA(TH.accent, 0.16); bgc.lineWidth = 2; bgc.setLineDash([10, 14])
+bgc.strokeStyle = hexA(TH.accent, 0.30); bgc.lineWidth = 3; bgc.setLineDash([10, 14])
 for (const nm of [5, 10, 15, 20, 25]) { bgc.beginPath(); bgc.arc(W / 2, H / 2, nm * pxPerNm, 0, Math.PI * 2); bgc.stroke() }
 bgc.setLineDash([])
 bgc.fillStyle = hexA(TH.accent, 0.45); bgc.font = "500 24px 'DM Sans'"; bgc.textAlign = "left"
@@ -186,7 +190,11 @@ function drawMain(T, k, speed = 1) {
     g.lineWidth = 4; g.lineCap = "round"
     while (j >= 0 && T - pts[j][0] < TRAIL_S) {
       const p = P(pts[j][2], pts[j][3])
-      g.strokeStyle = col; g.globalAlpha = 0.75 * (1 - (T - pts[j][0]) / TRAIL_S)
+      const fade = 1 - (T - pts[j][0]) / TRAIL_S
+      // dark outline first, so the trail stands out on any theme colour
+      g.strokeStyle = "#000814"; g.globalAlpha = 0.55 * fade; g.lineWidth = 9
+      g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); g.stroke()
+      g.strokeStyle = col; g.globalAlpha = 0.9 * fade; g.lineWidth = 4
       g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); g.stroke()
       prev = p; j--
     }
@@ -197,6 +205,7 @@ function drawMain(T, k, speed = 1) {
     const [x, y] = P(s.lat, s.lon)
     if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue
     const r = s.alt == null ? 5 : 9
+    g.fillStyle = "#000814"; g.beginPath(); g.arc(x, y, r + 3, 0, Math.PI * 2); g.fill()
     g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill()
     if (rarest && hex === rarest.hex && slow) {
       const pulse = 26 + 8 * Math.sin(k / 4)
