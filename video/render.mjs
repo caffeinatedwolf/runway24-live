@@ -122,6 +122,67 @@ console.log(`${code} ${label}: ${arrivals} arrivals, ${departures} departures, $
 // ---------- drawing ----------
 const zoom = zoomFor(ap)
 const P = projector(ap, zoom)
+
+// ---------- specials: one night in three ----------
+// Spot the plane (find a wide-body; revealed in slow motion), Airline battle (the day's top two airlines race),
+// Records (yesterday against every day we've recorded). If tonight's special can't be made (no wide-body,
+// no clear rival, no record), the next one in the list is tried; if none fits, it's a normal video.
+const SPECIAL_EPOCH = Date.UTC(2026, 10, 29)
+const dayN = Math.floor((to * 1000 - SPECIAL_EPOCH) / 86400000)
+const ORDER = ["spot", "battle", "records"]
+const wanted = process.env.R24_SPECIAL || (dayN % 3 === 2 ? ORDER[(Math.floor(dayN / 3) + 2) % 3] : null)
+const shortType = (type) => (R24.typeName(type) || type).split(/\s+/).slice(0, 2).join(" ").replace(/-.*$/, "")
+const SLOW_SIM_S = 8 * 60, SLOW_VIDEO_S = 4
+// when is this aircraft best shown in slow motion: on screen, flying, close to the airport
+function findSlowAt(hex) {
+  let best = Infinity, at = null
+  for (const p of tracks.get(hex) || []) {
+    const [x, y] = P(p[2], p[3])
+    if (x < 60 || x > W - 60 || y < 200 || y > H - 600) continue
+    const d = distNm(p[2], p[3], ap.lat, ap.lon) + (p[4] == null ? 100 : 0)
+    if (d < best && p[0] - from > SLOW_SIM_S && to - p[0] > SLOW_SIM_S) { best = d; at = p[0] }
+  }
+  return at
+}
+const BIG = ["A388", "B748", "B744", "B77W", "B773", "B772", "B77L", "B78X", "B789", "B788", "A35K", "A359", "A339", "A333", "A332", "B764", "B763"]
+let special = null, spot = null, battle = null, record = null
+for (const kind of wanted ? [...ORDER.slice(ORDER.indexOf(wanted)), ...ORDER.slice(0, ORDER.indexOf(wanted))] : []) {
+  if (kind === "spot") {
+    for (const t of BIG) {
+      for (const [hex, pts] of tracks) {
+        const m = meta[hex] || []
+        if (m[0] !== t) continue
+        const at = findSlowAt(hex)
+        if (at) { spot = { hex, type: t, reg: m[1] || "", mil: !!m[3], cs: pts.find((p) => p[1])?.[1] || "", at }; break }
+      }
+      if (spot) break
+    }
+  } else if (kind === "battle") {
+    const cnt = {}
+    for (const e of events) { const a = R24.airline(e.cs); if (a) (cnt[a.icao] ??= { a, n: 0 }).n++ }
+    const top = Object.values(cnt).sort((x, y) => y.n - x.n)
+    if (top.length >= 2 && top[1].n >= 8) battle = { A: top[0].a, B: top[1].a, nA: top[0].n, nB: top[1].n }
+  } else if (kind === "records") {
+    try {
+      const { days } = await getJSON(`/api/history/${code}`)
+      const thisDay = localParts(to - 3600, ap.tz).day
+      const past = days.filter((d) => d.day !== thisDay && d.hours >= 20)
+      const total = arrivals + departures
+      const rank = 1 + past.filter((d) => d.arrivals + d.departures > total).length
+      if (past.length >= 3 && rank <= 3) record = { rank, n: past.length + 1, total, best: Math.max(...past.map((d) => d.arrivals + d.departures)) }
+    } catch (e) { console.warn("history unavailable:", String(e)) }
+  }
+  if (spot || battle || record) { special = kind; break }
+}
+// the aircraft shown in slow motion: the one to spot, or the rarest visitor
+const focus = spot || rarest
+console.log("special:", special || "none", spot ? shortType(spot.type) : battle ? `${battle.A.name} ${battle.nA} v ${battle.B.name} ${battle.nB}` : record ? `#${record.rank} of ${record.n}` : "")
+const SPECIAL_BADGE = { spot: "SPECIAL · SPOT THE PLANE", battle: "SPECIAL · AIRLINE BATTLE", records: "SPECIAL · RECORD CHECK" }
+const lum = (hex) => { const n = parseInt(String(hex || "#000").slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 }
+let inHook = false
+const colDist = (a, b) => { const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16); return Math.abs((x >> 16) - (y >> 16)) + Math.abs(((x >> 8) & 255) - ((y >> 8) & 255)) + Math.abs((x & 255) - (y & 255)) }
+const brandCol = (a) => (lum(a.bg) < 0.22 ? (lum(a.fg) > 0.5 ? a.fg : "#ffffff") : a.bg)
+function fitFont(text, weight, px, maxW) { g.font = `${weight} ${px}px 'DM Sans'`; while (g.measureText(text).width > maxW && px > 30) { px -= 4; g.font = `${weight} ${px}px 'DM Sans'` } return px }
 const mapImg = await loadImage(`${root}video/out/${code}-map.png`)
 const logo = await loadImage(`${root}public/logo.png`) // 356x88, the site's radar wordmark
 const cv = createCanvas(W, H)
@@ -247,7 +308,7 @@ function drawMain(T, k, speed = 1) {
     const r = s.alt == null ? 5 : 9
     g.fillStyle = "#000814"; g.beginPath(); g.arc(x, y, r + 3, 0, Math.PI * 2); g.fill()
     g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill()
-    if (rarest && hex === rarest.hex && slow) {
+    if (focus && hex === focus.hex && slow) {
       const pulse = 26 + 8 * Math.sin(k / 4)
       g.strokeStyle = "#ffd84d"; g.lineWidth = 5; g.beginPath(); g.arc(x, y, pulse, 0, Math.PI * 2); g.stroke()
     }
@@ -262,16 +323,16 @@ function drawMain(T, k, speed = 1) {
     g.beginPath(); g.arc(x, y, 14 + 50 * age, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1
   }
 
-  if (slow && rarest) {
+  if (slow && focus) {
     const a = Math.min(1, (1 - speed) * 1.6)
     g.globalAlpha = a
     g.fillStyle = hexA(TH.bg, 0.88); g.fillRect(40, 1180, W - 80, 230)
     g.strokeStyle = "#ffd84d"; g.lineWidth = 4; g.strokeRect(40, 1180, W - 80, 230)
-    g.textAlign = "left"; g.fillStyle = "#ffd84d"; g.font = "700 40px 'DM Sans'"; g.fillText("SLOW MOTION · RARE VISITOR", 80, 1250)
+    g.textAlign = "left"; g.fillStyle = "#ffd84d"; g.font = "700 40px 'DM Sans'"; g.fillText(spot ? "THERE IT IS! · SLOW MOTION" : "SLOW MOTION · RARE VISITOR", 80, 1250)
     g.fillStyle = C.text; g.font = "700 46px 'DM Sans'"
-    const who = R24.operator(rarest.cs, rarest.reg, rarest.mil), what = R24.typeName(rarest.type) || rarest.type
+    const who = R24.operator(focus.cs, focus.reg, focus.mil), what = R24.typeName(focus.type) || focus.type
     g.fillText(what, 80, 1316)
-    g.fillStyle = C.muted; g.font = "500 36px 'DM Sans'"; g.fillText([who, rarest.reg].filter(Boolean).join(" · "), 80, 1370)
+    g.fillStyle = C.muted; g.font = "500 36px 'DM Sans'"; g.fillText([who, focus.reg].filter(Boolean).join(" · "), 80, 1370)
     g.globalAlpha = 1
   }
   // top panel
@@ -284,6 +345,21 @@ function drawMain(T, k, speed = 1) {
   g.fillText(fmtClock(T), W - 60, 430)
   g.textAlign = "left"; g.fillStyle = C.muted; g.font = "500 30px 'DM Sans'"
   g.fillText("local time", 60, 430)
+
+  if (battle && !inHook) {
+    // two airlines racing: bars grow with each one's landings + take-offs so far
+    const sofar = (icao) => events.filter((e) => e.t <= T && R24.airline(e.cs)?.icao === icao).length
+    const rows = [[battle.A, sofar(battle.A.icao)], [battle.B, sofar(battle.B.icao)]]
+    const maxN = Math.max(battle.nA, battle.nB)
+    g.fillStyle = hexA(TH.bg, 0.82); g.fillRect(40, 470, W - 80, 170)
+    rows.forEach(([a, n], i) => {
+      const y = 500 + i * 72, cA = brandCol(battle.A), col = i === 0 ? cA : colDist(brandCol(a), cA) < 120 ? C.cyan : brandCol(a)
+      g.textAlign = "left"; g.fillStyle = C.text; g.font = `700 ${fitFont(a.name, 700, 34, 300)}px 'DM Sans'`; g.fillText(a.name, 60, y + 32)
+      g.fillStyle = "rgba(255,255,255,0.12)"; g.fillRect(380, y + 6, W - 380 - 150, 34)
+      g.fillStyle = col; g.fillRect(380, y + 6, ((W - 380 - 150) * n) / maxN, 34)
+      g.textAlign = "right"; g.fillStyle = C.text; g.font = "700 40px 'DM Sans'"; g.fillText(String(n), W - 60, y + 36)
+    })
+  }
 
   // bottom panel: counters and the hour-by-hour chart filling up
   const done = events.filter((e) => e.t <= T)
@@ -318,10 +394,14 @@ function drawOutro(k) {
   const row = (y, big, col, small) => { g.fillStyle = col; g.font = "700 88px 'DM Sans'"; g.fillText(big, 60, y); g.fillStyle = C.text; g.font = "500 38px 'DM Sans'"; g.fillText(small, 60, y + 50) }
   row(740, String(arrivals), C.arr, "landings")
   row(920, String(departures), C.dep, "take-offs")
-  row(1100, hourName(busiest) + "–" + hourName((busiest + 1) % 24), C.cyan, `busiest hour (${perHour[busiest]} movements)`)
-  if (rarest) { g.fillStyle = "#ffd84d"; g.font = "700 46px 'DM Sans'"; g.fillText("Rarest visitor", 60, 1280); g.fillStyle = C.text; g.font = "500 40px 'DM Sans'"; g.fillText(describe(rarest), 60, 1336) }
+  if (battle) row(1100, `${battle.nA}–${battle.nB}`, C.cyan, `${battle.A.name} beat ${battle.B.name}`)
+  else if (record) row(1100, record.rank === 1 ? "New record" : `#${record.rank} of ${record.n}`, C.cyan, record.rank === 1 ? `busiest day we've recorded (was ${record.best})` : `busiest days we've recorded (record ${record.best})`)
+  else row(1100, hourName(busiest) + "–" + hourName((busiest + 1) % 24), C.cyan, `busiest hour (${perHour[busiest]} movements)`)
+  if (spot) { g.fillStyle = "#ffd84d"; g.font = "700 46px 'DM Sans'"; g.fillText("Did you spot it?", 60, 1280); g.fillStyle = C.text; g.font = "500 40px 'DM Sans'"; g.fillText("Tell us in the comments", 60, 1336) }
+  else if (rarest) { g.fillStyle = "#ffd84d"; g.font = "700 46px 'DM Sans'"; g.fillText("Rarest visitor", 60, 1280); g.fillStyle = C.text; g.font = "500 40px 'DM Sans'"; g.fillText(describe(rarest), 60, 1336) }
   g.fillStyle = C.cyan; g.font = "700 56px 'DM Sans'"; g.fillText("Watch it live:", 60, 1560)
   g.fillStyle = C.text; g.font = "700 72px 'DM Sans'"; g.fillText("runway24.live", 60, 1645)
+  g.fillStyle = C.muted; g.font = "500 38px 'DM Sans'"; g.fillText("Play today's Squawk quiz: runway24.live/squawk", 60, 1720)
   g.fillStyle = C.muted; g.font = "500 26px 'DM Sans'"; g.fillText("Aircraft data: adsb.lol (ODbL) · Map © OpenStreetMap contributors, OpenFreeMap", 60, H - 70)
   g.globalAlpha = 1
 }
@@ -346,20 +426,9 @@ const frame = async () => { await write(pixels()); if (++written % 30 === 0) glo
 const nOut = OUTRO_S * FPS
 const span = to - from
 
-// Slow motion for the rarest visitor: find when it is on screen and closest to the airport,
-// play 8 minutes around that moment over 4 seconds, then speed back up.
-const SLOW_SIM_S = 8 * 60, SLOW_VIDEO_S = 4
-let slowAt = null
-if (rarest) {
-  let best = Infinity
-  for (const p of tracks.get(rarest.hex)) {
-    const [x, y] = P(p[2], p[3])
-    if (x < 60 || x > W - 60 || y < 200 || y > H - 600) continue
-    // prefer it flying, then close to the airport
-    const d = distNm(p[2], p[3], ap.lat, ap.lon) + (p[4] == null ? 100 : 0)
-    if (d < best && p[0] - from > SLOW_SIM_S && to - p[0] > SLOW_SIM_S) { best = d; slowAt = p[0] }
-  }
-}
+// Slow motion for the focus aircraft (the one to spot, or the rarest visitor): 8 minutes around its best
+// on-screen moment over 4 seconds, then speed back up.
+const slowAt = focus ? (spot ? spot.at : findSlowAt(focus.hex)) : null
 console.log("slow motion at", slowAt ? fmtClock(slowAt) : "none")
 // Busy hours play slower and quiet hours (night curfews) race past: the clock speed follows how many
 // aircraft are in view, in 10-minute buckets. "weight" is how much screen time each bucket earns.
@@ -396,6 +465,7 @@ const slowness = (k) => (slowStartK >= 0 && k >= slowStartK && k < slowStartK + 
 const HOOK_N = Math.round(1.6 * FPS)
 const busyEvent = events.find((e) => localParts(e.t, ap.tz).hour === busiest) || events[0]
 const hookFrom = busyEvent ? busyEvent.t - 300 : from + span / 2
+inHook = true
 for (let k = 0; k < HOOK_N; k++) {
   drawMain(hookFrom + (k / HOOK_N) * 1800, k, 1)
   // cover the clock and counters (they belong to the main run) and put the headline on top
@@ -404,15 +474,26 @@ for (let k = 0; k < HOOK_N; k++) {
   g.fillStyle = gr; g.fillRect(0, 470, W, 250)
   g.fillStyle = C.bg; g.fillRect(0, H - 470, W, 470)
   const pop = Math.min(1, k / 6) // headline pops in over the first 0.2 s
+  if (special) {
+    g.textAlign = "center"; g.font = "700 34px 'DM Sans'"
+    const badge = SPECIAL_BADGE[special], bwid = g.measureText(badge).width + 48
+    g.fillStyle = "#ffd84d"; g.fillRect(W / 2 - bwid / 2, 96, bwid, 58); g.fillStyle = "#1a1300"; g.fillText(badge, W / 2, 137)
+  }
+  const [line1, line2] = spot ? ["Can you spot", `the ${shortType(spot.type)}?`]
+    : battle ? [`${battle.A.name}`, `vs ${battle.B.name}`]
+    : record ? [record.rank === 1 ? "Record day!" : `#${record.rank} busiest day`, `${record.total} flights`]
+    : [`${arrivals + departures} flights`, `in ${MAIN_S} seconds`]
   g.save(); g.translate(W / 2, 330); g.scale(0.85 + 0.15 * pop, 0.85 + 0.15 * pop)
-  g.textAlign = "center"; g.fillStyle = C.cyan; g.font = "700 168px 'DM Sans'"; g.fillText(`${arrivals + departures} flights`, 0, 0)
-  g.fillStyle = C.text; g.font = "700 74px 'DM Sans'"; g.fillText(`in ${MAIN_S} seconds`, 0, 100)
+  g.textAlign = "center"; g.fillStyle = C.cyan; g.font = `700 ${fitFont(line1, 700, special ? 128 : 168, W - 100)}px 'DM Sans'`; g.fillText(line1, 0, 0)
+  g.fillStyle = C.text; g.font = `700 ${fitFont(line2, 700, special ? 92 : 74, W - 100)}px 'DM Sans'`; g.fillText(line2, 0, 104)
   g.restore()
-  g.textAlign = "center"; g.fillStyle = C.muted; g.font = "500 40px 'DM Sans'"; g.fillText(`${ap.name} Airport · ${label}`, W / 2, 540)
+  const sub = record ? `${ap.name} Airport · of ${record.n} days we've recorded` : `${ap.name} Airport · ${label}`
+  g.textAlign = "center"; g.fillStyle = C.muted; g.font = `500 ${fitFont(sub, 500, 40, W - 80)}px 'DM Sans'`; g.fillText(sub, W / 2, 540)
   brandPill(W / 2 - 222, H - 300)
   await frame()
 }
 
+inHook = false
 const blips = []
 let ei = 0
 for (let k = 0; k < times.length; k++) {
@@ -440,7 +521,10 @@ await new Promise((res, rej) => spawn("ffmpeg", ["-y", "-loglevel", "error", "-i
 unlinkSync(silentOut); unlinkSync(wavOut)
 
 const shortDate = label.replace(/^[A-Za-z]+day,? /, "")
-const title = `${ap.name} Airport, ${shortDate}: 24 hours in ${MAIN_S} seconds ✈️ ${arrivals + departures} flights${rarest ? " + a rare " + (R24.typeName(rarest.type) || "visitor") : ""}`
+const title = spot ? `Can you spot the ${shortType(spot.type)}? ✈️ ${ap.name} Airport, ${shortDate}, 24 hours in ${MAIN_S} seconds`
+  : battle ? `${battle.A.name} vs ${battle.B.name} at ${ap.name} Airport: who flew more? ✈️ ${shortDate}`
+  : record ? `${record.rank === 1 ? "Record day" : "#" + record.rank + " busiest day"} at ${ap.name} Airport: ${record.total} flights ✈️ ${shortDate}`
+  : `${ap.name} Airport, ${shortDate}: 24 hours in ${MAIN_S} seconds ✈️ ${arrivals + departures} flights${rarest ? " + a rare " + (R24.typeName(rarest.type) || "visitor") : ""}`
 // hashtags: the spotting niche, the airport, what we do, plus the day's busiest airline and the rare visitor
 const tagify = (t) => "#" + String(t).replace(/[^\p{L}\d]/gu, "")
 const airlineCount = {}
@@ -462,6 +546,11 @@ const description = [
   `🛬 ${arrivals} landings  🛫 ${departures} take-offs`,
   `⏰ Busiest hour: ${hourName(busiest)}–${hourName((busiest + 1) % 24)} (${perHour[busiest]} movements)`,
   rarest ? `⭐ Rarest visitor: ${describe(rarest)}` : null,
+  spot ? `👀 Did you spot the ${shortType(spot.type)} before the slow-motion reveal? Tell us in the comments.` : null,
+  battle ? `🏁 Airline battle: ${battle.A.name} ${battle.nA} – ${battle.nB} ${battle.B.name}. Who should we race next?` : null,
+  record ? `🏆 ${record.rank === 1 ? "The busiest day we've recorded here" : "The #" + record.rank + " busiest day we've recorded"} (${record.n} days so far).` : null,
+  ``,
+  `🎮 Play today's Squawk aviation quiz: https://runway24.live/squawk`,
   ``,
   `Watch ${ap.name} live, replay any hour and get rare-aircraft alerts: https://runway24.live/#${ap.code}`,
   ``,
@@ -470,5 +559,5 @@ const description = [
   ``,
   hashtags,
 ].filter((l) => l !== null).join("\n")
-writeFileSync(out.replace(/\.mp4$/, ".json"), JSON.stringify({ airport: code, label, from, to, arrivals, departures, aircraft: tracks.size, busiest, rarest, title: title.slice(0, 100), description }, null, 2))
+writeFileSync(out.replace(/\.mp4$/, ".json"), JSON.stringify({ airport: code, label, special, from, to, arrivals, departures, aircraft: tracks.size, busiest, rarest, title: title.slice(0, 100), description }, null, 2))
 console.log(`\nwrote ${out}`)
