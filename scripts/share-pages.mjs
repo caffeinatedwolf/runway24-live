@@ -37,7 +37,7 @@ for (const [code, ap] of Object.entries(AIRPORTS)) {
   let html = swap(index, {
     title: `${name} live – every arrival and departure | Runway 24 Live`,
     description: `Watch planes at ${ap.name} (${code}) live on the map, then replay the last 24 hours of arrivals and departures. Free, no sign-up – built for plane spotters.`,
-    url: `https://runway24.live/${slug}`,
+    url: `https://runway24.live/${slug}/`,
   })
   // In the browser, become /#bne so the app opens this airport (and links keep working the old way)
   html = html.replace("<head>", `<head>\n  <script>if(!location.hash)history.replaceState(null,"","/"+location.search+"#${slug}")</script>`)
