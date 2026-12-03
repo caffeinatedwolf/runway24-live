@@ -76,6 +76,24 @@
         { ends: ["01R", "19L"], a: [37.606333, -122.381061], b: [37.627346, -122.367124], hdg: 28 },
       ],
     },
+    LHR: {
+      code: "LHR", name: "London Heathrow", tz: "Europe/London", lat: 51.4700, lon: -0.4543, radiusNm: 15, zoom: 13,
+      runways: [
+        { ends: ["09L", "27R"], a: [51.47749, -0.489439], b: [51.477681, -0.433227], hdg: 90 },
+        { ends: ["09R", "27L"], a: [51.46478, -0.486808], b: [51.464957, -0.434048], hdg: 90 },
+      ],
+    },
+    AMS: {
+      code: "AMS", name: "Amsterdam Schiphol", tz: "Europe/Amsterdam", lat: 52.3086, lon: 4.7639, radiusNm: 15, zoom: 12,
+      runways: [
+        { ends: ["18R", "36L"], a: [52.362701, 4.71193], b: [52.328602, 4.70884], hdg: 183 },
+        { ends: ["18C", "36C"], a: [52.331402, 4.74003], b: [52.3018, 4.7375], hdg: 183 },
+        { ends: ["18L", "36R"], a: [52.321301, 4.77996], b: [52.290798, 4.77735], hdg: 183 },
+        { ends: ["06", "24"], a: [52.287899, 4.73402], b: [52.3046, 4.77752], hdg: 58 },
+        { ends: ["09", "27"], a: [52.316601, 4.74635], b: [52.318401, 4.79689], hdg: 87 },
+        { ends: ["04", "22"], a: [52.3004, 4.78348], b: [52.313999, 4.80302], hdg: 41 },
+      ],
+    },
   };
 
   // Spotting locations. "ends" = runway ends whose traffic you see well from here.
@@ -1436,9 +1454,9 @@
   for (const b of document.querySelectorAll(".mode")) b.addEventListener("click", () => setMode(b.dataset.mode));
 
   // Airport picker: the current airport, and a menu grouped by country (too many airports for a row of buttons)
-  const countryOf = (a) => (!a.tz || a.tz === "Pacific/Auckland" ? "New Zealand" : a.tz.startsWith("Australia/") ? "Australia" : "United States");
+  const countryOf = (a) => (!a.tz || a.tz === "Pacific/Auckland" ? "New Zealand" : a.tz.startsWith("Australia/") ? "Australia" : a.tz === "Europe/London" ? "United Kingdom" : a.tz === "Europe/Amsterdam" ? "Netherlands" : "United States");
   function buildAirportButtons() {
-    const groups = { "New Zealand": [], Australia: [], "United States": [] };
+    const groups = { "New Zealand": [], Australia: [], "United States": [], "United Kingdom": [], Netherlands: [] };
     for (const a of Object.values(AIRPORTS)) (groups[countryOf(a)] ??= []).push(a);
     $("airports").innerHTML = `<button type="button" class="ap-current" aria-haspopup="true" aria-expanded="false"><b></b><span></span><i>▾</i></button>
       <div class="ap-menu" hidden>${Object.entries(groups).map(([c, list]) => `<div class="ap-group"><div class="ap-country">${c}</div>

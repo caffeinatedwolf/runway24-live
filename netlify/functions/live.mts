@@ -1,7 +1,7 @@
 import type { Config } from "@netlify/functions"
 import { AIRPORTS } from "../lib/airports.mts"
 import { fetchNearby, compact } from "../lib/adsb.mts"
-import { tracksStore, hourKey, type HourBlob } from "../lib/store.mts"
+import { tracksStore, hourKey, readHour, type HourBlob } from "../lib/store.mts"
 
 // Shared live feed: /api/live/AKL
 //
@@ -36,7 +36,7 @@ export default async (req: Request) => {
   try {
     const now = Date.now() / 1000
     for (const h of [hourKey(now), hourKey(now - 3600)]) {
-      const b = (await tracksStore().get(`${code}/${h}`, { type: "json" })) as HourBlob | null
+      const b = await readHour(code, h)
       const last = b?.frames.at(-1)
       if (!last || now - last[0] > 180) continue
       const [t, rows] = last

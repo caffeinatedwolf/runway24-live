@@ -1,7 +1,7 @@
 import type { Config } from "@netlify/functions"
 import { AIRPORTS } from "../lib/airports.mts"
 import { fetchSnapshot, type Snapshot } from "../lib/adsb.mts"
-import { tracksStore, statsStore, hourKey, RETAIN_HOURS, type HourBlob } from "../lib/store.mts"
+import { tracksStore, statsStore, hourKey, pieceKey, readHour, listHours, mergeHour, RETAIN_HOURS, type HourBlob } from "../lib/store.mts"
 // @ts-ignore plain JS module shared with the browser
 import { updateStats } from "../../public/rarity.mjs"
 import { checkAlerts } from "../lib/alerts.mts"
@@ -14,31 +14,17 @@ const SAMPLE_OFFSETS_MS = [0]
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
+// Each snapshot goes into its 5-minute piece of the hour (see store.mts): one small read and write.
 async function saveSnapshots(code: string, snaps: Snapshot[]) {
   const store = tracksStore()
-  const byHour = new Map<string, Snapshot[]>()
   for (const s of snaps) {
-    const h = hourKey(s.t)
-    if (!byHour.has(h)) byHour.set(h, [])
-    byHour.get(h)!.push(s)
-  }
-  for (const [hour, list] of byHour) {
-    const key = `${code}/${hour}`
-    const blob: HourBlob =
-      ((await store.get(key, { type: "json" })) as HourBlob | null) ?? {
-        airport: code,
-        hour,
-        meta: {},
-        frames: [],
-      }
-    const seen = new Set(blob.frames.map((f) => f[0]))
-    for (const s of list) {
-      if (seen.has(s.t)) continue
-      blob.frames.push([s.t, s.rows])
-      Object.assign(blob.meta, s.meta)
-    }
-    blob.frames.sort((a, b) => a[0] - b[0])
-    await store.setJSON(key, blob)
+    const key = pieceKey(code, s.t)
+    const piece: HourBlob =
+      ((await store.get(key, { type: "json" })) as HourBlob | null) ?? { airport: code, hour: hourKey(s.t), meta: {}, frames: [] }
+    if (piece.frames.some((f) => f[0] === s.t)) continue
+    piece.frames.push([s.t, s.rows])
+    Object.assign(piece.meta, s.meta)
+    await store.setJSON(key, piece)
   }
 }
 
@@ -50,11 +36,11 @@ async function refreshStats(code: string) {
   // first run: seed from everything still in the 26 h store; afterwards just the last two hours
   const hours = stats.updated
     ? [hourKey(now - 3600), hourKey(now)]
-    : (await tracksStore().list({ prefix: `${code}/` })).blobs.map((b) => b.key.split("/")[1]).sort()
+    : await listHours(code)
   const frames: [number, any[]][] = []
   const meta: Record<string, any> = {}
   for (const h of hours) {
-    const b = (await tracksStore().get(`${code}/${h}`, { type: "json" })) as HourBlob | null
+    const b = await readHour(code, h)
     if (!b) continue
     frames.push(...b.frames)
     Object.assign(meta, b.meta)
@@ -65,15 +51,21 @@ async function refreshStats(code: string) {
   return stats
 }
 
-async function cleanup() {
+// Once an hour: merge last hour's 5-minute pieces into one blob, and delete recordings older than RETAIN_HOURS.
+async function tidy(codes: string[]) {
   const store = tracksStore()
-  const cutoff = hourKey(Date.now() / 1000 - RETAIN_HOURS * 3600)
+  const now = Date.now() / 1000
+  const cutoff = hourKey(now - RETAIN_HOURS * 3600)
+  const current = hourKey(now)
   const { blobs } = await store.list()
-  await Promise.all(
-    blobs
-      .filter((b) => b.key.split("/")[1] < cutoff)
-      .map((b) => store.delete(b.key)),
-  )
+  await Promise.all(blobs.filter((b) => b.key.split("/")[1] < cutoff).map((b) => store.delete(b.key)))
+  // any finished hour that still has pieces (normally just the last one)
+  const pending = new Set(blobs.filter((b) => b.key.split("/").length === 3 && b.key.split("/")[1] < current && b.key.split("/")[1] >= cutoff)
+    .map((b) => b.key.split("/").slice(0, 2).join("/")))
+  for (const k of pending) {
+    const [code, hour] = k.split("/")
+    if (codes.includes(code)) await mergeHour(code, hour)
+  }
 }
 
 export default async () => {
@@ -115,11 +107,11 @@ export default async () => {
     }
   }
 
-  if (new Date().getUTCMinutes() === 7) {
+  if (new Date().getUTCMinutes() === 2) {
     try {
-      await cleanup()
+      await tidy(codes)
     } catch (e) {
-      console.error("cleanup failed:", e)
+      console.error("tidy failed:", e)
     }
   }
 }

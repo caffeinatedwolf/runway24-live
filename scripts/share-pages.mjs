@@ -12,7 +12,7 @@ const start = src.indexOf("const AIRPORTS = {")
 const end = src.indexOf("\n  };", start)
 const AIRPORTS = vm.runInNewContext("(" + src.slice(start + "const AIRPORTS = ".length, end + 4).replace(/;\s*$/, "") + ")")
 
-const FULL = { LAX: "Los Angeles International", SFO: "San Francisco International" }
+const FULL = { LAX: "Los Angeles International", SFO: "San Francisco International", LHR: "London Heathrow Airport", AMS: "Amsterdam Airport Schiphol" }
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")
 const index = readFileSync(`${root}public/index.html`, "utf8")
 

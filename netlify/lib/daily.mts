@@ -1,7 +1,7 @@
 import { getStore } from "@netlify/blobs"
 import { db } from "./auth.mts"
 import { AIRPORTS, type Airport } from "./airports.mts"
-import { tracksStore, statsStore, hourKey, type HourBlob } from "./store.mts"
+import { tracksStore, statsStore, hourKey, readHour, listHours, type HourBlob } from "./store.mts"
 // @ts-ignore plain JS module shared with the browser
 import { rarity, airlineOf } from "../../public/rarity.mjs"
 
@@ -61,8 +61,8 @@ export async function summariseDay(ap: Airport, day: string, now = Date.now() / 
   const start = Date.parse(`${day}T00:00:00Z`) / 1000 - 14 * 3600
   const keys: string[] = []
   for (let t = start; t < start + 52 * 3600; t += 3600) keys.push(hourKey(t))
-  const have = new Set((await tracksStore().list({ prefix: `${ap.code}/` })).blobs.map((b) => b.key.split("/")[1]))
-  const blobs = (await Promise.all(keys.filter((k) => have.has(k)).map((k) => tracksStore().get(`${ap.code}/${k}`, { type: "json" }) as Promise<HourBlob | null>)))
+  const have = new Set(await listHours(ap.code))
+  const blobs = (await Promise.all(keys.filter((k) => have.has(k)).map((k) => readHour(ap.code, k))))
     .filter(Boolean) as HourBlob[]
   const stats = (await statsStore().get(ap.code, { type: "json" })) as any
   return summariseBlobs(ap, day, blobs, stats, now)

@@ -1,5 +1,5 @@
 import { AIRPORTS } from "./airports.mts"
-import { tracksStore, statsStore, hourKey, type HourBlob } from "./store.mts"
+import { tracksStore, statsStore, hourKey, readHour, listHours, type HourBlob } from "./store.mts"
 // @ts-ignore plain JS module shared with the browser
 import { rarity, airlineOf, LIVERIES } from "../../public/rarity.mjs"
 
@@ -14,7 +14,7 @@ export async function verifySighting(airport: string, hex: string, t: number): P
   const hours = [...new Set([hourKey(t - WINDOW_S), hourKey(t), hourKey(t + WINDOW_S)])]
   let best: Verified | null = null
   for (const h of hours) {
-    const b = (await tracksStore().get(`${airport}/${h}`, { type: "json" })) as HourBlob | null
+    const b = await readHour(airport, h)
     if (!b) continue
     for (const [ft, rows] of b.frames) {
       if (Math.abs(ft - t) > WINDOW_S) continue

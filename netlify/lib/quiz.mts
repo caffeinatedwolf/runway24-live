@@ -1,6 +1,6 @@
 import { getStore } from "@netlify/blobs"
 import { AIRPORTS, type Airport } from "./airports.mts"
-import { tracksStore, hourKey, type HourBlob } from "./store.mts"
+import { tracksStore, hourKey, readHour, listHours, type HourBlob } from "./store.mts"
 import { dailyStore } from "./daily.mts"
 // @ts-ignore plain JS module shared with the browser
 import { LIVERIES } from "../../public/rarity.mjs"
@@ -95,16 +95,18 @@ const RUNWAY_HINT: Record<string, string> = {
   BNE: "two widely spaced parallel runways running north-north-east, beside Moreton Bay.",
   PER: "a long north-north-east runway crossed by a shorter one.",
   SFO: "two pairs of parallel runways crossing each other in an X.",
+  LHR: "two long parallel runways running east–west.",
+  AMS: "six runways spread around the terminal, including three running north–south.",
 }
 async function trackSvg(ap: Airport, now: number, r: () => number) {
   // the busiest two consecutive recorded hours of the last day
   const keys: string[] = []
   for (let t = now - 24 * 3600; t < now - 3600; t += 3600) keys.push(hourKey(t))
-  const have = new Set((await tracksStore().list({ prefix: `${ap.code}/` })).blobs.map((b) => b.key.split("/")[1]))
+  const have = new Set(await listHours(ap.code))
   const usable = keys.filter((k) => have.has(k))
   if (usable.length < 2) return null
   const start = Math.floor(r() * (usable.length - 1))
-  const blobs = (await Promise.all(usable.slice(start, start + 2).map((k) => tracksStore().get(`${ap.code}/${k}`, { type: "json" }) as Promise<HourBlob | null>))).filter(Boolean) as HourBlob[]
+  const blobs = (await Promise.all(usable.slice(start, start + 2).map((k) => readHour(ap.code, k)))).filter(Boolean) as HourBlob[]
   const tracks = new Map<string, [number, number][]>()
   const R = ap.radiusNm, k = Math.cos((ap.lat * Math.PI) / 180)
   for (const b of blobs) for (const [, rows] of b.frames) for (const row of rows) {

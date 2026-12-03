@@ -102,6 +102,17 @@ export const AIRPORTS: Record<string, Airport> = {
       { ends: ["01L", "19R"], bearing: 28 }, { ends: ["01R", "19L"], bearing: 28 },
     ],
   },
+  LHR: {
+    code: "LHR", icao: "EGLL", name: "London Heathrow", lat: 51.4700, lon: -0.4543, radiusNm: 15, tz: "Europe/London", zoom: 12,
+    runways: [{ ends: ["09L", "27R"], bearing: 90 }, { ends: ["09R", "27L"], bearing: 90 }],
+  },
+  AMS: {
+    code: "AMS", icao: "EHAM", name: "Amsterdam Schiphol", lat: 52.3086, lon: 4.7639, radiusNm: 15, tz: "Europe/Amsterdam", zoom: 12,
+    runways: [
+      { ends: ["18R", "36L"], bearing: 183 }, { ends: ["18C", "36C"], bearing: 183 }, { ends: ["18L", "36R"], bearing: 183 },
+      { ends: ["06", "24"], bearing: 58 }, { ends: ["09", "27"], bearing: 87 }, { ends: ["04", "22"], bearing: 41 },
+    ],
+  },
 }
 
 export const ATTRIBUTION = "Flight data © adsb.lol contributors (ODbL)"
