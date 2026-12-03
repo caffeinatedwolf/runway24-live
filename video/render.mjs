@@ -551,8 +551,18 @@ const rareWord = (() => {
   if (words.length >= 3 && /^[A-Za-z]{4,}$/.test(last)) return last
   return words.slice(0, 2).join("").replace(/-.*$/, "")
 })()
-const hashtags = ["#planespotting", "#avgeek", tagify(ap.name + "Airport"), "#aviationlovers", "#flighttracking", topAirline && tagify(topAirline), rareWord && tagify(rareWord), "#shorts"]
-  .filter((t, i, a) => t && a.indexOf(t) === i).join(" ")
+// Airports with their own spotting scene get a deeper, researched set. The first three tags show above the
+// title on YouTube, so each set leads with the airport. #LHR alone is avoided: it's mostly used for Lahore.
+const AIRPORT_TAGS = {
+  LHR: ["#Heathrow", "#EGLL", "#planespotting", "#HeathrowAirport", "#LondonHeathrow", "#heathrowplanespotting", "#avgeek",
+    "#aviationphotography", "#aviationlovers", "#britishairways", "#planespotter", "#aviationdaily", "#london"],
+  AMS: ["#Schiphol", "#EHAM", "#planespotting", "#SchipholAirport", "#AmsterdamSchiphol", "#avgeek", "#aviationlovers",
+    "#aviationphotography", "#KLM", "#planespotter", "#amsterdam"],
+}
+const hashtags = (AIRPORT_TAGS[ap.code]
+  ? [...AIRPORT_TAGS[ap.code], "#flighttracking", topAirline && tagify(topAirline), rareWord && tagify(rareWord), "#shorts"]
+  : ["#planespotting", "#avgeek", tagify(ap.name + "Airport"), "#aviationlovers", "#flighttracking", topAirline && tagify(topAirline), rareWord && tagify(rareWord), "#shorts"])
+  .filter((t, i, a) => t && a.findIndex((x) => x && x.toLowerCase() === t.toLowerCase()) === i).join(" ")
 const description = [
   `Every landing and take-off at ${ap.name} Airport (${ap.code}) on ${label}, sped up into ${MAIN_S} seconds.`,
   ``,
@@ -565,7 +575,7 @@ const description = [
   ``,
   `🎮 Play today's Squawk aviation quiz: https://runway24.live/squawk`,
   ``,
-  `Watch ${ap.name} live, replay any hour and get rare-aircraft alerts: https://runway24.live/#${ap.code}`,
+  `Watch ${ap.name} live, replay any hour and get rare-aircraft alerts: https://runway24.live/${ap.code.toLowerCase()}`,
   ``,
   `Green = arriving, orange = departing, white = passing through.`,
   `Aircraft data from adsb.lol (Open Database License). Map © OpenStreetMap contributors, OpenFreeMap.`,

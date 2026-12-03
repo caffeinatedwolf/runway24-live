@@ -13,8 +13,13 @@ const root = new URL("..", import.meta.url).pathname
 const airports = loadAirports(root)
 const now = Date.now() / 1000
 
+// One-off swaps, by the UTC date of the run: that day's airport is replaced (the rotation then carries on as normal).
+// 7 Dec 2026: Heathrow instead of Christchurch, for an Airline battle (British Airways vs the rest).
+const SWAPS = { "2026-12-07": "LHR" }
+
 const forced = process.argv[2]
-const code = forced || ROTATION[((Math.floor((now * 1000 - EPOCH) / 86400000) % ROTATION.length) + ROTATION.length) % ROTATION.length]
+const utcDay = new Date(now * 1000).toISOString().slice(0, 10)
+const code = forced || SWAPS[utcDay] || ROTATION[((Math.floor((now * 1000 - EPOCH) / 86400000) % ROTATION.length) + ROTATION.length) % ROTATION.length]
 const ap = airports[code]
 const local = localParts(now, ap.tz)
 // due from 1 am to 6:59 am local: GitHub often starts scheduled jobs late, so allow a few hours.

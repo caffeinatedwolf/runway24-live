@@ -6,6 +6,9 @@ name: Daily YouTube Short
 # the first one to run makes the video, and the rest see it's done and stop after a few seconds.
 on:
   schedule:
+    - cron: "40 0 * * *"   # Amsterdam 1:40 am in winter (CET)
+    - cron: "40 1 * * *"   # London 1:40 am in winter (GMT), Amsterdam 1:40 am in summer
+    - cron: "40 3 * * *"   # London/Amsterdam, in case the earlier runs start very late
     - cron: "40 8 * * *"   # LAX/SFO 1:40 am in summer (PDT)
     - cron: "40 9 * * *"   # LAX/SFO 1:40 am in winter (PST)
     - cron: "40 12 * * *"  # NZ 1:40 am in summer (NZDT)
