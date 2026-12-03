@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 // Makes the daily YouTube Short: 24 hours at one airport in about 45 seconds, 1080x1920.
 //
 // usage: node video/render.mjs AKL [YYYY-MM-DD | last24] [out.mp4]
@@ -36,8 +37,18 @@ const THEMES = [
 ]
 // 5 videos (days) per theme. Blue covers the first four Shorts plus LAX on 3 Dec; Golden hour starts with Wellington
 const THEME_EPOCH = Date.UTC(2026, 10, 29)
-const pickTheme = (t) => process.env.R24_THEME != null ? THEMES[Number(process.env.R24_THEME) % THEMES.length]
-  : THEMES[Math.max(0, Math.floor((t * 1000 - THEME_EPOCH) / 86400000 / 5)) % THEMES.length]
+// The colour changes every 5 uploaded Shorts, counted in video/uploads.log, so the channel shows rows of 5.
+// (Without the log, it falls back to every 5 days from THEME_EPOCH.)
+const UPLOADS_LOG = new URL("./uploads.log", import.meta.url)
+const uploadsSoFar = () => {
+  try { return readFileSync(UPLOADS_LOG, "utf8").split("\n").filter((l) => l.trim() && !l.startsWith("#")).length } catch { return null }
+}
+const pickTheme = (t) => {
+  if (process.env.R24_THEME != null) return THEMES[Number(process.env.R24_THEME) % THEMES.length]
+  const n = uploadsSoFar()
+  const block = n != null ? Math.floor(n / 5) : Math.max(0, Math.floor((t * 1000 - THEME_EPOCH) / 86400000 / 5))
+  return THEMES[block % THEMES.length]
+}
 const hexA = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`
 let TH = THEMES[0]
 const C = { bg: TH.bg, cyan: TH.accent, arr: "#3ddc84", dep: "#ff9a3c", oth: "#e9edf1", gnd: "#6c7580", text: "#eef4fb", muted: "#8a9bb5" }
