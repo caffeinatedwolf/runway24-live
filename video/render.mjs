@@ -34,7 +34,8 @@ const THEMES = [
   { name: "Rose", accent: "#ff6fb8", tint: "#b02a74", lift: "#3d0f2a", bg: "#1c0613", glow: "#ff4fa0" },
   { name: "Arctic", accent: "#9fe8ff", tint: "#2f7fb8", lift: "#123a58", bg: "#061827", glow: "#7fd8ff" },
 ]
-const THEME_EPOCH = Date.UTC(2026, 11, 2) // first video of the rotation; 5 videos (days) per theme
+// 5 videos (days) per theme. Blue covers the first four Shorts plus LAX on 3 Dec; Golden hour starts with Wellington
+const THEME_EPOCH = Date.UTC(2026, 10, 29)
 const pickTheme = (t) => process.env.R24_THEME != null ? THEMES[Number(process.env.R24_THEME) % THEMES.length]
   : THEMES[Math.max(0, Math.floor((t * 1000 - THEME_EPOCH) / 86400000 / 5)) % THEMES.length]
 const hexA = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`
