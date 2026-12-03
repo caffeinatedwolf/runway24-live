@@ -150,6 +150,20 @@
   <script src="/season.js"></script>
   <script src="/airlines.js"></script>
   <script src="/specs.js"></script>
+  <div class="apb" id="apb" hidden role="dialog" aria-modal="true" aria-labelledby="apb-title">
+    <div class="apb-in">
+      <div class="apb-head">
+        <div>
+          <h2 id="apb-title">Pick an airport</h2>
+          <p>Live traffic and a 24-hour replay at <b id="apb-count"></b> airports. Free, no sign-up.</p>
+        </div>
+        <button type="button" class="apb-x" id="apb-close" aria-label="Close">✕</button>
+      </div>
+      <input type="search" id="apb-search" placeholder="Search airports, cities or countries" autocomplete="off" aria-label="Search airports">
+      <div class="apb-filters" id="apb-filters"></div>
+      <div class="apb-list" id="apb-list"></div>
+    </div>
+  </div>
   <script src="/app.js"></script>
   <script src="/squawk-dot.js" defer></script>
 </body>

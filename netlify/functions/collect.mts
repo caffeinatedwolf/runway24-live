@@ -90,6 +90,20 @@ export default async () => {
 
   await Promise.all(codes.map((c) => saveSnapshots(c, snaps[c])))
 
+  // A tiny "right now" summary for the airport board (/api/now): one blob for all airports.
+  try {
+    const airports: Record<string, { air: number; ground: number }> = {}
+    for (const c of codes) {
+      const last = snaps[c].at(-1)
+      if (!last) continue
+      const air = last.rows.filter((r: any[]) => r[4] != null).length
+      airports[c] = { air, ground: last.rows.length - air }
+    }
+    await statsStore().setJSON("now", { t: Math.round(Date.now() / 1000), airports })
+  } catch (e) {
+    console.error("now summary failed:", e)
+  }
+
   // Every 5 minutes: update rarity statistics, then check for rare inbound aircraft.
   if (new Date().getUTCMinutes() % 5 === 0) {
     const stats: Record<string, any> = {}

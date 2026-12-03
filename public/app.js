@@ -1454,28 +1454,105 @@
   for (const b of document.querySelectorAll(".mode")) b.addEventListener("click", () => setMode(b.dataset.mode));
 
   // Airport picker: the current airport, and a menu grouped by country (too many airports for a row of buttons)
-  const countryOf = (a) => (!a.tz || a.tz === "Pacific/Auckland" ? "New Zealand" : a.tz.startsWith("Australia/") ? "Australia" : a.tz === "Europe/London" ? "United Kingdom" : a.tz === "Europe/Amsterdam" ? "Netherlands" : "United States");
+  // Country for grouping: an airport's own "country" if set (add it for new countries), else from its time zone.
+  const TZ_COUNTRY = { "Pacific/Auckland": "New Zealand", "Europe/London": "United Kingdom", "Europe/Amsterdam": "Netherlands" };
+  const countryOf = (a) => a.country || (!a.tz ? "New Zealand" : TZ_COUNTRY[a.tz] || (a.tz.startsWith("Australia/") ? "Australia" : a.tz.startsWith("America/") ? "United States" : a.tz.split("/")[0]));
   function buildAirportButtons() {
-    const groups = { "New Zealand": [], Australia: [], "United States": [], "United Kingdom": [], Netherlands: [] };
-    for (const a of Object.values(AIRPORTS)) (groups[countryOf(a)] ??= []).push(a);
-    $("airports").innerHTML = `<button type="button" class="ap-current" aria-haspopup="true" aria-expanded="false"><b></b><span></span><i>▾</i></button>
-      <div class="ap-menu" hidden>${Object.entries(groups).map(([c, list]) => `<div class="ap-group"><div class="ap-country">${c}</div>
-        ${list.map((a) => `<button type="button" data-code="${a.code}"><b>${a.code}</b>${a.name}</button>`).join("")}</div>`).join("")}</div>`;
-    const menu = $("airports").querySelector(".ap-menu"), cur = $("airports").querySelector(".ap-current");
-    const close = () => { menu.hidden = true; cur.setAttribute("aria-expanded", "false"); };
-    cur.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; cur.setAttribute("aria-expanded", String(!menu.hidden)); });
-    menu.addEventListener("click", (e) => {
-      const b = e.target.closest("button[data-code]"); if (!b) return;
-      close();
-      if (b.dataset.code !== state.airport) selectAirport(b.dataset.code, state.mode);
+    $("airports").innerHTML = `<button type="button" class="ap-current" aria-haspopup="dialog"><b></b><span></span><i>▾</i></button>`;
+    $("airports").querySelector(".ap-current").addEventListener("click", () => openBoard(true));
+  }
+
+  // ---------- airport board: pick an airport (scales to any number of airports) ----------
+  // Shown to first-time visitors on runway24.live, and from the airport button. Search, country filters,
+  // "Near you" from the browser's time zone (no location permission), live counts from /api/now (one shared,
+  // cached request for every airport), and the preview picture of a real day of traffic at each.
+  const LAST_KEY = "r24-last-airport";
+  const board = { built: false, filter: "all", q: "", now: null, timer: null };
+  const myTz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } })();
+  // Airports near the visitor, from their time zone only: same zone, else same country, else same region.
+  const nearYou = () => {
+    if (!myTz) return [];
+    const list = Object.values(AIRPORTS), tzOf = (a) => a.tz || DEFAULT_TZ;
+    const exact = list.filter((a) => tzOf(a) === myTz);
+    if (exact.length) return exact;
+    const mine = countryOf({ tz: myTz });
+    const sameCountry = list.filter((a) => countryOf(a) === mine);
+    if (sameCountry.length) return sameCountry;
+    return list.filter((a) => tzOf(a).split("/")[0] === myTz.split("/")[0]);
+  };
+  const localTime = (a) => new Intl.DateTimeFormat("en-NZ", { hour: "numeric", minute: "2-digit", timeZone: a.tz || DEFAULT_TZ }).format(new Date());
+  const isNight = (a) => { const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: a.tz || DEFAULT_TZ }).format(new Date())); return h < 6 || h >= 20; };
+  const card = (a) => {
+    const n = board.now?.airports?.[a.code];
+    return `<button type="button" class="ap-card" data-code="${a.code}">
+      <span class="ap-img" style="background-image:url(/og/${a.code.toLowerCase()}.png)"></span>
+      <span class="ap-info"><b>${a.code}</b><span class="ap-name">${esc(a.name)}</span>
+        <span class="ap-meta"><span>${isNight(a) ? "🌙" : "☀️"} ${localTime(a)}</span>${n ? `<span class="ap-live"><i></i>${n.air} in the air</span>` : ""}</span></span>
+    </button>`;
+  };
+  function renderBoard() {
+    const all = Object.values(AIRPORTS);
+    const q = board.q.trim().toLowerCase();
+    const match = (a) => !q || [a.code, a.name, countryOf(a)].some((t) => t.toLowerCase().includes(q));
+    const near = nearYou();
+    const countries = [...new Set(all.map(countryOf))];
+    $("apb-filters").innerHTML = ["all", ...(near.length ? ["near"] : []), "busy", ...countries].map((f) =>
+      `<button type="button" data-f="${esc(f)}" class="${board.filter === f ? "on" : ""}">${f === "all" ? "All airports" : f === "near" ? "Near you" : f === "busy" ? "Busiest now" : esc(f)}</button>`).join("");
+    let html = "";
+    if (q || board.filter === "busy") {
+      let list = all.filter(match);
+      if (board.filter === "busy") list = list.sort((x, y) => (board.now?.airports?.[y.code]?.air ?? 0) - (board.now?.airports?.[x.code]?.air ?? 0));
+      html = list.length ? `<div class="ap-grid">${list.map(card).join("")}</div>` : `<p class="apb-none">No airport matches “${esc(board.q)}” yet. More are on the way.</p>`;
+    } else if (board.filter === "near") {
+      html = `<div class="ap-grid">${near.map(card).join("")}</div>`;
+    } else {
+      const groups = board.filter === "all" ? countries : [board.filter];
+      if (board.filter === "all" && near.length) html += `<h3>Near you</h3><div class="ap-grid">${near.map(card).join("")}</div>`;
+      for (const c of groups) {
+        const list = all.filter((a) => countryOf(a) === c && !(board.filter === "all" && near.includes(a)));
+        if (list.length) html += `<h3>${esc(c)}</h3><div class="ap-grid">${list.map(card).join("")}</div>`;
+      }
+    }
+    $("apb-list").innerHTML = html;
+  }
+  async function loadNow() {
+    try { board.now = await (await fetch("/api/now")).json(); } catch {}
+    if (!$("apb").hidden) renderBoard();
+  }
+  function buildBoard() {
+    if (board.built) return;
+    board.built = true;
+    $("apb-count").textContent = Object.keys(AIRPORTS).length;
+    $("apb-filters").addEventListener("click", (e) => { const b = e.target.closest("button[data-f]"); if (!b) return; board.filter = b.dataset.f; renderBoard(); });
+    $("apb-search").addEventListener("input", (e) => { board.q = e.target.value; renderBoard(); });
+    $("apb-list").addEventListener("click", (e) => {
+      const b = e.target.closest(".ap-card"); if (!b) return;
+      closeBoard();
+      if (b.dataset.code !== state.airport) selectAirport(b.dataset.code, state.mode || "live");
     });
-    document.addEventListener("click", (e) => { if (!$("airports").contains(e.target)) close(); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+    $("apb-close").addEventListener("click", closeBoard);
+    $("apb").addEventListener("click", (e) => { if (e.target.id === "apb") closeBoard(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("apb").hidden) closeBoard(); });
+  }
+  function openBoard(canClose) {
+    buildBoard();
+    $("apb-close").hidden = !canClose;
+    board.filter = "all"; board.q = ""; $("apb-search").value = "";
+    renderBoard();
+    $("apb").hidden = false;
+    document.body.classList.add("apb-open");
+    loadNow();
+    clearInterval(board.timer); board.timer = setInterval(loadNow, 60000);
+  }
+  function closeBoard() {
+    $("apb").hidden = true;
+    document.body.classList.remove("apb-open");
+    clearInterval(board.timer);
   }
 
   async function selectAirport(code, mode) {
     state.airport = code;
-    for (const b of $("airports").querySelectorAll("button[data-code]")) b.classList.toggle("on", b.dataset.code === code);
+    try { localStorage.setItem(LAST_KEY, code); } catch {}
     const curBtn = $("airports").querySelector(".ap-current");
     if (curBtn) { curBtn.querySelector("b").textContent = code; curBtn.querySelector("span").textContent = AIRPORTS[code].name; }
     const ap = AIRPORTS[code];
@@ -1538,9 +1615,14 @@
     if (AIRPORTS[c] && c !== state.airport) selectAirport(c, m === "replay" ? "replay" : "live");
   });
   const [hashAp, hashMode] = location.hash.replace("#", "").split("/");
-  const startAp = AIRPORTS[(hashAp || "").toUpperCase()] ? hashAp.toUpperCase() : "AKL";
+  let lastAp = null;
+  try { lastAp = localStorage.getItem(LAST_KEY); } catch {}
+  const fromHash = AIRPORTS[(hashAp || "").toUpperCase()] ? hashAp.toUpperCase() : null;
+  const startAp = fromHash || (AIRPORTS[lastAp] ? lastAp : null) || nearYou()[0]?.code || "AKL";
   buildAirportButtons();
   selectAirport(startAp, hashMode === "replay" ? "replay" : "live");
+  // first visit with no airport in the link: let them choose (the nearest airport loads behind the board)
+  if (!fromHash && !AIRPORTS[lastAp] && !pendingFocus) openBoard(true);
   setInterval(() => state.mode === "live" && pollLive(), LIVE_POLL_MS);
   setInterval(() => loadHistory(state.airport, true), HISTORY_REFRESH_MS);
   setInterval(() => loadStats(state.airport), 5 * 60000);
