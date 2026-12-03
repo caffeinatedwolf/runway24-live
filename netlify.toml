@@ -1,5 +1,7 @@
 [build]
   publish = "public"
+  # Writes runway24.live/akl, /bne ... share pages so link previews name the airport
+  command = "node scripts/share-pages.mjs"
   functions = "netlify/functions"
   # Every production deploy costs credits (about 15 each). Skip the deploy when a push only
   # changes things the website doesn't use: the YouTube Short maker, GitHub jobs, the dev server, docs.

@@ -8,3 +8,15 @@ dev/aircraft-demo.json
 dev/quiz-demo.json
 video/node_modules/
 video/out/
+
+# share pages written at build time by scripts/share-pages.mjs
+public/akl/
+public/wlg/
+public/chc/
+public/pmr/
+public/lax/
+public/syd/
+public/mel/
+public/bne/
+public/per/
+public/sfo/
