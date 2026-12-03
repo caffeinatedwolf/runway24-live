@@ -940,7 +940,9 @@
           let tr = tracks.get(hex);
           if (!tr) { tr = { meta: b.meta[hex] || ["", "", "", 0], pts: [] }; tracks.set(hex, tr); }
           else if (b.meta[hex]) tr.meta = b.meta[hex];
-          tr.pts.push([t, lat, lon, alt, gs, trk, vr, cs]);
+          // a blank callsign was recorded as "@@@@@@@@" before 3 Dec 2026: fall back to the registration
+          const cs2 = String(cs || "").replace(/@/g, "").trim() || (tr.meta[1] || "").replace("-", "") || hex.toUpperCase();
+          tr.pts.push([t, lat, lon, alt, gs, trk, vr, cs2]);
         }
       }
     }

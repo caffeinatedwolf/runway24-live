@@ -78,7 +78,9 @@ const frames = allFrames.filter((f) => f[0] >= from && f[0] <= to)
 const tracks = new Map()
 for (const [t, rows] of frames) for (const r of rows) {
   if (!tracks.has(r[0])) tracks.set(r[0], [])
-  tracks.get(r[0]).push([t, ...r.slice(1)])
+  const row = r.slice(1)
+  if (typeof row[0] === "string" && !row[0].replace(/@/g, "").trim()) row[0] = (meta[r[0]]?.[1] || "").replace("-", "") || r[0].toUpperCase()
+  tracks.get(r[0]).push([t, ...row])
 }
 
 // arrivals and departures: same rule as the site (high -> low near the field = arrival, low -> high = departure)

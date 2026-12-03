@@ -23,6 +23,8 @@ export default async (req: Request, context: Context) => {
     const sightings = await db().sql<any>`
       SELECT id, airport, hex, reg, type, callsign, airline, military, seen_at, rarity, rarity_label, has_photo
       FROM sightings WHERE user_id = ${user.id} ORDER BY seen_at DESC LIMIT 2000`
+    // A blank callsign reached us as "@@@@@@@@" before 3 Dec 2026: show those by registration instead
+    for (const s of sightings) if (s.callsign && !s.callsign.replace(/@/g, "").trim()) s.callsign = null
     return json({ user: { name: user.name || user.email.split("@")[0], email: user.email }, sightings, ...(await buildHangar(sightings)) })
   }
 
@@ -37,6 +39,7 @@ export default async (req: Request, context: Context) => {
     if (t > now + 120 || t < now - 26 * 3600) return json({ error: "You can log sightings from the last 24 hours." }, 400)
 
     const v = await verifySighting(airport, hex, t)
+    if (v) v.cs = (v.cs || "").replace(/@/g, "").trim()
     if (!v) return json({ error: `We didn't record that aircraft low enough to see at ${airport} around that time, so it can't be added.` }, 422)
 
     const [dupe] = await db().sql<any>`SELECT id FROM sightings WHERE user_id = ${user.id} AND hex = ${hex} AND airport = ${airport}

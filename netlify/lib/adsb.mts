@@ -75,7 +75,7 @@ export function compact(data: any): Snapshot {
     const alt = ground ? null : Math.round(Number(a.alt_baro ?? a.alt_geom ?? 0))
     rows.push([
       a.hex,
-      (a.flight ?? "").trim() || (a.r ?? "").replace("-", "") || a.hex.toUpperCase(),
+      (a.flight ?? "").replace(/@/g, "").trim() || (a.r ?? "").replace("-", "") || a.hex.toUpperCase(),
       r4(a.lat),
       r4(a.lon),
       alt,
