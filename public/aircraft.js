@@ -4,8 +4,8 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const n = (x) => Number(x || 0).toLocaleString("en-NZ");
-  const NAMES = { AKL: "Auckland", WLG: "Wellington", CHC: "Christchurch", PMR: "Palmerston North", SYD: "Sydney", MEL: "Melbourne", BNE: "Brisbane", PER: "Perth", LAX: "Los Angeles", SFO: "San Francisco", LHR: "London Heathrow", AMS: "Amsterdam Schiphol" };
-  const TZ = { LHR: "Europe/London", AMS: "Europe/Amsterdam", LAX: "America/Los_Angeles", SFO: "America/Los_Angeles", SYD: "Australia/Sydney", MEL: "Australia/Melbourne", BNE: "Australia/Brisbane", PER: "Australia/Perth" };
+  const NAMES = { AKL: "Auckland", WLG: "Wellington", CHC: "Christchurch", PMR: "Palmerston North", SYD: "Sydney", MEL: "Melbourne", BNE: "Brisbane", PER: "Perth", LAX: "Los Angeles", SFO: "San Francisco", LHR: "London Heathrow", AMS: "Amsterdam Schiphol", SAN: "San Diego", BUR: "Burbank", DEN: "Denver", DFW: "Dallas/Fort Worth", JFK: "New York JFK", ATL: "Atlanta", MAN: "Manchester" };
+  const TZ = { SAN: "America/Los_Angeles", BUR: "America/Los_Angeles", DEN: "America/Denver", DFW: "America/Chicago", JFK: "America/New_York", ATL: "America/New_York", MAN: "Europe/London", LHR: "Europe/London", AMS: "Europe/Amsterdam", LAX: "America/Los_Angeles", SFO: "America/Los_Angeles", SYD: "Australia/Sydney", MEL: "Australia/Melbourne", BNE: "Australia/Brisbane", PER: "Australia/Perth" };
   const tierOf = (s) => (s >= 80 ? 4 : s >= 60 ? 3 : s >= 40 ? 2 : s >= 20 ? 1 : 0);
   const labelOf = (s) => (s >= 80 ? "Extremely rare" : s >= 60 ? "Very rare" : s >= 40 ? "Rare" : s >= 20 ? "Uncommon" : "Common");
   const when = (iso, ap) => new Date(iso).toLocaleString("en-NZ", { timeZone: TZ[ap] || "Pacific/Auckland", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });

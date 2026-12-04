@@ -15,7 +15,7 @@ GlobalFonts.registerFromPath(`${root}video/fonts/DMSans.ttf`, "DM Sans")
 const AIRPORTS = loadAirports(root)
 const W = 1200, H = 630
 const SITE = process.env.R24_SITE || "https://runway24.live"
-const FULL = { LAX: "Los Angeles", SFO: "San Francisco", PMR: "Palmerston North", LHR: "Heathrow", AMS: "Schiphol" }
+const FULL = { LAX: "Los Angeles", SFO: "San Francisco", PMR: "Palmerston North", LHR: "Heathrow", AMS: "Schiphol", DFW: "Dallas/Fort Worth", JFK: "New York JFK" }
 const codes = process.argv.slice(2).map((c) => c.toUpperCase())
 const logo = await loadImage(`${root}public/logo.png`)
 mkdirSync(`${root}public/og`, { recursive: true })

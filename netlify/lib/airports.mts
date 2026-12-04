@@ -113,6 +113,34 @@ export const AIRPORTS: Record<string, Airport> = {
       { ends: ["06", "24"], bearing: 58 }, { ends: ["09", "27"], bearing: 87 }, { ends: ["04", "22"], bearing: 41 },
     ],
   },
+  SAN: {
+    code: "SAN", icao: "KSAN", name: "San Diego", lat: 32.7336, lon: -117.1900, radiusNm: 12, tz: "America/Los_Angeles", zoom: 13,
+    runways: [{ ends: ["09", "27"], bearing: 106 }],
+  },
+  BUR: {
+    code: "BUR", icao: "KBUR", name: "Burbank", lat: 34.2028, lon: -118.3581, radiusNm: 12, tz: "America/Los_Angeles", zoom: 13,
+    runways: [{ ends: ["08", "26"], bearing: 91 }, { ends: ["15", "33"], bearing: 167 }],
+  },
+  DEN: {
+    code: "DEN", icao: "KDEN", name: "Denver", lat: 39.8600, lon: -104.6738, radiusNm: 18, tz: "America/Denver", zoom: 12,
+    runways: [{ ends: ["07", "25"], bearing: 90 }, { ends: ["08", "26"], bearing: 91 }, { ends: ["16L", "34R"], bearing: 180 }, { ends: ["16R", "34L"], bearing: 181 }, { ends: ["17L", "35R"], bearing: 181 }, { ends: ["17R", "35L"], bearing: 181 }],
+  },
+  DFW: {
+    code: "DFW", icao: "KDFW", name: "Dallas/Fort Worth", lat: 32.8968, lon: -97.0380, radiusNm: 18, tz: "America/Chicago", zoom: 12,
+    runways: [{ ends: ["13L", "31R"], bearing: 135 }, { ends: ["13R", "31L"], bearing: 139 }, { ends: ["17C", "35C"], bearing: 180 }, { ends: ["17L", "35R"], bearing: 180 }, { ends: ["17R", "35L"], bearing: 180 }, { ends: ["18L", "36R"], bearing: 180 }, { ends: ["18R", "36L"], bearing: 180 }],
+  },
+  JFK: {
+    code: "JFK", icao: "KJFK", name: "New York JFK", lat: 40.6394, lon: -73.7793, radiusNm: 15, tz: "America/New_York", zoom: 12,
+    runways: [{ ends: ["04L", "22R"], bearing: 31 }, { ends: ["04R", "22L"], bearing: 31 }, { ends: ["13L", "31R"], bearing: 121 }, { ends: ["13R", "31L"], bearing: 121 }],
+  },
+  ATL: {
+    code: "ATL", icao: "KATL", name: "Atlanta", lat: 33.6367, lon: -84.4281, radiusNm: 15, tz: "America/New_York", zoom: 12,
+    runways: [{ ends: ["08L", "26R"], bearing: 90 }, { ends: ["08R", "26L"], bearing: 90 }, { ends: ["09L", "27R"], bearing: 90 }, { ends: ["09R", "27L"], bearing: 90 }, { ends: ["10", "28"], bearing: 90 }],
+  },
+  MAN: {
+    code: "MAN", icao: "EGCC", name: "Manchester", lat: 53.3494, lon: -2.2795, radiusNm: 15, tz: "Europe/London", zoom: 12,
+    runways: [{ ends: ["05L", "23R"], bearing: 51 }, { ends: ["05R", "23L"], bearing: 51 }],
+  },
 }
 
 export const ATTRIBUTION = "Flight data © adsb.lol contributors (ODbL)"
