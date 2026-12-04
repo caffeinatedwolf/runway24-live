@@ -7,7 +7,7 @@
     ANZ: ["NZ", "Air New Zealand", "#111111", "#ffffff"], NZM: ["NZ", "Air New Zealand Link", "#111111", "#ffffff"],
     JST: ["JQ", "Jetstar", "#ff5a00", "#ffffff"], QFA: ["QF", "Qantas", "#e0001b", "#ffffff"], QLK: ["QF", "QantasLink", "#e0001b", "#ffffff"],
     VOZ: ["VA", "Virgin Australia", "#cc0f2c", "#ffffff"], SDA: ["S8", "Sounds Air", "#0b5aa8", "#ffffff"], CVA: ["3C", "Air Chathams", "#0a3a6e", "#ffffff"],
-    GBA: ["", "Golden Bay Air", "#2a6e3f", "#ffffff"], RXA: ["ZL", "Rex", "#d71920", "#ffffff"], FJI: ["FJ", "Fiji Airways", "#1d8fb0", "#ffffff"],
+    GBA: ["GB", "Barrier Air", "#0b3d6b", "#ffffff"], RXA: ["ZL", "Rex", "#d71920", "#ffffff"], FJI: ["FJ", "Fiji Airways", "#1d8fb0", "#ffffff"],
     ANG: ["PX", "Air Niugini", "#e31b23", "#ffffff"], ACI: ["SB", "Aircalin", "#0b3d7c", "#ffffff"], THT: ["TN", "Air Tahiti Nui", "#00a3b4", "#ffffff"],
     SIA: ["SQ", "Singapore Airlines", "#1d2856", "#f2b33d"], CPA: ["CX", "Cathay Pacific", "#006564", "#ffffff"], UAE: ["EK", "Emirates", "#d71921", "#ffffff"],
     QTR: ["QR", "Qatar Airways", "#5c0632", "#ffffff"], ETD: ["EY", "Etihad", "#bd8b13", "#ffffff"], CES: ["MU", "China Eastern", "#1d3e8a", "#ffffff"],

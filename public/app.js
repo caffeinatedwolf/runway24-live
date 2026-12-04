@@ -753,6 +753,22 @@
     return { origin, destination, inferred: true, destGuess: !!destination && d?.alt != null };
   }
 
+  // A flight number can belong to two airlines in the route database (GBA101 is Barrier Air in NZ but
+  // Gulf Air in the database). If neither end of the published route is anywhere near this plane, and its
+  // path doesn't pass by either, the route is someone else's: drop it and work the route out instead.
+  function plausible(route, pos) {
+    const o = route?.origin, d = route?.destination;
+    if (!o?.latitude || !d?.latitude || !pos) return route;
+    const lat = pos.lat, lon = pos.lng;
+    if (distNm(lat, lon, o.latitude, o.longitude) < 300 || distNm(lat, lon, d.latitude, d.longitude) < 300) return route;
+    let near = Infinity; // closest the route's line comes to the plane (sampled along it)
+    for (let i = 0; i <= 64; i++) {
+      const f = i / 64;
+      near = Math.min(near, distNm(lat, lon, o.latitude + (d.latitude - o.latitude) * f, o.longitude + (d.longitude - o.longitude) * f));
+    }
+    return near < 250 ? route : null;
+  }
+
   async function checkRoute(route, path, pos) {
     if (!route?.origin || !path?.fromLow || !path.length) return route;
     const dep = await nearestAirport(path[0][0], path[0][1], 8);
@@ -783,7 +799,7 @@
       const T = state.mode === "replay" ? state.playT : Date.now() / 1000;
       sel.path = flightPathAt(trace.pts, T);
     }
-    sel.route = (await checkRoute(route, sel.path, m.marker.getLatLng())) || (await inferRoute(sel.path, m.data));
+    sel.route = (await checkRoute(plausible(route, m.marker.getLatLng()), sel.path, m.marker.getLatLng())) || (await inferRoute(sel.path, m.data));
     if (token !== selToken) return;
     drawFlight();
     renderFlightCard();
