@@ -13,11 +13,13 @@ export type Diversion = { t: number; hex: string; cs: string; type: string; reg:
 export type Events = { goarounds: GoAround[]; diversions: Diversion[] }
 
 const KEEP_DAYS = 7
+const DIVERSIONS_ON = false
 const angDiff = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180)
 const eventsKey = (code: string) => `events/${code}`
 
 export async function loadEvents(code: string): Promise<Events> {
-  return ((await statsStore().get(eventsKey(code), { type: "json" })) as Events | null) ?? { goarounds: [], diversions: [] }
+  const e = ((await statsStore().get(eventsKey(code), { type: "json" })) as Events | null) ?? { goarounds: [], diversions: [] }
+  return DIVERSIONS_ON ? e : { ...e, diversions: [] }
 }
 
 // the last three 5-minute pieces (current one included)
@@ -118,7 +120,10 @@ export async function scanAirport(ap: Airport, now = Math.floor(Date.now() / 100
     return !seenGa.has(k) && !seenGa.has(k2) && !ev.goarounds.some((x) => x.hex === g.hex && Math.abs(x.t - g.t) < 600)
   })
   const seenDv = new Set(ev.diversions.map((d) => `${d.hex}:${Math.floor(d.t / 3600)}`))
-  const dv = await findDiversions(ap, meta, series, seenDv)
+  // Diversions are switched off for now: published routes (adsbdb) are too often out of date in the US
+  // (first hour live: 35 "diversions" at 8 US airports, almost all ordinary flights). Back on once we
+  // have a route source we can trust, e.g. checking the flight's own departure airport in our recordings.
+  const dv: Diversion[] = DIVERSIONS_ON ? await findDiversions(ap, meta, series, seenDv) : []
   if (ga.length || dv.length) {
     const cutoff = now - KEEP_DAYS * 86400
     await statsStore().setJSON(eventsKey(ap.code), {

@@ -1262,8 +1262,9 @@
       ...d.diversions.map((v) => ({ ...v, kind: "dv" })),
     ].sort((a, b) => b.t - a.t);
     const nToday = items.filter((i) => dayOf(i.t) === today);
-    if (!items.length) { el.innerHTML = `<li class="empty">None in the last 7 days. Go-arounds and diversions show up here within a few minutes.</li>`; return; }
-    const head = `<li class="ev-sum"><b>${nToday.filter((i) => i.kind === "ga").length}</b> go-around${nToday.filter((i) => i.kind === "ga").length === 1 ? "" : "s"} and <b>${nToday.filter((i) => i.kind === "dv").length}</b> diversion${nToday.filter((i) => i.kind === "dv").length === 1 ? "" : "s"} today</li>`;
+    if (!items.length) { el.innerHTML = `<li class="empty">No go-arounds in the last 7 days. They show up here within a few minutes.</li>`; return; }
+    const nGa = nToday.filter((i) => i.kind === "ga").length, nDv = nToday.filter((i) => i.kind === "dv").length;
+    const head = `<li class="ev-sum"><b>${nGa}</b> go-around${nGa === 1 ? "" : "s"}${nDv ? ` and <b>${nDv}</b> diversion${nDv === 1 ? "" : "s"}` : ""} today</li>`;
     el.innerHTML = head + items.slice(0, 8).map((i) => `<li data-hex="${esc(i.hex)}" data-t="${i.t}"><span class="ev-ico ${i.kind}">${i.kind === "ga" ? "↻" : "↪"}</span><span><b>${esc(i.cs)}</b> ${R24.badge(i.cs, true)}<small>${esc(R24.typeName(i.type) || i.type || "")}</small><br><small class="why">${i.kind === "ga" ? `Go-around, runway ${esc(i.rwy)}${i.low ? `, down to ~${i.low} ft` : ""}` : `Diverted here, was going to ${esc(i.toCity || i.to)}`}</small></span><span class="when">${dayOf(i.t) === today ? "" : new Date(i.t * 1000).toLocaleDateString("en-NZ", { weekday: "short", timeZone: tz }) + " "}${new Date(i.t * 1000).toLocaleTimeString("en-NZ", { hour: "numeric", minute: "2-digit", timeZone: tz })}</span></li>`).join("");
   }
 
