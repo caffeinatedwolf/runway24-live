@@ -401,3 +401,5 @@ body.apb-open { overflow: hidden; }
   .apb-filters { flex-wrap: nowrap; overflow-x: auto; margin: 0 -14px 6px; padding: 0 14px 4px; scrollbar-width: none; }
   .apb-filters button { flex: 0 0 auto; }
 }
+
+.lines-pick select { background: #010c24; color: var(--text); border: 1px solid var(--line); border-radius: 4px; font: inherit; font-size: 12px; padding: 1px 4px; margin-left: 4px; }

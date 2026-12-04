@@ -600,6 +600,22 @@
     return Math.round(Math.min(160, Math.max(base, span / mpp)));
   }
 
+  // Trail thickness: Thin / Normal / Bold (asked for by a viewer, 4 Dec 2026); remembered per browser.
+  const TRAIL_OP = [0.08, 0.18, 0.3, 0.45, 0.6];
+  const LINES = { thin: { w: 1.1, k: 0.85 }, normal: { w: 1.6, k: 1 }, bold: { w: 3, k: 1.5 } };
+  let lines = "normal";
+  try { lines = LINES[localStorage.getItem("r24-lines")] ? localStorage.getItem("r24-lines") : "normal"; } catch {}
+  const lineStyle = (op) => ({ weight: LINES[lines].w, opacity: Math.min(0.95, op * LINES[lines].k) });
+  if ($("lines-pick")) {
+    $("lines-pick").value = lines;
+    $("lines-pick").addEventListener("change", (e) => {
+      lines = LINES[e.target.value] ? e.target.value : "normal";
+      try { localStorage.setItem("r24-lines", lines); } catch {}
+      for (const m of markers.values()) m.trail.forEach((l, i) => l.setStyle(lineStyle(TRAIL_OP[i])));
+      window.r24t?.("feature", "lines-" + lines);
+    });
+  }
+
   function getMarker(hex, meta) {
     let m = markers.get(hex);
     if (m) return m;
@@ -608,8 +624,8 @@
     const icon = L.divIcon({ className: "plane-icon", html, iconSize: [0, 0] });
     const marker = L.marker([0, 0], { icon, keyboard: false, riseOnHover: true }).addTo(planeLayer);
     // Trail drawn as segments that fade in, so it doesn't start abruptly.
-    const trail = [0.08, 0.18, 0.3, 0.45, 0.6].map((op) =>
-      L.polyline([], { color: "#ffffff", weight: 1.6, opacity: op, interactive: false }).addTo(trailLayer));
+    const trail = TRAIL_OP.map((op) =>
+      L.polyline([], { color: "#ffffff", ...lineStyle(op), interactive: false }).addTo(trailLayer));
     marker.on("click", (e) => { L.DomEvent.stopPropagation(e); selectPlane(hex); });
     const el = marker.getElement();
     m = { marker, el, plane: el.querySelector(".plane"), svg: el.querySelector("svg"), lbl: el.querySelector(".lbl"), trail, cls: "", label: "", meta, px: 0 };
