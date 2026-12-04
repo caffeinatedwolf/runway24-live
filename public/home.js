@@ -1,0 +1,123 @@
+/* runway24.live home page: airport filters and search, live counts and local times, rarest visitor,
+   the latest Shorts and "Want your airport?" votes. The airport cards themselves are written into the page
+   at deploy (scripts/share-pages.mjs) from the airport list, so a new airport appears here by itself. */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const cards = [...document.querySelectorAll(".ap[data-code]")];
+  const myTz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } })();
+  let now = null, filter = "all", q = "";
+
+  // ---- Near you: same time zone, else same country, else same region (no location permission needed)
+  const countryOfTz = (tz) => ({ "Pacific/Auckland": "New Zealand", "Europe/London": "United Kingdom", "Europe/Amsterdam": "Netherlands" })[tz]
+    || (tz.startsWith("Australia/") ? "Australia" : tz.startsWith("America/") ? "United States" : tz.split("/")[0]);
+  const near = (() => {
+    if (!myTz) return [];
+    const exact = cards.filter((c) => c.dataset.tz === myTz);
+    if (exact.length) return exact;
+    const same = cards.filter((c) => c.dataset.country === countryOfTz(myTz));
+    if (same.length) return same;
+    return cards.filter((c) => c.dataset.tz.split("/")[0] === myTz.split("/")[0]);
+  })();
+
+  // ---- filters and search
+  const countries = [...new Set(cards.map((c) => c.dataset.country))];
+  const chipList = ["all", ...(near.length ? ["near"] : []), "busy", ...countries];
+  const label = (f) => (f === "all" ? "All airports" : f === "near" ? "Near you" : f === "busy" ? "Busiest now" : f);
+  const drawChips = () => {
+    $("ap-chips").innerHTML = chipList.map((f) => `<button type="button" data-f="${esc(f)}" class="${f === filter ? "on" : ""}">${esc(label(f))}</button>`).join("");
+  };
+  const apply = () => {
+    const t = q.trim().toLowerCase();
+    let shown = 0;
+    for (const c of cards) {
+      const hit = !t || [c.dataset.code, c.dataset.name, c.dataset.country].some((v) => v.toLowerCase().includes(t));
+      const inFilter = filter === "all" || filter === "busy" || (filter === "near" ? near.includes(c) : c.dataset.country === filter);
+      c.hidden = !(hit && inFilter);
+      if (!c.hidden) shown++;
+    }
+    const grid = $("ap-grid");
+    const order = filter === "busy" ? [...cards].sort((a, b) => (now?.airports?.[b.dataset.code]?.air ?? 0) - (now?.airports?.[a.dataset.code]?.air ?? 0))
+      : [...near, ...cards.filter((c) => !near.includes(c))];
+    for (const c of order) grid.insertBefore(c, $("vote"));
+    $("ap-none").hidden = shown > 0;
+  };
+  $("ap-chips").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-f]"); if (!b) return;
+    filter = b.dataset.f; drawChips(); apply();
+  });
+  $("ap-search").addEventListener("input", (e) => { q = e.target.value; apply(); });
+  drawChips(); apply();
+
+  // ---- live counts, local time and day/night on every card
+  const timeIn = (tz) => new Intl.DateTimeFormat("en-NZ", { hour: "numeric", minute: "2-digit", timeZone: tz }).format(new Date());
+  const night = (tz) => { const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: tz }).format(new Date())); return h < 6 || h >= 20; };
+  const drawLive = () => {
+    for (const c of cards) {
+      const n = now?.airports?.[c.dataset.code];
+      c.querySelector(".t").textContent = `${night(c.dataset.tz) ? "🌙" : "☀️"} ${timeIn(c.dataset.tz)}`;
+      c.querySelector(".live").innerHTML = `<i class="dot"></i>${n ? `${n.air} in the air` : "Live"}`;
+    }
+    // the hero shows whichever airport is busiest right now (it's always daytime somewhere)
+    const busiest = Object.entries(now?.airports || {}).sort((a, b) => b[1].air - a[1].air)[0];
+    const bc = busiest && cards.find((c) => c.dataset.code === busiest[0]);
+    if (bc) {
+      const slug = bc.dataset.code.toLowerCase(), hero = document.querySelector(".hero-map");
+      hero.href = `/live#${slug}`;
+      hero.setAttribute("aria-label", `Open ${bc.dataset.name} live`);
+      hero.querySelector("img").src = `/og/${slug}.png`;
+      hero.querySelector("img").alt = `A day of flights around ${bc.dataset.name}`;
+      hero.querySelector(".tag b").textContent = bc.dataset.code;
+      hero.querySelector(".tag b").nextSibling.textContent = ` ${bc.dataset.name} · `;
+      $("hero-air").textContent = `busiest right now · ${busiest[1].air} in the air`;
+    }
+    const r = now?.rarest;
+    if (r && window.R24) {
+      const what = R24.typeName(r.type) || r.type;
+      const who = R24.operator ? R24.operator(r.cs, r.reg, r.mil) : "";
+      const ap = cards.find((c) => c.dataset.code === r.airport)?.dataset.name || r.airport;
+      $("t-rare-what").textContent = `${what} at ${ap}`;
+      $("t-rare-why").textContent = [who, r.reg, `rarity ${r.score}`, (r.why || [])[0]].filter(Boolean).join(" · ");
+      $("t-rare").href = `/aircraft/${encodeURIComponent(r.reg || r.hex)}`;
+      $("t-rare-more").textContent = "Its Aircraft DNA →";
+      const hr = $("hero-rare");
+      hr.innerHTML = `<small>Rarest visitor this week</small><b>${esc(what)}</b> at ${esc(ap)} <span style="color:#8a9bb5">· ${esc(r.reg || r.cs || "")}</span>`;
+      hr.hidden = false;
+    }
+  };
+  const loadNow = async () => {
+    try { now = await (await fetch("/api/now")).json(); } catch {}
+    drawLive();
+    if (filter === "busy") apply();
+  };
+  drawLive(); loadNow(); setInterval(loadNow, 60000);
+
+  // ---- the latest Shorts from YouTube
+  const kind = (t) => (/^Can you spot/i.test(t) ? "Spot the plane" : / vs .* who flew more/i.test(t) ? "Airline battle" : /record day|busiest day/i.test(t) ? "Record day" : "Today's Short");
+  const clean = (t) => t.replace(/\s#\S+/g, "").trim();
+  const thumb = (id) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+  fetch("/api/shorts").then((r) => r.json()).then(({ shorts }) => {
+    if (!shorts?.length) return;
+    const [latest] = shorts;
+    $("t-short").href = `https://www.youtube.com/shorts/${latest.id}`;
+    $("t-short-kick").textContent = kind(latest.title);
+    $("t-short-title").textContent = clean(latest.title);
+    $("t-short-thumb").style.backgroundImage = `url(${thumb(latest.id)})`;
+    $("t-short-thumb").textContent = " ";
+    $("yt-row").innerHTML = shorts.slice(0, 4).map((s) =>
+      `<a class="short" href="https://www.youtube.com/shorts/${esc(s.id)}" rel="noopener"><span class="th" style="background-image:url(${thumb(esc(s.id))})"></span>${esc(clean(s.title).split(":")[0])}</a>`).join("");
+  }).catch(() => {});
+
+  // ---- "Want your airport?"
+  $("vote").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const inp = $("vote-in"), ok = $("vote-ok");
+    try {
+      const r = await fetch("/api/vote", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ airport: inp.value }) });
+      if (!r.ok) throw new Error();
+      ok.textContent = `Thanks! Vote counted for ${inp.value}. ✈`;
+      inp.value = "";
+    } catch { ok.textContent = "Couldn't count that vote just now. Try again in a minute."; }
+    ok.hidden = false;
+  });
+})();

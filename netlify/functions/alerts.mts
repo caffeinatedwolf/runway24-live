@@ -14,7 +14,7 @@ const page = (title: string, msg: string) =>
     <div style="max-width:420px;padding:24px;text-align:center">
     <img src="/logo.png" alt="runway24.live" height="36" style="margin-bottom:18px">
     <h1 style="font-size:22px">${title}</h1><p style="color:#8b95a1">${msg}</p>
-    <p><a href="/" style="color:#00e5f5">Back to the live map</a></p></div></body>`,
+    <p><a href="/live" style="color:#00e5f5">Back to the live map</a></p></div></body>`,
     { headers: { "content-type": "text/html; charset=utf-8" } },
   )
 
@@ -59,7 +59,7 @@ export default async (req: Request, context: Context) => {
     if (!sub) return page("Link expired", "We couldn't find that sign-up. You can sign up again on the site.")
     sub.confirmed = true
     await saveIndex(idx)
-    return Response.redirect(new URL("/?alerts=confirmed", url).toString(), 302)
+    return Response.redirect(new URL("/live?alerts=confirmed", url).toString(), 302)
   }
 
   if (action === "unsubscribe") {

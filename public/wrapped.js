@@ -109,7 +109,7 @@
     const d = await r.json();
     meData = d;
     if (!d.totals.sightings) {
-      $("me-body").innerHTML = `<div class="w-empty"><b>Nothing logged in ${YEAR} yet, ${esc(d.name)}.</b><br>Open the <a href="/">live map</a>, tap a plane you can see, and press “I saw it”. Every plane you collect adds to your Wrapped.</div>`;
+      $("me-body").innerHTML = `<div class="w-empty"><b>Nothing logged in ${YEAR} yet, ${esc(d.name)}.</b><br>Open the <a href="/live">live map</a>, tap a plane you can see, and press “I saw it”. Every plane you collect adds to your Wrapped.</div>`;
       return;
     }
     $("me-body").innerHTML = `

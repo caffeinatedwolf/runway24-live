@@ -897,8 +897,13 @@
     if (!total) return "";
     const pct = Math.max(0, Math.min(100, (1 - left / total) * 100));
     const eta = d.gs > 60 && d.alt != null && left > 1 ? Math.round((left / d.gs) * 60) : null;
+    const hm = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} m` : `${m} min`);
+    // whole trip, estimated from the route's length (typical airliner cruise plus climb and descent)
+    const trip = total > 60 ? Math.round(((total / 470) + 0.4) * 60 / 5) * 5 : null;
+    const near = left < 40;
     return `<div class="progress"><i style="width:${pct.toFixed(1)}%"></i></div>
-      <div class="prog-txt"><span>${Math.round(left).toLocaleString()} nm to go</span><span>${eta != null ? (eta >= 60 ? `~${Math.floor(eta / 60)} h ${eta % 60} min` : `~${eta} min`) : ""}</span></div>`;
+      <div class="prog-txt"><span>${Math.round(left).toLocaleString()} nm ${near ? "to landing" : "to go"}</span><span>${eta != null ? `${near ? "lands in" : "arrives in"} ~${hm(eta)}` : ""}</span></div>
+      ${trip ? `<div class="prog-txt"><span></span><span title="Estimated from the route's length">~${hm(trip)} flight</span></div>` : ""}`;
   }
   setInterval(() => state.selected && !document.activeElement?.closest?.("#flight") && renderFlightCard(), 1000);
 
@@ -1622,7 +1627,10 @@
   buildAirportButtons();
   selectAirport(startAp, hashMode === "replay" ? "replay" : "live");
   // first visit with no airport in the link: let them choose (the nearest airport loads behind the board)
-  if (!fromHash && !AIRPORTS[lastAp] && !pendingFocus) openBoard(true);
+  // runway24.live/live#alerts (from the home page): straight to the rare-plane alert sign-up
+  const wantsAlerts = (hashAp || "").toLowerCase() === "alerts";
+  if (wantsAlerts) setTimeout(() => { $("alerts-form").scrollIntoView({ behavior: "smooth", block: "center" }); $("alerts-form").querySelector("input[type=email]")?.focus({ preventScroll: true }); }, 900);
+  if (!fromHash && !AIRPORTS[lastAp] && !pendingFocus && !wantsAlerts) openBoard(true);
   setInterval(() => state.mode === "live" && pollLive(), LIVE_POLL_MS);
   setInterval(() => loadHistory(state.airport, true), HISTORY_REFRESH_MS);
   setInterval(() => loadStats(state.airport), 5 * 60000);

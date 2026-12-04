@@ -172,7 +172,7 @@ export function describePrefs(p: Prefs) {
 
 export function alertEmail(sub: Subscriber, ap: Airport, p: Plane, route: Route, etaMin: number, reason: string, rar?: { score: number; label: string }): Mail {
   const unsub = `${SITE()}/api/alerts/unsubscribe?id=${sub.id}`
-  const watch = `${SITE()}/?f=${p.hex}#${ap.code.toLowerCase()}`
+  const watch = `${SITE()}/live?f=${p.hex}#${ap.code.toLowerCase()}`
   const eta = new Date(Date.now() + etaMin * 60_000).toLocaleTimeString("en-NZ", { timeZone: "Pacific/Auckland", hour: "2-digit", minute: "2-digit", hour12: false })
   const name = typeName(p.type)
   const who = [route?.airline, p.cs].filter(Boolean).join(" ")

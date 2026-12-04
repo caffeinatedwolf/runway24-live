@@ -3,168 +3,173 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- share:start -->
-  <title>Runway 24 Live – live airport traffic and 24-hour replays</title>
-  <meta name="description" content="Live arrivals and departures at Auckland, Wellington, Christchurch, Palmerston North, Sydney, Melbourne, Brisbane, Perth, Los Angeles and San Francisco, plus a 24-hour replay of every movement. Free, built for plane spotters.">
+  <script>
+    // Old links into the map (runway24.live/#lax, alert emails with ?f=, "alerts confirmed") now live at /live.
+    (function () {
+      function go() {
+        var h = location.hash, q = location.search;
+        if (/^#[a-z]{3}(\/|$)/i.test(h) || /[?&](f|alerts)=/.test(q)) location.replace("/live" + q + h);
+      }
+      go(); addEventListener("hashchange", go);
+    })();
+  </script>
+  <title>Runway 24 Live – every arrival and departure, live and on replay</title>
+  <meta name="description" content="Watch airports live like you're at the fence, replay the last 24 hours in a minute, spot the rare ones and log what you've seen. Free, no sign-up, built by a plane spotter for plane spotters.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Runway 24 Live">
-  <meta property="og:title" content="Runway 24 Live – live airport traffic and 24-hour replays">
-  <meta property="og:description" content="Live arrivals and departures at Auckland, Wellington, Christchurch, Palmerston North, Sydney, Melbourne, Brisbane, Perth, Los Angeles and San Francisco, plus a 24-hour replay of every movement. Free, built for plane spotters.">
+  <meta property="og:title" content="Runway 24 Live – every arrival and departure, live and on replay">
+  <meta property="og:description" content="Live airport traffic, 24-hour replays, rare aircraft, a daily quiz and your own spotting logbook. Free, no sign-up.">
   <meta property="og:url" content="https://runway24.live/">
+  <meta property="og:image" content="https://runway24.live/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
-  <!-- share:end -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" crossorigin="">
-  <link rel="stylesheet" href="/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/home.css">
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="theme-color" content="#010c24">
-  <meta property="og:image" content="https://runway24.live/og-image.png">
 </head>
 <body>
-  <header class="top">
-    <a class="brand" href="/" aria-label="runway24.live home"><img src="/logo.png" alt="runway24.live" width="146" height="36"></a>
-    <nav class="airports" id="airports" aria-label="Airport"></nav>
-    <div class="modes" role="tablist" aria-label="View">
-      <button class="mode on" data-mode="live" role="tab">Live</button>
-      <button class="mode" data-mode="replay" role="tab">24 h replay</button>
-    </div>
-    <div class="clock"><span id="clock-label">NZ time</span> <b id="clock">--:--</b></div>
-    <a class="daily-link" href="/squawk" title="Squawk: the daily aviation quiz">Squawk <small>daily quiz</small></a>
-    <a class="wrapped-link" href="/wrapped.html">Wrapped</a>
-    <a class="hangar-link" href="/hangar.html">✈ My Hangar</a>
-  </header>
-
-  <main class="layout">
-    <section class="map-wrap">
-      <div id="map"></div>
-      <div class="legend">
-        <span><i class="dot arr"></i>Arriving</span>
-        <span><i class="dot dep"></i>Departing</span>
-        <span><i class="dot oth"></i>Other / overflying</span>
-        <span><i class="dot gnd"></i>On the ground</span>
-        <label class="toggle"><input type="checkbox" id="labels" checked> Labels</label>
-        <label class="toggle"><input type="checkbox" id="spots-toggle" checked> Spotting spots</label>
-      </div>
-      <div class="basemap" id="basemap" role="group" aria-label="Map style">
-        <button data-base="sat">Satellite</button><button data-base="dark">Map</button><button data-then class="then-btn" title="Compare with historical aerial photos">Then &amp; Now</button>
-      </div>
-      <!-- Then & Now: historical LINZ aerial photo on the left of the divider, today on the right -->
-      <div class="then-years" id="then-years" hidden></div>
-      <div class="then-divider" id="then-divider" hidden><span class="then-lbl l" id="then-lbl"></span><span class="then-lbl r">Today</span><i aria-hidden="true">⟷</i></div>
-
-      <section class="flight" id="flight" hidden aria-live="polite">
-        <div class="flight-tools">
-          <button id="flight-fit" title="Show the whole flight">Whole flight</button>
-          <button id="flight-close" aria-label="Close">✕</button>
-        </div>
-        <div id="flight-body"></div>
-      </section>
-      <div class="notice" id="notice" hidden></div>
-
-      <div class="replay-bar" id="replay-bar" hidden>
-        <button class="play" id="play" aria-label="Play">▶</button>
-        <div class="timeline">
-          <canvas id="histo" height="34"></canvas>
-          <input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="Replay time">
-          <div class="ticks" id="ticks"></div>
-        </div>
-        <div class="replay-time"><b id="replay-time">--:--</b><span id="replay-day"></span></div>
-        <div class="speeds" id="speeds">
-          <button data-speed="60">60×</button>
-          <button data-speed="300" class="on">300×</button>
-          <button data-speed="900">900×</button>
-          <button data-speed="1800">1800×</button>
-          <button id="light-toggle" class="light on" title="Timelapse light trails">✦ Trails</button>
-        </div>
-      </div>
-    </section>
-
-    <aside class="side">
-      <div class="panel filter-panel">
-        <div class="chips" id="filters" role="group" aria-label="Show aircraft">
-          <button data-f="all" class="on">All</button>
-          <button data-f="rare" class="rare-chip">✦ Rare</button>
-          <button data-f="wide">Widebodies</button>
-          <button data-f="jet">Jets</button>
-          <button data-f="prop">Turboprops</button>
-          <button data-f="light">Light</button>
-          <button data-f="heli">Helicopters</button>
-          <button data-f="mil">Military</button>
-        </div>
-        <input type="search" id="search" placeholder="Search type, airline, flight or rego (e.g. B789, ANZ, ZK-OKR)" aria-label="Search aircraft">
-      </div>
-      <div class="panel stats">
-        <div class="stat rwy"><span>Runway in use</span><b id="rwy">—</b></div>
-        <div class="stat"><span>Arrivals</span><b id="n-arr" class="c-arr">0</b></div>
-        <div class="stat"><span>Departures</span><b id="n-dep" class="c-dep">0</b></div>
-        <div class="stat"><span>In the air now</span><b id="n-air">0</b></div>
-      </div>
-      <p class="stats-note" id="stats-note">Last 24 hours</p>
-
-      <div class="panel">
-        <h2>Rarest this week <a class="h2-link" href="/rarity.html">How scores work</a></h2>
-        <ul class="notable" id="notable"><li class="empty">Loading…</li></ul>
-      </div>
-
-      <div class="panel board-panel">
-        <h2>Movements</h2>
-        <table class="board">
-          <thead><tr><th>Time</th><th>Flight</th><th>Type</th><th></th><th>Rwy</th></tr></thead>
-          <tbody id="board"><tr><td colspan="5" class="empty">Waiting for the first movement…</td></tr></tbody>
-        </table>
-      </div>
-
-      <form class="panel alerts" id="alerts-form" novalidate>
-        <h2>Rare aircraft alerts</h2>
-        <p>Get an email before something special lands at <b id="alerts-ap-name">Auckland</b>, usually 30–90 minutes ahead.</p>
-        <p class="hp"><label>Company <input name="company" tabindex="-1" autocomplete="off"></label></p>
-        <input type="hidden" name="airport" id="alerts-airport" value="AKL">
-        <fieldset>
-          <label><input type="checkbox" name="rare" checked> Anything scoring 60+ on rarity</label>
-          <label><input type="checkbox" name="quad" checked> A380s, 747s &amp; other 4-engine jets</label>
-          <label><input type="checkbox" name="wide"> All widebodies (787, 777, A350, A330…)</label>
-          <label><input type="checkbox" name="mil" checked> Military aircraft</label>
-          <label class="custom">Anything else? <input name="custom" placeholder="Types, regos or airlines, e.g. CVLT, ZK-NZE, UAE"></label>
-        </fieldset>
-        <div class="row">
-          <input type="email" name="email" required placeholder="you@example.com" aria-label="Email" autocomplete="email">
-          <button type="submit">Alert me</button>
-        </div>
-        <p class="ok" id="alerts-ok" hidden></p>
-        <p class="fine">Free. Confirm by email; unsubscribe any time from any alert.</p>
-      </form>
-
-      <footer class="credits">
-        <span id="attribution">Flight data © <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> contributors (<a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">ODbL</a>)</span>
-        <span>Aircraft whose owners have opted out of public tracking are hidden.</span>
-        <span class="legal"><a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="https://www.youtube.com/@runway24live" target="_blank" rel="noopener">YouTube</a></span>
-      </footer>
-    </aside>
-  </main>
-
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" crossorigin=""></script>
-  <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js" crossorigin=""></script>
-  <script src="/config.js"></script>
-  <script src="/season.js"></script>
-  <script src="/airlines.js"></script>
-  <script src="/specs.js"></script>
-  <div class="apb" id="apb" hidden role="dialog" aria-modal="true" aria-labelledby="apb-title">
-    <div class="apb-in">
-      <div class="apb-head">
-        <div>
-          <h2 id="apb-title">Pick an airport</h2>
-          <p>Live traffic and a 24-hour replay at <b id="apb-count"></b> airports. Free, no sign-up.</p>
-        </div>
-        <button type="button" class="apb-x" id="apb-close" aria-label="Close">✕</button>
-      </div>
-      <input type="search" id="apb-search" placeholder="Search airports, cities or countries" autocomplete="off" aria-label="Search airports">
-      <div class="apb-filters" id="apb-filters"></div>
-      <div class="apb-list" id="apb-list"></div>
+<header class="h-top">
+  <div class="wrap h-bar">
+    <a href="/" class="h-logo"><img src="/logo.png" alt="runway24.live" width="146" height="36"></a>
+    <nav class="h-nav" aria-label="Main">
+      <a href="/live" class="on">Live map</a><a href="#airports">Airports</a><a href="/squawk" class="sq">Squawk</a><a href="/hangar.html">My Hangar</a><a href="/compare">Compare</a><a href="https://www.youtube.com/@runway24live" rel="noopener">YouTube</a>
+    </nav>
+    <div class="h-cta">
+      <a href="/hangar.html" class="btn ghost hide-sm">Sign in</a>
+      <a href="/live" class="btn">Open the live map</a>
     </div>
   </div>
-  <script src="/app.js"></script>
-  <script src="/squawk-dot.js" defer></script>
+</header>
+
+<main>
+<section class="wrap hero">
+  <div class="hero-text">
+    <div class="pill"><span class="new">NEW</span><span>Just added: <!--ap:added-->London Heathrow and Amsterdam Schiphol<!--/ap:added--></span></div>
+    <h1>Every arrival and departure. <span class="acc">Live, and 24 hours on replay.</span></h1>
+    <p class="lead">Watch any airport like you're standing at the fence. Spot the rare ones, log what you've seen, and replay the whole day in a minute. Built by a plane spotter, for plane spotters.</p>
+    <div class="hero-btns">
+      <a href="#airports" class="btn big">Pick an airport</a>
+      <a href="/squawk" class="btn big gold">Play today's Squawk</a>
+    </div>
+    <div class="stats">
+      <div><b><!--ap:count-->12<!--/ap:count--> <span class="acc">and counting</span></b><!--ap:countries-->airports in 5 countries<!--/ap:countries-->, more added all the time</div>
+      <div><b>24/7</b>recorded every minute</div>
+      <div><b>Free</b>no sign-up needed</div>
+    </div>
+  </div>
+  <div class="hero-art">
+    <a class="hero-map" href="/live#lhr" aria-label="Open London Heathrow live">
+      <img src="/og/lhr.png" alt="A day of flights around London Heathrow" width="1200" height="630">
+      <span class="tag"><i class="dot"></i><b>LHR</b> London Heathrow · <span id="hero-air">live</span></span>
+      <span class="hero-rare" id="hero-rare" hidden></span>
+    </a>
+  </div>
+</section>
+
+<section id="airports" class="band">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><h2>Pick an airport</h2><p>Live traffic and a 24-hour replay at every one. <b>New airports are added all the time</b> – tell us which one you want next.</p></div>
+      <label class="search"><span class="sr">Search airports</span><input type="search" id="ap-search" placeholder="Search airports, cities or countries" autocomplete="off"></label>
+    </div>
+    <div class="chips" id="ap-chips"></div>
+    <div class="ap-grid" id="ap-grid">
+      <!--ap:cards--><a class="ap" href="/live#akl" data-code="AKL" data-name="Auckland" data-country="New Zealand" data-tz="Pacific/Auckland"><span class="ap-pic" style="background-image:url(/og/akl.png)"></span><span class="ap-body"><span class="nm"><b>AKL</b><span>Auckland</span></span><span class="meta"><span class="t">New Zealand</span><span class="live"><i class="dot"></i>Live</span></span></span></a>
+      <a class="ap" href="/live#wlg" data-code="WLG" data-name="Wellington" data-country="New Zealand" data-tz="Pacific/Auckland"><span class="ap-pic" style="background-image:url(/og/wlg.png)"></span><span class="ap-body"><span class="nm"><b>WLG</b><span>Wellington</span></span><span class="meta"><span class="t">New Zealand</span><span class="live"><i class="dot"></i>Live</span></span></span></a>
+      <a class="ap" href="/live#chc" data-code="CHC" data-name="Christchurch" data-country="New Zealand" data-tz="Pacific/Auckland"><span class="ap-pic" style="background-image:url(/og/chc.png)"></span><span class="ap-body"><span class="nm"><b>CHC</b><span>Christchurch</span></span><span class="meta"><span class="t">New Zealand</span><span class="live"><i class="dot"></i>Live</span></span></span></a>
+      <a class="ap" href="/live#pmr" data-code="PMR" data-name="Palmerston North" data-country="New Zealand" data-tz="Pacific/Auckland"><span class="ap-pic" style="background-image:url(/og/pmr.png)"></span><span class="ap-body"><span class="nm"><b>PMR</b><span>Palmerston North</span></span><span class="meta"><span class="t">New Zealand</span><span class="live"><i class="dot"></i>Live</span></span></span></a>
+      <a class="ap" href="/live#lax" data-code="LAX" data-name="Los Angeles" data-country="United States" data-tz="America/Los_Angeles"><span class="ap-pic" style="background-image:url(/og/lax.png)"></span><span class="ap-body"><span class="nm"><b>LAX</b><span>Los Angeles</span></span><span class="meta"><span class="t">United States</span><span class="live"><i class="dot"></i>Live</span></span></span></a>
+      <a class="ap" href="/live#syd" data-code="SYD" data-name="Sydney" data-country="Australia" data-tz="Australia/Sydney"><span class="ap-pic" style="background-image:url(/og/syd.png)"></span><span class="ap-body"><span class="nm"><b>SYD</b><span>Sydney</span></span><span class="meta"><span class="t">Australia</span><span class="live"><i class="dot"></i>Live</span></span></span></a>
+      <a class="ap" href="/live#mel" data-code="MEL" data-name="Melbourne" data-country="Australia" data-tz="Australia/Melbourne"><span class="ap-pic" style="background-image:url(/og/mel.png)"></span><span class="ap-body"><span class="nm"><b>MEL</b><span>Melbourne</span></span><span class="meta"><span class="t">Australia</span><span class="live"><i class="dot"></i>Live</span></span></span></a>
+      <a class="ap" href="/live#bne" data-code="BNE" data-name="Brisbane" data-country="Australia" data-tz="Australia/Brisbane"><span class="ap-pic" style="background-image:url(/og/bne.png)"></span><span class="ap-body"><span class="nm"><b>BNE</b><span>Brisbane</span></span><span class="meta"><span class="t">Australia</span><span class="live"><i class="dot"></i>Live</span></span></span></a>
+      <a class="ap" href="/live#per" data-code="PER" data-name="Perth" data-country="Australia" data-tz="Australia/Perth"><span class="ap-pic" style="background-image:url(/og/per.png)"></span><span class="ap-body"><span class="nm"><b>PER</b><span>Perth</span></span><span class="meta"><span class="t">Australia</span><span class="live"><i class="dot"></i>Live</span></span></span></a>
+      <a class="ap" href="/live#sfo" data-code="SFO" data-name="San Francisco" data-country="United States" data-tz="America/Los_Angeles"><span class="ap-pic" style="background-image:url(/og/sfo.png)"></span><span class="ap-body"><span class="nm"><b>SFO</b><span>San Francisco</span></span><span class="meta"><span class="t">United States</span><span class="live"><i class="dot"></i>Live</span></span></span></a>
+      <a class="ap" href="/live#lhr" data-code="LHR" data-name="London Heathrow" data-country="United Kingdom" data-tz="Europe/London"><span class="ap-pic" style="background-image:url(/og/lhr.png)"></span><span class="ap-body"><span class="nm"><b>LHR</b><span>London Heathrow</span></span><span class="meta"><span class="t">United Kingdom</span><span class="live"><i class="dot"></i>Live</span></span></span></a>
+      <a class="ap" href="/live#ams" data-code="AMS" data-name="Amsterdam Schiphol" data-country="Netherlands" data-tz="Europe/Amsterdam"><span class="ap-pic" style="background-image:url(/og/ams.png)"></span><span class="ap-body"><span class="nm"><b>AMS</b><span>Amsterdam Schiphol</span></span><span class="meta"><span class="t">Netherlands</span><span class="live"><i class="dot"></i>Live</span></span></span></a><!--/ap:cards-->
+      <form class="ap-vote" id="vote">
+        <span class="plus" aria-hidden="true">+</span><b>Want your airport?</b><span>Vote for the next one we add</span>
+        <label class="sr" for="vote-in">Airport name</label>
+        <span class="vote-row"><input id="vote-in" name="airport" placeholder="e.g. Tokyo Haneda" maxlength="60" required><button type="submit">Vote</button></span>
+        <span class="vote-ok" id="vote-ok" hidden></span>
+      </form>
+    </div>
+    <p class="none" id="ap-none" hidden>No airport matches that yet. Vote for it below the list and we'll know you want it.</p>
+  </div>
+</section>
+
+<section class="wrap sec">
+  <h2>Today on Runway 24</h2>
+  <p class="sub">Fresh every day from our own recordings.</p>
+  <div class="today">
+    <a class="card t-short" id="t-short" href="https://www.youtube.com/@runway24live/shorts" rel="noopener">
+      <span class="kicker" id="t-short-kick">Today's Short</span>
+      <span class="t-thumb" id="t-short-thumb"></span>
+      <h3 id="t-short-title">A new Short every day</h3>
+      <span class="more">Watch on YouTube →</span>
+    </a>
+    <a class="card" id="t-rare" href="/live">
+      <span class="kicker">Rarest visitor this week</span>
+      <h3 id="t-rare-what">Rare aircraft radar</h3>
+      <p id="t-rare-why">Every plane scored for rarity at every airport we record.</p>
+      <span class="more" id="t-rare-more">See it on the map →</span>
+    </a>
+    <div class="card">
+      <span class="kicker">Squawk · daily quiz</span>
+      <h3>Five questions. One minute. New every morning.</h3>
+      <div class="tiles" aria-hidden="true"><i class="r"></i><i class="r"></i><i></i><i class="r"></i><i class="r"></i></div>
+      <a href="/squawk" class="btn gold small">Play today's Squawk</a>
+    </div>
+  </div>
+</section>
+
+<section class="wrap sec">
+  <h2>More than a flight tracker</h2>
+  <p class="sub">Everything a spotter wants, in one place.</p>
+  <div class="feats">
+    <a class="feat" href="/hangar.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21V10l9-6 9 6v11"/><path d="M8 21v-6h8v6"/></svg></span><span><h3>My Hangar</h3><span>Log every aircraft you see with “I saw it”. Badges, collections, levels and your own photos.</span></span></a>
+    <a class="feat" href="/rarity.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg></span><span><h3>Rare aircraft radar</h3><span>Every plane scored for rarity, a ✦ Rare filter, the rarest visitors this week and email alerts.</span></span></a>
+    <a class="feat" href="/aircraft/ZK-NZE"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4c5 4 5 12 10 16M17 4C12 8 12 16 7 20M8 7h8M7 12h10M8 17h8"/></svg></span><span><h3>Aircraft DNA</h3><span>A page for every registration: what it is, who flies it and everywhere we've seen it.</span></span></a>
+    <a class="feat" href="/compare"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h10M17 14l3 3-3 3M7 4L4 7l3 3"/></svg></span><span><h3>Comparison lab</h3><span>Any two aircraft side by side at true scale, from a Cessna to an A380.</span></span></a>
+    <a class="feat" href="/wrapped.html"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8v12M4 12h16M12 8c-2-4-6-4-6-1s4 1 6 1c2 0 6 2 6-1s-4-3-6 1"/></svg></span><span><h3>Aviation Wrapped</h3><span>Your year in spotting, plus each airport's, as shareable story cards.</span></span></a>
+    <a class="feat" href="/live#akl"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></span><span><h3>Then &amp; Now</h3><span>Slide between today and historic aerial photos: Auckland Airport back to 1939.</span></span></a>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap yt">
+    <div class="yt-text">
+      <span class="kicker red">YouTube · @runway24live</span>
+      <h2>A new Short every day</h2>
+      <p>24 hours at one airport in 38 seconds, with the rarest visitor slowed right down. A special every third night.</p>
+      <a class="btn yt-btn" href="https://www.youtube.com/@runway24live?sub_confirmation=1" rel="noopener">Subscribe on YouTube</a>
+    </div>
+    <div class="yt-row" id="yt-row"></div>
+  </div>
+</section>
+
+<section class="wrap sec">
+  <div class="alerts">
+    <div><h2>Never miss a rare one</h2><p>An email 30–90 minutes before an A380, a 747, a military visitor or any registration you choose lands at your airport.</p></div>
+    <a class="btn big" href="/live#alerts">Set up rare-plane alerts</a>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="foot-about"><img src="/logo.png" alt="runway24.live" width="122" height="30"><p>Made in Palmerston North, New Zealand. Aircraft data from <a href="https://adsb.lol" rel="noopener">adsb.lol</a> (Open Database License). Maps © OpenStreetMap contributors, OpenFreeMap.</p></div>
+    <div class="foot-cols">
+      <div><b>Explore</b><a href="/live">Live map</a><a href="#airports">Airports</a><a href="/rarity.html">Rarity</a><a href="/compare">Compare aircraft</a></div>
+      <div><b>You</b><a href="/hangar.html">My Hangar</a><a href="/squawk">Squawk</a><a href="/wrapped.html">Wrapped</a><a href="/live#alerts">Alerts</a></div>
+      <div><b>Runway 24</b><a href="https://www.youtube.com/@runway24live" rel="noopener">YouTube</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></div>
+    </div>
+  </div>
+</footer>
+<script src="/airlines.js"></script>
+<script src="/home.js"></script>
+<script src="/squawk-dot.js" defer></script>
 </body>
 </html>

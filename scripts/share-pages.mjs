@@ -14,7 +14,7 @@ const AIRPORTS = vm.runInNewContext("(" + src.slice(start + "const AIRPORTS = ".
 
 const FULL = { LAX: "Los Angeles International", SFO: "San Francisco International", LHR: "London Heathrow Airport", AMS: "Amsterdam Airport Schiphol" }
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")
-const index = readFileSync(`${root}public/index.html`, "utf8")
+const index = readFileSync(`${root}public/live.html`, "utf8")
 
 const tags = ({ title, description, url, image }) => `<title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}">
@@ -31,7 +31,7 @@ const tags = ({ title, description, url, image }) => `<title>${esc(title)}</titl
 // Swap the block between the share markers in index.html
 const swap = (html, t) => html.replace(/<!-- share:start -->[\s\S]*?<!-- share:end -->/, `<!-- share:start -->\n  ${tags(t)}\n  <!-- share:end -->`)
 
-if (!index.includes("<!-- share:start -->")) throw new Error("index.html is missing the share markers")
+if (!index.includes("<!-- share:start -->")) throw new Error("live.html is missing the share markers")
 
 let n = 0
 for (const [code, ap] of Object.entries(AIRPORTS)) {
@@ -47,9 +47,33 @@ for (const [code, ap] of Object.entries(AIRPORTS)) {
   // the airport's own picture replaces the site-wide one
   if (existsSync(`${root}public/og/${slug}.png`)) html = html.replace(/\n\s*<meta property="og:image" content="https:\/\/runway24\.live\/og-image\.png">/, "")
   // In the browser, become /#bne so the app opens this airport (and links keep working the old way)
-  html = html.replace("<head>", `<head>\n  <script>if(!location.hash)history.replaceState(null,"","/"+location.search+"#${slug}")</script>`)
+  html = html.replace("<head>", `<head>\n  <script>if(!location.hash)history.replaceState(null,"","/live"+location.search+"#${slug}")</script>`)
   mkdirSync(`${root}public/${slug}`, { recursive: true })
   writeFileSync(`${root}public/${slug}/index.html`, html)
   n++
 }
 console.log(`share pages: ${n} airports`)
+
+// ── The home page (public/index.html): one card per airport, the count, the countries, "Just added" ──
+// Written between <!--ap:…--> markers, so adding an airport to public/app.js updates the home page at deploy.
+const TZ_COUNTRY = { "Pacific/Auckland": "New Zealand", "Europe/London": "United Kingdom", "Europe/Amsterdam": "Netherlands" }
+const countryOf = (a) => a.country || (!a.tz ? "New Zealand" : TZ_COUNTRY[a.tz] || (a.tz.startsWith("Australia/") ? "Australia" : a.tz.startsWith("America/") ? "United States" : a.tz.split("/")[0]))
+const list = Object.values(AIRPORTS)
+const countries = [...new Set(list.map(countryOf))]
+const cardsHtml = list.map((a) => {
+  const slug = a.code.toLowerCase(), tz = a.tz || "Pacific/Auckland", country = countryOf(a)
+  const pic = existsSync(`${root}public/og/${slug}.png`) ? ` style="background-image:url(/og/${slug}.png)"` : ""
+  return `<a class="ap" href="/live#${slug}" data-code="${a.code}" data-name="${esc(a.name)}" data-country="${esc(country)}" data-tz="${tz}">` +
+    `<span class="ap-pic"${pic}></span><span class="ap-body"><span class="nm"><b>${a.code}</b><span>${esc(a.name)}</span></span>` +
+    `<span class="meta"><span class="t">${esc(country)}</span><span class="live"><i class="dot"></i>Live</span></span></span></a>`
+}).join("\n      ")
+const added = list.slice(-2).map((a) => a.name).join(" and ")
+const fill = (html, key, value) => html.replace(new RegExp(`<!--ap:${key}-->[\\s\\S]*?<!--/ap:${key}-->`), `<!--ap:${key}-->${value}<!--/ap:${key}-->`)
+let home = readFileSync(`${root}public/index.html`, "utf8")
+home = fill(home, "cards", cardsHtml)
+home = fill(home, "count", String(list.length))
+home = fill(home, "countries", `airports in ${countries.length} ${countries.length === 1 ? "country" : "countries"}`)
+home = fill(home, "added", esc(added))
+writeFileSync(`${root}public/index.html`, home)
+console.log(`home page: ${list.length} airports in ${countries.length} countries; just added ${added}`)
+

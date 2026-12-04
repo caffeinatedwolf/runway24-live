@@ -27,6 +27,11 @@
 
 # Squawk (the daily quiz): share links use runway24.live/squawk; /quiz still works
 [[redirects]]
+  from = "/live"
+  to = "/live.html"
+  status = 200
+
+[[redirects]]
   from = "/squawk"
   to = "/quiz.html"
   status = 200
