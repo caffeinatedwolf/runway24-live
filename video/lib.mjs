@@ -10,7 +10,11 @@ export function loadAirports(root) {
   const src = readFileSync(`${root}/public/app.js`, "utf8")
   const start = src.indexOf("const AIRPORTS = {")
   const end = src.indexOf("\n  };", start)
-  return vm.runInNewContext("(" + src.slice(start + "const AIRPORTS = ".length, end + 4).replace(/;\s*$/, "") + ")")
+  const list = vm.runInNewContext("(" + src.slice(start + "const AIRPORTS = ".length, end + 4).replace(/;\s*$/, "") + ")")
+  // NZ airports carry no tz in the site's list (the site assumes NZ). Without this they ran on UTC:
+  // wrong run times, wrong day and UTC clocks in the Short (fixed 4 Dec 2026).
+  for (const ap of Object.values(list)) ap.tz ||= "Pacific/Auckland"
+  return list
 }
 
 // The video shows about 14 nm either side of the airport.
