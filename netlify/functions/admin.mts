@@ -11,6 +11,63 @@ const json = (d: unknown, status = 200) => Response.json(d, { status, headers: {
 const admins = () => (Netlify.env.get("ADMIN_EMAILS") || Netlify.env.get("PLUS_EMAILS") || "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean)
 const pairs = (rows: any[], k = "k", n = "n") => rows.map((r) => [r[k], Number(r[n])])
 
+// Money, from Stripe, with a read-only restricted key (STRIPE_READ_KEY, pasted into Netlify by Dave).
+// Only amounts, dates and kinds are used: no names or emails reach the dashboard.
+async function stripeList(path: string, params: Record<string, string>, pages = 5) {
+  const key = Netlify.env.get("STRIPE_READ_KEY")
+  if (!key) return null
+  const out: any[] = []
+  let after = ""
+  for (let i = 0; i < pages; i++) {
+    const q = new URLSearchParams({ limit: "100", ...params, ...(after ? { starting_after: after } : {}) })
+    const r = await fetch(`https://api.stripe.com/v1/${path}?${q}`, { headers: { authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(8000) })
+    if (!r.ok) { console.error("stripe", path, r.status, (await r.text()).slice(0, 200)); return out }
+    const j = await r.json()
+    out.push(...j.data)
+    if (!j.has_more || !j.data.length) break
+    after = j.data.at(-1).id
+  }
+  return out
+}
+async function money(days: number) {
+  const since = String(Math.floor(Date.now() / 1000) - days * 86400)
+  const [sessions, subs, allFounding] = await Promise.all([
+    stripeList("checkout/sessions", { status: "complete", "created[gte]": since }),
+    stripeList("subscriptions", { status: "all" }),
+    stripeList("checkout/sessions", { status: "complete" }, 10),
+  ])
+  if (!sessions || !subs) return null
+  const FOUNDING = 7900
+  const kindOf = (s: any) => (s.mode === "subscription" ? "plus" : s.amount_total === FOUNDING ? "founding" : "tip")
+  const pay = sessions.filter((s) => s.payment_status === "paid" || s.payment_status === "no_payment_required")
+  const sum = (k: string) => pay.filter((s) => kindOf(s) === k).reduce((a, s) => a + (s.amount_total || 0), 0) / 100
+  const count = (k: string) => pay.filter((s) => kindOf(s) === k).length
+  const live = subs.filter((s) => ["active", "trialing", "past_due"].includes(s.status))
+  const perMonth = (s: any) => (s.items?.data || []).reduce((a: number, it: any) => {
+    const p = it.price || {}, amt = (p.unit_amount || 0) * (it.quantity || 1) / 100
+    return a + (p.recurring?.interval === "year" ? amt / 12 : p.recurring?.interval === "month" ? amt : 0)
+  }, 0)
+  const byDay: Record<string, number> = {}
+  for (const s of pay) { const d = new Date(s.created * 1000).toLocaleDateString("en-CA", { timeZone: "Pacific/Auckland" }); byDay[d] = (byDay[d] || 0) + (s.amount_total || 0) / 100 }
+  return {
+    currency: (pay[0]?.currency || "nzd").toUpperCase(),
+    total: pay.reduce((a, s) => a + (s.amount_total || 0), 0) / 100,
+    payers: pay.length,
+    tips: { n: count("tip"), sum: sum("tip") },
+    founding: { n: count("founding"), sum: sum("founding"), allTime: (allFounding || []).filter((s) => s.payment_status === "paid" && s.mode === "payment" && s.amount_total === FOUNDING).length },
+    plusNew: { n: count("plus"), sum: sum("plus") },
+    subs: {
+      active: live.filter((s) => s.status === "active").length, trialing: live.filter((s) => s.status === "trialing").length,
+      monthly: live.filter((s) => s.items?.data?.[0]?.price?.recurring?.interval === "month").length,
+      yearly: live.filter((s) => s.items?.data?.[0]?.price?.recurring?.interval === "year").length,
+      cancelled: subs.filter((s) => s.status === "canceled" && s.canceled_at > Number(since)).length,
+      mrr: Math.round(live.filter((s) => s.status === "active").reduce((a, s) => a + perMonth(s), 0) * 100) / 100,
+    },
+    byDay: Object.entries(byDay).sort(),
+    recent: pay.slice(0, 12).map((s) => ({ at: new Date(s.created * 1000).toISOString(), kind: kindOf(s), amount: (s.amount_total || 0) / 100, country: s.customer_details?.address?.country || null })),
+  }
+}
+
 export default async (req: Request) => {
   const user = await currentUser(req)
   if (!user) return json({ error: "sign in" }, 401)
@@ -54,6 +111,7 @@ export default async (req: Request) => {
   const alertsByAirport: Record<string, number> = {}
   for (const s of subs) if (s.confirmed) for (const a of s.airports) alertsByAirport[a] = (alertsByAirport[a] || 0) + 1
   const youtube = (await statsStore().get("youtube", { type: "json" })) ?? null
+  const cash = await money(days).catch((e) => { console.error("money", e); return null })
   const votes = ((await statsStore().get("votes", { type: "json" })) as Record<string, number> | null) ?? {}
   const hourArr = new Array(24).fill(0)
   for (const r of hours) hourArr[r.h] = Number(r.n)
@@ -74,7 +132,7 @@ export default async (req: Request) => {
     airports: pairs(airports), types: pairs(types), features: pairs(features),
     sightingsByAirport: pairs(siByAp), alertsByAirport: Object.entries(alertsByAirport).sort((a, b) => b[1] - a[1]),
     votes: Object.entries(votes).sort((a, b) => b[1] - a[1]).slice(0, 12),
-    youtube,
+    youtube, money: cash, moneyReady: !!Netlify.env.get("STRIPE_READ_KEY"),
   })
 }
 

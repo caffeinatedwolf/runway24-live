@@ -60,6 +60,25 @@ function youtubeSection(y) {
     <p class="note">YouTube's figures lag by about two days. Updated ${new Date(y.at).toLocaleString("en-NZ", { weekday: "short", hour: "numeric", minute: "2-digit" })}.</p>`;
 }
 
+function moneySection(s) {
+  const m = s.money;
+  if (!m) return `<div class="card"><p class="empty">${s.moneyReady ? "Couldn't reach Stripe just now. Try refreshing." : "Tips and Plus payments appear here once the read-only Stripe key is added to Netlify (STRIPE_READ_KEY)."}</p></div>`;
+  const $$ = (n) => `$${(n || 0).toLocaleString("en-NZ", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+  const KIND = { tip: "Tip", founding: "Founding Spotter", plus: "Plus subscription" };
+  return `<div class="kpis">
+      ${kpi(`Money in (${m.currency})`, $$(m.total), `${num(m.payers)} payments in ${days} days`)}
+      ${kpi("Tips", num(m.tips.n), `${$$(m.tips.sum)} in ${days} days`)}
+      ${kpi("Plus subscribers", num(m.subs.active), `${m.subs.monthly} monthly · ${m.subs.yearly} yearly`)}
+      ${kpi("On free trial", num(m.subs.trialing), m.subs.cancelled ? `${m.subs.cancelled} cancelled in ${days} days` : "no cancellations")}
+      ${kpi("Monthly recurring", $$(m.subs.mrr), `about ${$$(m.subs.mrr * 12)} a year`)}
+      ${kpi("Founding Spotters", `${num(m.founding.allTime)} / 100`, `${100 - m.founding.allTime} spots left`)}
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div class="card c6"><h3>Recent payments <small>no names stored here</small></h3>${m.recent.length ? `<div class="bars">${m.recent.map((r) => `<div class="bar" style="grid-template-columns:1fr auto auto"><span class="lab">${esc(KIND[r.kind] || r.kind)} <small>${new Date(r.at).toLocaleString("en-NZ", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}${r.country ? ` · ${flag(r.country)}` : ""}</small></span><span></span><span class="n">${$$(r.amount)}</span></div>`).join("")}</div>` : `<p class="empty">No payments yet in this period.</p>`}</div>
+      <div class="card c6"><h3>By kind <small>${days} days</small></h3>${bars([["Tips", m.tips.sum], ["Founding Spotter", m.founding.sum], ["Plus (new subscriptions)", m.plusNew.sum]].filter((r) => r[1] > 0), { color: "var(--gold)" }).replace(/<span class="n">([\d,]+)<\/span>/g, (_, v) => `<span class="n">$${v}</span>`)}</div>
+    </div>`;
+}
+
 function render(s) {
   const h = s.headline;
   $("updated").textContent = `Updated ${new Date(s.generated).toLocaleTimeString("en-NZ", { hour: "numeric", minute: "2-digit" })}`;
@@ -78,6 +97,9 @@ function render(s) {
       ${kpi("Planes tapped", num(h.taps), "on the live map")}
       ${kpi("Your own Shorts", num(h.shorts), `${days} days`)}
     </div>
+
+    <h2>Money</h2>
+    ${moneySection(s)}
 
     <h2>Traffic</h2>
     <div class="grid">
