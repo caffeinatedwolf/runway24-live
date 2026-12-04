@@ -54,3 +54,6 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: v
 .sponsor .big div span { color: var(--soft); font-size: 13px; }
 .sponsor p { color: var(--soft); margin: 18px 0 0; font-size: 13px; }
 .note { color: var(--muted); font-size: 12px; margin-top: 26px; }
+.refresh { background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
+.refresh:hover { border-color: var(--acc); }
+.refresh.busy { opacity: .6; cursor: wait; }

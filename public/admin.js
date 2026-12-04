@@ -148,6 +148,10 @@ function render(s) {
 }
 
 async function load() {
+  $("refresh").classList.add("busy"); $("refresh").textContent = "↻ Refreshing…";
+  try { await loadInner(); } finally { $("refresh").classList.remove("busy"); $("refresh").textContent = "↻ Refresh"; }
+}
+async function loadInner() {
   document.querySelectorAll("#range button").forEach((b) => b.classList.toggle("on", Number(b.dataset.d) === days));
   if (window.R24_DEMO) return render(window.R24_DEMO);
   const r = await fetch(`/api/admin/stats?days=${days}`, { credentials: "same-origin" });
@@ -158,5 +162,8 @@ async function load() {
   if (!r.ok) { $("app").innerHTML = `<p class="msg">Couldn't load the numbers. Try refreshing.</p>`; return; }
   render(await r.json());
 }
+$("refresh").addEventListener("click", () => load());
+// also refresh by itself every 5 minutes while the tab is open and visible
+setInterval(() => { if (document.visibilityState === "visible") load(); }, 5 * 60 * 1000);
 $("range").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { days = Number(b.dataset.d); load(); } });
 load();
