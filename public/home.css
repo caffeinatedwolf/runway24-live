@@ -36,8 +36,9 @@ h1, h2, h3 { font-family: "Space Grotesk", Inter, sans-serif; margin: 0; }
 .hero h1 { font-size: 60px; line-height: 1.04; letter-spacing: -.02em; margin: 20px 0 18px; }
 .lead { font-size: 19px; color: var(--soft); margin: 0 0 30px; max-width: 520px; }
 .hero-btns { display: flex; gap: 12px; flex-wrap: wrap; }
-.stats { display: flex; gap: 28px; flex-wrap: wrap; margin-top: 40px; font-size: 14px; color: var(--muted); }
-.stats > div { max-width: 210px; }
+.stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 28px; margin-top: 40px; font-size: 14px; color: var(--muted); }
+.stats > div { max-width: 220px; }
+@media (max-width: 520px) { .stats { grid-template-columns: 1fr 1fr; } }
 .stats b { display: block; font: 700 26px "Space Grotesk", sans-serif; color: var(--text); }
 .hero-art { flex: 1 1 480px; min-width: 0; }
 .hero-map { position: relative; display: block; height: 420px; border-radius: 20px; border: 1px solid var(--line); overflow: hidden; color: var(--text); background: var(--bg); }
