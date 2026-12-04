@@ -129,6 +129,43 @@
       <button class="make-card" id="me-card">Make a share card</button>`;
     $("me-card").addEventListener("click", () => shareCard(meCard(d)));
     if (d.saved) $("me-card").insertAdjacentHTML("afterend", `<p class="w-note">Saved to your Hangar: you can look back at your ${YEAR} Wrapped any time under “Past Wrapped”.</p>`);
+    $("me-body").insertAdjacentHTML("beforeend", d.deep ? wrappedPlus(d.deep) : d.teaser ? wrappedTeaser(d.teaser) : "");
+  }
+
+  // ---------- Wrapped+ (Runway 24 Plus) ----------
+  const MONTHS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+  const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  function bars(vals, labels, cls = "") {
+    const m = Math.max(1, ...vals);
+    return `<div class="wp-bars ${cls}">${vals.map((v, i) => `<div title="${esc(labels[i])}: ${n(v)}"><i style="height:${Math.max(2, (v / m) * 100)}%"></i><span>${esc(labels[i])}</span></div>`).join("")}</div>`;
+  }
+  function wrappedPlus(p) {
+    const vs = p.vsEveryone;
+    const hourLabels = p.hours.map((_, h) => (h % 6 === 0 ? (h === 0 ? "12a" : h === 12 ? "12p" : h < 12 ? `${h}a` : `${h - 12}p`) : ""));
+    const peakHour = p.hours.indexOf(Math.max(...p.hours));
+    const peakDay = DAYS[p.weekdays.indexOf(Math.max(...p.weekdays))];
+    return `<section class="wplus"><h2>Wrapped+ <span class="plus-pill">PLUS</span></h2>
+      <dl class="w-grid">
+        <div class="w-card"><dt>Days out spotting</dt><dd>${n(p.daysOut)}<small>${vs ? `average spotter: ${n(vs.avgDays)}` : ""}</small></dd></div>
+        <div class="w-card"><dt>Longest streak</dt><dd>${n(p.longestStreak)}<small>days in a row</small></dd></div>
+        <div class="w-card"><dt>Your spotting hour</dt><dd>${peakHour % 12 || 12}${peakHour < 12 ? "am" : "pm"}<small>favourite day: ${peakDay}</small></dd></div>
+        ${vs ? `<div class="w-card"><dt>You vs everyone</dt><dd>Top ${vs.typesTop}%<small>for aircraft types · ${n(vs.spotters)} spotters</small></dd></div>
+        <div class="w-card"><dt>Rarest catch rank</dt><dd>Top ${vs.rareTop}%<small>of spotters this year</small></dd></div>
+        <div class="w-card"><dt>Dedication</dt><dd>Top ${vs.daysTop}%<small>for days out spotting</small></dd></div>` : ""}
+        <div class="w-card wide"><dt>Aircraft by month</dt>${bars(p.months, MONTHS)}</div>
+        <div class="w-card" style="grid-column: span 2"><dt>When you spot</dt>${bars(p.hours, hourLabels, "thin")}</div>
+        <div class="w-card" style="grid-column: span 2"><dt>Day of the week</dt>${bars(p.weekdays, DAYS)}</div>
+        <div class="w-card wide"><dt>Your 10 rarest catches</dt><ul class="w-list w-rare">${p.rarest10.map((r) => `<li><span class="rpill t${tierOf(r.rarity)}">${r.rarity}</span> <b>${esc(typeName(r.type) || "?")}</b> <span>${r.reg ? `<a href="/aircraft/${encodeURIComponent(r.reg)}">${esc(r.reg)}</a>` : esc(r.callsign || "")} at ${esc(r.airport)} · ${esc(dayFmt(String(r.at).slice(0, 10)))}</span></li>`).join("") || "<li><span>Nothing rare yet</span></li>"}</ul></div>
+        <div class="w-card" style="grid-column: span 2"><dt>Every type you saw (${n(p.types.length)})</dt><ul class="w-list wp-scroll">${p.types.map(([c, k]) => `<li><span>${esc(typeName(c))}</span><b>${n(k)}</b></li>`).join("")}</ul></div>
+        <div class="w-card" style="grid-column: span 2"><dt>Every airline (${n(p.airlines.length)})</dt><ul class="w-list wp-scroll">${p.airlines.map(([c, k]) => `<li><span>${esc(airline(c))}</span><b>${n(k)}</b></li>`).join("")}</ul></div>
+        <div class="w-card wide"><dt>Firsts: new types through the year</dt><ul class="wp-firsts">${p.newTypes.map((f) => `<li><b>${esc(typeName(f.type))}</b><span>${esc(dayFmt(String(f.at).slice(0, 10)))} · ${esc(f.reg || "")} at ${esc(f.airport)}</span></li>`).join("")}</ul></div>
+      </dl>
+      <p class="w-note">Your own Wrapped video is coming soon for Plus members.</p></section>`;
+  }
+  function wrappedTeaser(t) {
+    return `<section class="wplus locked"><h2>Wrapped+ <span class="plus-pill">PLUS</span></h2>
+      <p>There's more to your year: <b>${n(t.types)}</b> aircraft types and <b>${n(t.airlines)}</b> airlines to go through, <b>${n(t.daysOut)}</b> days out spotting, a <b>${n(t.longestStreak)}-day</b> streak, your ${n(t.rarest)} rarest catches, month-by-month charts and how you compare with every other spotter.</p>
+      <a class="make-card" href="/plus">See it all with Runway 24 Plus</a></section>`;
   }
 
   // ---------- share cards: drawn in the browser, 1080 × 1920 ----------
