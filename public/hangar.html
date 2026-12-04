@@ -70,6 +70,31 @@
 
       <div class="rarest-card" id="rarest" hidden></div>
 
+      <section class="myshort" id="my-shorts" hidden>
+        <header><h2>Your own Short <span class="plus-pill">PLUS</span></h2><small id="ms-usage"></small></header>
+        <p class="ms-lede">24 hours at any of our airports in 45 seconds, with your name on the title card. Download it, share it, post it.</p>
+        <div id="ms-locked" class="ms-locked" hidden>
+          <p>Your own Short is part of <b>Runway 24 Plus</b>, coming soon. Plus members will be able to make up to 10 a month.</p>
+        </div>
+        <form id="ms-form" hidden>
+          <label>Airport<select id="ms-airport"></select></label>
+          <label>Style<select id="ms-style">
+            <option value="none">Classic: every landing and take-off</option>
+            <option value="battle">Airline battle: the top two airlines race</option>
+            <option value="spot">Spot the plane: find the wide-body</option>
+            <option value="records">Record check: against every day we've recorded</option>
+          </select></label>
+          <label>Colours<select id="ms-theme">
+            <option value="0">Runway blue</option><option value="1">Golden hour</option><option value="2">Aurora</option>
+            <option value="3">Twilight</option><option value="4">Rose</option><option value="5">Arctic</option>
+          </select></label>
+          <label>Name on the title card<input id="ms-name" maxlength="24" required placeholder="e.g. Dave"></label>
+          <button type="submit" id="ms-go">Make my Short ✈️</button>
+          <p class="fine">Uses the last 24 hours we've recorded. Takes about 10 minutes; we'll email you when it's ready. If a style can't be made that day (say, no wide-body visited), you get a Classic one.</p>
+        </form>
+        <div class="ms-list" id="ms-list"></div>
+      </section>
+
       <div id="past-wrapped" hidden>
         <h2>Past Wrapped</h2>
         <div class="past-wrapped" id="past-list"></div>

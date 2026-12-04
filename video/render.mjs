@@ -14,6 +14,9 @@ import { W, H, loadAirports, zoomFor, projector, localParts, distNm } from "./li
 
 const root = new URL("..", import.meta.url).pathname
 const BASE = process.env.R24_BASE || "https://runway24.live"
+// "Your own Short" (Runway 24 Plus): R24_FOR puts the member's name on the title card and the end card.
+// Letters, numbers, spaces and a little punctuation only, so nothing odd lands on screen.
+const FOR_NAME = (process.env.R24_FOR || "").replace(/[^\p{L}\p{N} '.&-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 24)
 const [code = "AKL", dayArg, outArg] = process.argv.slice(2)
 const ap = loadAirports(root)[code]
 if (!ap) throw new Error(`unknown airport ${code}`)
@@ -143,7 +146,7 @@ const P = projector(ap, zoom)
 const SPECIAL_EPOCH = Date.UTC(2026, 10, 29)
 const dayN = Math.floor((to * 1000 - SPECIAL_EPOCH) / 86400000)
 const ORDER = ["spot", "battle", "records"]
-const wanted = process.env.R24_SPECIAL || (dayN % 3 === 2 ? ORDER[(Math.floor(dayN / 3) + 2) % 3] : null)
+const wanted = process.env.R24_SPECIAL === "none" ? null : process.env.R24_SPECIAL || (dayN % 3 === 2 ? ORDER[(Math.floor(dayN / 3) + 2) % 3] : null)
 const shortType = (type) => (R24.typeName(type) || type).split(/\s+/).slice(0, 2).join(" ").replace(/-.*$/, "")
 const SLOW_SIM_S = 8 * 60, SLOW_VIDEO_S = 4
 // when is this aircraft best shown in slow motion: on screen, flying, close to the airport
@@ -358,6 +361,7 @@ function drawMain(T, k, speed = 1) {
   g.fillText(fmtClock(T), W - 60, 430)
   g.textAlign = "left"; g.fillStyle = C.muted; g.font = "500 30px 'DM Sans'"
   g.fillText("local time", 60, 430)
+  if (FOR_NAME) { g.textAlign = "right"; g.fillStyle = "#ffd84d"; g.font = `700 ${fitFont(`for ${FOR_NAME}`, 700, 36, 460)}px 'DM Sans'`; g.fillText(`for ${FOR_NAME}`, W - 60, 120) }
 
   if (battle && !inHook) {
     // two airlines racing: bars grow with each one's landings + take-offs so far
@@ -412,6 +416,7 @@ function drawOutro(k) {
   else row(1100, hourName(busiest) + "–" + hourName((busiest + 1) % 24), C.cyan, `busiest hour (${perHour[busiest]} movements)`)
   if (spot) { g.fillStyle = "#ffd84d"; g.font = "700 46px 'DM Sans'"; g.fillText("Did you spot it?", 60, 1280); g.fillStyle = C.text; g.font = "500 40px 'DM Sans'"; g.fillText("Tell us in the comments", 60, 1336) }
   else if (rarest) { g.fillStyle = "#ffd84d"; g.font = "700 46px 'DM Sans'"; g.fillText("Rarest visitor", 60, 1280); g.fillStyle = C.text; g.font = "500 40px 'DM Sans'"; g.fillText(describe(rarest), 60, 1336) }
+  if (FOR_NAME) { g.fillStyle = "#ffd84d"; g.font = `700 ${fitFont(`Made for ${FOR_NAME}`, 700, 46, W - 120)}px 'DM Sans'`; g.fillText(`Made for ${FOR_NAME}`, 60, 1450) }
   g.fillStyle = C.cyan; g.font = "700 56px 'DM Sans'"; g.fillText("Watch it live:", 60, 1560)
   g.fillStyle = C.text; g.font = "700 72px 'DM Sans'"; g.fillText("runway24.live", 60, 1645)
   g.fillStyle = C.muted; g.font = "500 38px 'DM Sans'"; g.fillText("Play today's Squawk quiz: runway24.live/squawk", 60, 1720)
@@ -430,7 +435,7 @@ if (process.env.R24_STILL) {
 // ---------- encode ----------
 const silentOut = out.replace(/\.mp4$/, ".silent.mp4"), wavOut = out.replace(/\.mp4$/, ".wav")
 const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", `${W}x${H}`, "-r", String(FPS), "-i", "-",
-  "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", silentOut], { stdio: ["pipe", "inherit", "inherit"] })
+  "-c:v", "libx264", "-preset", "veryfast", "-crf", process.env.R24_CRF || "20", "-pix_fmt", "yuv420p", silentOut], { stdio: ["pipe", "inherit", "inherit"] })
 const write = (buf) => new Promise((res) => (ff.stdin.write(buf) ? res() : ff.stdin.once("drain", res)))
 // raw pixels without a fresh 8 MB copy each frame; collect garbage now and then (run with --expose-gc)
 const pixels = () => (typeof cv.data === "function" ? Buffer.from(cv.data()) : g.getImageData(0, 0, W, H).data)
@@ -487,9 +492,11 @@ for (let k = 0; k < HOOK_N; k++) {
   g.fillStyle = gr; g.fillRect(0, 470, W, 250)
   g.fillStyle = C.bg; g.fillRect(0, H - 470, W, 470)
   const pop = Math.min(1, k / 6) // headline pops in over the first 0.2 s
-  if (special) {
+  if (special || FOR_NAME) {
     g.textAlign = "center"; g.font = "700 34px 'DM Sans'"
-    const badge = SPECIAL_BADGE[special], bwid = g.measureText(badge).width + 48
+    const badge = FOR_NAME ? [`MADE FOR ${FOR_NAME.toUpperCase()}`, special && SPECIAL_BADGE[special].replace("SPECIAL · ", "")].filter(Boolean).join(" · ") : SPECIAL_BADGE[special]
+    g.font = `700 ${fitFont(badge, 700, 34, W - 120)}px 'DM Sans'`
+    const bwid = g.measureText(badge).width + 48
     g.fillStyle = "#ffd84d"; g.fillRect(W / 2 - bwid / 2, 96, bwid, 58); g.fillStyle = "#1a1300"; g.fillText(badge, W / 2, 137)
   }
   const [line1, line2] = spot ? ["Can you spot", `the ${shortType(spot.type)}?`]

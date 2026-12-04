@@ -142,6 +142,70 @@ async function render() {
     </div>`).join("");
 }
 
+// ---------- Your own Short (Plus) ----------
+const THEME_NAMES = ["Runway blue", "Golden hour", "Aurora", "Twilight", "Rose", "Arctic"];
+const STYLE_NAMES = { none: "Classic", battle: "Airline battle", spot: "Spot the plane", records: "Record check" };
+let msTimer = null;
+async function renderMyShorts() {
+  const r = await api("/api/myshort");
+  if (!r.ok) return;
+  const d = r.data;
+  $("my-shorts").hidden = false;
+  // Plus and Founding Spotter badges next to the greeting
+  const hello = $("hello");
+  hello.querySelectorAll(".plus-pill,.founding-pill").forEach((x) => x.remove());
+  if (d.plus.active) hello.insertAdjacentHTML("beforeend", ` <span class="plus-pill">PLUS</span>`);
+  if (d.plus.founding) hello.insertAdjacentHTML("beforeend", `<span class="founding-pill" title="One of our first 100 supporters">★ FOUNDING SPOTTER #${d.plus.founding}</span>`);
+  $("ms-locked").hidden = d.plus.active;
+  $("ms-form").hidden = !d.plus.active;
+  if (!d.plus.active) return;
+  $("ms-usage").textContent = `${d.used} of ${d.perMonth} this month`;
+  const sel = $("ms-airport");
+  if (!sel.options.length) {
+    sel.innerHTML = d.airports.map((a) => `<option value="${a.code}">${esc(a.name)} (${a.code})</option>`).join("");
+    let last = null; try { last = localStorage.getItem("r24-last-airport"); } catch {}
+    if (last && d.airports.some((a) => a.code === last.toUpperCase())) sel.value = last.toUpperCase();
+    if (!$("ms-name").value) $("ms-name").value = (d.defaultName || "").split(/[ @]/)[0];
+  }
+  $("ms-list").innerHTML = d.shorts.map((s) => {
+    const title = `${esc(s.airport)} · ${STYLE_NAMES[s.style] || "Classic"}`;
+    const when = fmt.format(new Date(s.created_at));
+    const media = s.status === "ready"
+      ? `<video src="/api/myshort/video/${s.id}" controls playsinline preload="metadata"></video>`
+      : s.status === "failed" ? `<div class="wait failed">This one didn't work out. It doesn't count towards your 10.</div>`
+      : `<div class="wait"><div><i class="spin"></i>Making your Short…<br><small>about 10 minutes</small></div></div>`;
+    const acts = s.status === "ready"
+      ? `<a href="/api/myshort/video/${s.id}?dl=1">⬇ Download</a><button data-share="${s.id}">Share</button><button data-del="${s.id}" title="Delete">✕</button>`
+      : s.status === "failed" ? `<button data-del="${s.id}" title="Delete">✕</button>` : "";
+    return `<div class="ms-item">${media}<b>${title}</b><small>${esc(s.name_on_card || "")} · ${esc(THEME_NAMES[s.theme] || "")} · ${when}${s.arrivals != null && s.status === "ready" ? ` · ${s.arrivals + s.departures} flights` : ""}</small><div class="ms-actions">${acts}</div></div>`;
+  }).join("");
+  clearTimeout(msTimer);
+  if (d.shorts.some((s) => s.status === "queued" || s.status === "rendering")) msTimer = setTimeout(renderMyShorts, 20000);
+  if (location.hash === "#my-shorts") { $("my-shorts").scrollIntoView({ behavior: "smooth" }); history.replaceState(null, "", location.pathname); }
+}
+$("ms-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("ms-go").disabled = true;
+  const r = await api("/api/myshort", { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ airport: $("ms-airport").value, style: $("ms-style").value, theme: Number($("ms-theme").value), name: $("ms-name").value }) });
+  $("ms-go").disabled = false;
+  if (r.ok) { toast("✈ Your Short is being made. We'll email you when it's ready."); renderMyShorts(); }
+  else toast(r.data.error || "Couldn't start your Short.", true);
+});
+$("ms-list").addEventListener("click", async (e) => {
+  const share = e.target.closest("[data-share]"), del = e.target.closest("[data-del]");
+  if (share) {
+    const url = `${location.origin}/api/myshort/video/${share.dataset.share}`;
+    if (navigator.share) { try { await navigator.share({ title: "My Runway 24 Short", text: "24 hours at the airport, made for me by runway24.live", url }); } catch {} }
+    else { try { await navigator.clipboard.writeText(url); toast("Link copied. Anyone with the link can watch it."); } catch { prompt("Copy this link:", url); } }
+  }
+  if (del) {
+    if (!confirm("Delete this Short? This can't be undone.")) return;
+    const r = await api(`/api/myshort/item/${del.dataset.del}`, { method: "DELETE" });
+    r.ok ? renderMyShorts() : toast("Couldn't delete it.", true);
+  }
+});
+
 // sightings actions
 let photoFor = null;
 $("sightings").addEventListener("click", async (e) => {
@@ -175,4 +239,5 @@ $("photo-input").addEventListener("change", async (e) => {
   if (!me.data.user) return setupSignin();
   await collectFromLink();
   await render();
+  renderMyShorts();
 })();

@@ -1,0 +1,33 @@
+name: Your own Short (Plus)
+
+# Started by the site (netlify/functions/myshort.mts) when a Plus member asks for a personal Short.
+# Only the job id comes in: the details are fetched from the site inside the script, because this
+# repository is public and workflow inputs and logs are visible to anyone.
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "Job id from the site"
+        required: true
+
+run-name: "Your own Short ${{ github.event.inputs.job }}"
+
+permissions:
+  contents: read
+  id-token: write # proves to the site that the calls come from this workflow (no shared secret)
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install video tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          cd video && npm ci && npx playwright install --with-deps chromium
+      - name: Make and deliver the Short
+        run: node video/my-short.mjs "${{ github.event.inputs.job }}"
