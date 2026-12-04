@@ -103,6 +103,18 @@
       </div>
       <p class="stats-note" id="stats-note">Last 24 hours</p>
 
+      <div class="panel wx" id="wx" hidden>
+        <h2>Weather now <span class="wx-flag" id="wx-flag" hidden></span><a class="h2-link" id="wx-raw-btn" href="#" role="button">METAR</a></h2>
+        <div class="wx-grid">
+          <div><span>Wind</span><b id="wx-wind">—</b></div>
+          <div><span id="wx-xw-lbl">Crosswind</span><b id="wx-xw">—</b></div>
+          <div><span>Visibility</span><b id="wx-vis">—</b></div>
+          <div><span>Cloud base</span><b id="wx-cloud">—</b></div>
+        </div>
+        <p class="wx-cat" id="wx-cat"></p>
+        <code class="wx-raw" id="wx-raw" hidden></code>
+      </div>
+
       <div class="panel">
         <h2>Rarest this week <a class="h2-link" href="/rarity.html">How scores work</a></h2>
         <ul class="notable" id="notable"><li class="empty">Loading…</li></ul>

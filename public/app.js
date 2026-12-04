@@ -1108,7 +1108,7 @@
     const ends = ranked.filter(([, v]) => v >= Math.max(1, ranked[0]?.[1] * 0.3)).map(([e]) => e).sort();
     const active = ends.length ? ends.join(" / ") : null;
     $("rwy").textContent = active || "—";
-    if (active !== state.activeEnd) { state.activeEnd = active; state.activeEnds = new Set(ends); styleApproaches(); }
+    if (active !== state.activeEnd) { state.activeEnd = active; state.activeEnds = new Set(ends); styleApproaches(); if (wxData) renderWeather(); }
     const span = state.tMax - state.tMin;
     $("stats-note").textContent = (filtering() ? "Filtered · " : "") + (state.mode === "replay"
       ? `Up to ${hhmm(state.playT || state.tMax)} in the replay`
@@ -1589,9 +1589,64 @@
     clearInterval(board.timer);
   }
 
+  // ---------- weather now: the airport's METAR, with crosswind on the runway in use ----------
+  var wxData = null, wxTimer = null;
+  async function loadWeather(code) {
+    clearTimeout(wxTimer);
+    wxTimer = setTimeout(() => loadWeather(state.airport), 10 * 60 * 1000);
+    try {
+      const r = await fetch(`/api/weather/${code}`);
+      const d = await r.json();
+      if (code !== state.airport) return;
+      wxData = d.missing ? null : d;
+    } catch { wxData = null; }
+    renderWeather();
+  }
+  function renderWeather() {
+    const d = wxData, ap = AIRPORTS[state.airport];
+    $("wx").hidden = !d;
+    if (!d) return;
+    const kt = (n) => `${Math.round(n)} kt`;
+    const num = (n) => Math.round(n).toLocaleString("en-NZ");
+    const calm = !d.wspd;
+    const dir = d.wdir === "VRB" || typeof d.wdir !== "number" ? "Variable" : `${String(Math.round(d.wdir)).padStart(3, "0")}°`;
+    $("wx-wind").textContent = calm ? "Calm" : `${dir} ${kt(d.wspd)}${d.wgst ? ` G${d.wgst}` : ""}`;
+    // runway ends: the first end of each strip points along hdg (true), the second the opposite way
+    const ends = [];
+    for (const rw of ap.runways || []) if (rw.hdg != null) { ends.push({ name: rw.ends[0], hdg: rw.hdg }); ends.push({ name: rw.ends[1], hdg: (rw.hdg + 180) % 360 }); }
+    let xw = null, which = null;
+    if (!calm && typeof d.wdir === "number" && ends.length) {
+      const comp = (e) => { const a = ((d.wdir - e.hdg) * Math.PI) / 180; return { head: d.wspd * Math.cos(a), cross: Math.abs(d.wspd * Math.sin(a)), gcross: Math.abs((d.wgst || d.wspd) * Math.sin(a)) }; };
+      const inUse = [...(state.activeEnds || [])][0];
+      const e = (inUse && ends.find((x) => x.name === inUse)) || ends.map((x) => ({ ...x, ...comp(x) })).sort((a, b) => b.head - a.head)[0];
+      const c = comp(e); xw = c; which = e.name + (inUse ? "" : " (likely)");
+    }
+    $("wx-xw-lbl").textContent = which ? `Crosswind · ${which}` : "Crosswind";
+    $("wx-xw").textContent = xw ? `${Math.round(xw.cross)}${d.wgst ? ` G${Math.round(xw.gcross)}` : ""} kt` : calm ? "None" : "—";
+    $("wx-xw").className = xw ? (xw.gcross >= 30 ? "bad" : xw.gcross >= 20 ? "warn" : "") : "";
+    const vis = String(d.visib ?? "");
+    const km = vis.endsWith("+") ? null : Number(vis) * 1.609;
+    $("wx-vis").textContent = vis.endsWith("+") ? "10 km +" : Number.isFinite(km) ? (km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(km < 5 ? 1 : 0)} km`) : "—";
+    const ceil = (d.clouds || []).filter((c) => /BKN|OVC|VV/.test(c.cover) && c.base != null).sort((a, b) => a.base - b.base)[0];
+    const few = (d.clouds || []).filter((c) => c.base != null).sort((a, b) => a.base - b.base)[0];
+    $("wx-cloud").textContent = ceil ? `${num(ceil.base)} ft` : few ? `${num(few.base)} ft (patchy)` : "Clear";
+    $("wx-cloud").className = ceil ? (ceil.base < 500 ? "bad" : ceil.base < 1000 ? "warn" : "") : "";
+    const CAT = { VFR: ["good", "Good"], MVFR: ["marg", "Marginal"], IFR: ["poor", "Poor"], LIFR: ["vpoor", "Very poor"] };
+    const [cls, word] = CAT[d.cat] || ["", ""];
+    const why = d.wx ? ` (${d.wx})` : ceil && ceil.base < 1000 ? " (low cloud)" : km != null && km < 5 ? " (low visibility)" : "";
+    const stormy = (d.wgst || 0) >= 35 || d.wspd >= 25 || (xw && xw.gcross >= 30);
+    $("wx-flag").hidden = !stormy; $("wx-flag").textContent = "WINDY";
+    const odds = stormy ? "Strong, gusty wind: go-arounds are more likely." : cls === "vpoor" || cls === "poor" ? "Low cloud or poor visibility: delays and diversions are more likely." : "";
+    const when = d.time ? new Date(d.time).toLocaleTimeString("en-NZ", { hour: "numeric", minute: "2-digit", timeZone: ap.tz || DEFAULT_TZ }) : "";
+    $("wx-cat").innerHTML = `${word ? `Conditions: <b class="${cls}">${word}${esc(why)}</b>` : ""}${odds ? ` · ${esc(odds)}` : ""}${when ? ` <small>· report ${when}</small>` : ""}`;
+    $("wx-raw").textContent = d.raw || "";
+  }
+  $("wx-raw-btn")?.addEventListener("click", (e) => { e.preventDefault(); $("wx-raw").hidden = !$("wx-raw").hidden; window.r24t?.("feature", "metar"); });
+
   async function selectAirport(code, mode) {
     state.airport = code;
     window.r24t?.("airport", code);
+    loadWeather(code);
     try { localStorage.setItem(LAST_KEY, code); } catch {}
     const curBtn = $("airports").querySelector(".ap-current");
     if (curBtn) { curBtn.querySelector("b").textContent = code; curBtn.querySelector("span").textContent = AIRPORTS[code].name; }
