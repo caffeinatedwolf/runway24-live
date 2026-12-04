@@ -39,6 +39,27 @@ function kpi(label, value, sub, trend) {
   return `<div class="kpi"><span>${label}</span><b>${value}</b><small class="${cls}">${esc(t)}</small></div>`;
 }
 
+const SOURCES = { SHORTS: "Shorts feed", YT_SEARCH: "YouTube search", SUBSCRIBER: "Subscribers", EXT_URL: "Other websites", YT_CHANNEL: "Channel page", RELATED_VIDEO: "Suggested videos", NO_LINK_OTHER: "Direct / unknown", PLAYLIST: "Playlists", NOTIFICATION: "Notifications", YT_OTHER_PAGE: "Other YouTube pages" };
+function youtubeSection(y) {
+  if (!y) return `<div class="card"><p class="empty">YouTube numbers appear here once the read-only YouTube connection is set up (they update every morning).</p></div>`;
+  const L = y.last28, mins = (m) => (m >= 120 ? `${num(m / 60)} h` : `${num(m)} min`);
+  return `<div class="kpis">
+      ${kpi("Subscribers", num(y.channel.subscribers), `+${num(L.subsGained - L.subsLost)} in 28 days`)}
+      ${kpi("Views (28 days)", num(L.views), `${num(y.channel.views)} all time`)}
+      ${kpi("Watch time (28 days)", mins(L.minutes), `avg ${Math.round(L.avgViewSecs)}s a view`)}
+      ${kpi("Likes · shares", `${num(L.likes)} · ${num(L.shares)}`, "28 days")}
+      ${kpi("Videos", num(y.channel.videos), "on the channel")}
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div class="card c8 chart"><h3>Views per day <small>${esc(y.period.start)} to ${esc(y.period.end)}</small></h3>${y.daily.length ? lineChart(y.daily, ["views"], ["#ff4f4f"]) : `<p class="empty">No views yet.</p>`}</div>
+      <div class="card c4"><h3>Viewers' countries</h3>${bars(y.countries, { label: (r) => `${flag(r[0])} ${esc(regionName(r[0]))}`, color: "#ff4f4f" })}</div>
+      <div class="card c4"><h3>Top Shorts <small>28 days</small></h3>${bars(y.top.map((t) => [t.title, t.views, t.id]), { label: (r) => `<a href="https://youtube.com/shorts/${esc(r[2])}" target="_blank" rel="noopener" style="color:inherit">${esc(r[0])}</a>`, color: "#ff4f4f", max: 8 })}</div>
+      <div class="card c4"><h3>How viewers find us</h3>${bars(y.sources, { label: (r) => esc(SOURCES[r[0]] || r[0].replace(/_/g, " ").toLowerCase()), color: "#ff4f4f" })}</div>
+      <div class="card c4"><h3>Viewer ages <small>% of views</small></h3>${bars(y.ages.map((a) => [a[0], Math.round(a[1] * 10) / 10]), { color: "#ff4f4f" })}</div>
+    </div>
+    <p class="note">YouTube's figures lag by about two days. Updated ${new Date(y.at).toLocaleString("en-NZ", { weekday: "short", hour: "numeric", minute: "2-digit" })}.</p>`;
+}
+
 function render(s) {
   const h = s.headline;
   $("updated").textContent = `Updated ${new Date(s.generated).toLocaleTimeString("en-NZ", { hour: "numeric", minute: "2-digit" })}`;
@@ -83,6 +104,9 @@ function render(s) {
       <div class="card c12 chart"><h3>Members <small>new sign-ups per day</small></h3>${lineChart(s.daily, ["members"], ["#3ddc84"], 1500)}</div>
     </div>
 
+    <h2>YouTube <small style="text-transform:none;letter-spacing:0">@runway24live</small></h2>
+    ${youtubeSection(s.youtube)}
+
     <h2>Sponsor sheet</h2>
     <div class="sponsor">
       <header><div><b>Runway 24 Live · audience</b><br><small>${days} days to ${new Date(s.generated).toLocaleDateString("en-NZ", { day: "numeric", month: "long", year: "numeric" })}</small></div><img src="/logo.png" alt="" height="34"></header>
@@ -93,6 +117,7 @@ function render(s) {
         <div><b>${num(h.members + h.alertSubsConfirmed)}</b><span>members and email subscribers</span></div>
         <div><b>${num(s.airportCount)}</b><span>airports live, 24/7</span></div>
         <div><b>${num(h.taps)}</b><span>aircraft looked up</span></div>
+        ${s.youtube ? `<div><b>${num(s.youtube.channel.subscribers)}</b><span>YouTube subscribers</span></div><div><b>${num(s.youtube.last28.views)}</b><span>YouTube views (28 days)</span></div>` : ""}
       </div>
       <p>Top markets: ${s.countries.slice(0, 4).map((c) => `${flag(c[0])} ${esc(regionName(c[0]))}`).join(" · ") || "—"}. Most-watched airports: ${s.airports.slice(0, 4).map((a) => esc(a[0])).join(", ") || "—"}.
       Plus a daily YouTube Short and Instagram Reel. All figures are anonymous totals; no personal details are shared.</p>

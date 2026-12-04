@@ -53,6 +53,7 @@ export default async (req: Request) => {
   const subs = Object.values((await loadIndex()).subs)
   const alertsByAirport: Record<string, number> = {}
   for (const s of subs) if (s.confirmed) for (const a of s.airports) alertsByAirport[a] = (alertsByAirport[a] || 0) + 1
+  const youtube = (await statsStore().get("youtube", { type: "json" })) ?? null
   const votes = ((await statsStore().get("votes", { type: "json" })) as Record<string, number> | null) ?? {}
   const hourArr = new Array(24).fill(0)
   for (const r of hours) hourArr[r.h] = Number(r.n)
@@ -73,6 +74,7 @@ export default async (req: Request) => {
     airports: pairs(airports), types: pairs(types), features: pairs(features),
     sightingsByAirport: pairs(siByAp), alertsByAirport: Object.entries(alertsByAirport).sort((a, b) => b[1] - a[1]),
     votes: Object.entries(votes).sort((a, b) => b[1] - a[1]).slice(0, 12),
+    youtube,
   })
 }
 
