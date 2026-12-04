@@ -1,0 +1,28 @@
+name: YouTube numbers for the dashboard
+
+# Once a day (about 7:30 am NZ), read the channel's YouTube Analytics and hand them to runway24.live/admin.
+on:
+  schedule:
+    - cron: "30 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # proves to the site that the numbers come from this workflow
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch and save
+        env:
+          # the OAuth client ID is a public identifier (Google Cloud project "Runway 24 Live uploader")
+          YT_CLIENT_ID: 1059128532998-4ne5kgjqhq56i3dndpp5l1fo17i3oakt.apps.googleusercontent.com
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_STATS_REFRESH_TOKEN: ${{ secrets.YT_STATS_REFRESH_TOKEN }}
+        run: node video/yt-stats.mjs
