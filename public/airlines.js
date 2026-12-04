@@ -68,7 +68,7 @@
     GL7T: "Bombardier Global 7500", CL35: "Bombardier Challenger 350", CL60: "Bombardier Challenger 600", F2TH: "Dassault Falcon 2000",
     FA7X: "Dassault Falcon 7X", FA8X: "Dassault Falcon 8X", LJ45: "Learjet 45", LJ60: "Learjet 60", E55P: "Embraer Phenom 300", E50P: "Embraer Phenom 100",
     H25B: "Hawker 800", PRM1: "Beechcraft Premier",
-    P8: "Boeing P-8A Poseidon", C130: "Lockheed C-130 Hercules", C30J: "Lockheed C-130J Hercules", C17: "Boeing C-17 Globemaster",
+    P8: "Boeing P-8A Poseidon", C130: "Lockheed C-130 Hercules", C30J: "Lockheed C-130J Hercules", C17: "Boeing C-17 Globemaster", C5M: "Lockheed C-5M Super Galaxy", C5: "Lockheed C-5 Galaxy", KC46: "Boeing KC-46 Pegasus", K35R: "Boeing KC-135 Stratotanker",
     A400: "Airbus A400M Atlas", K35R: "Boeing KC-135 Stratotanker", KC2: "Kawasaki C-2", A332M: "Airbus KC-30A tanker", MRTT: "Airbus A330 MRTT",
     E3TF: "Boeing E-3 Sentry", B752M: "Boeing 757 (military)", NH90: "NH90 helicopter", A109: "Leonardo AW109", AW09: "AW09 helicopter",
     T6: "Beechcraft T-6 Texan II", C295: "Airbus C295", P3: "Lockheed P-3 Orion", F18S: "F/A-18 Super Hornet", F35: "F-35 Lightning II",
