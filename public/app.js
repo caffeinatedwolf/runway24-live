@@ -786,6 +786,7 @@
   async function selectPlane(hex) {
     const m = markers.get(hex);
     if (!m?.data) return;
+    window.r24t?.("tap", m.data.type || "");
     const token = ++selToken;
     state.selected = { hex, cs: m.data.cs, route: undefined, desc: "", path: null };
     flightLayer.clearLayers();
@@ -1455,6 +1456,7 @@
 
   function setMode(mode) {
     state.mode = mode;
+    window.r24t?.("feature", mode);
     for (const b of document.querySelectorAll(".mode")) b.classList.toggle("on", b.dataset.mode === mode);
     $("replay-bar").hidden = mode !== "replay";
     document.body.classList.toggle("mode-replay", mode === "replay");
@@ -1573,6 +1575,7 @@
 
   async function selectAirport(code, mode) {
     state.airport = code;
+    window.r24t?.("airport", code);
     try { localStorage.setItem(LAST_KEY, code); } catch {}
     const curBtn = $("airports").querySelector(".ap-current");
     if (curBtn) { curBtn.querySelector("b").textContent = code; curBtn.querySelector("span").textContent = AIRPORTS[code].name; }

@@ -1,0 +1,115 @@
+// runway24.live private dashboard (only accounts in ADMIN_EMAILS can load the numbers)
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const nf = new Intl.NumberFormat("en-NZ");
+const num = (n) => nf.format(Math.round(n || 0));
+let regionName = (c) => c;
+try { const dn = new Intl.DisplayNames(["en"], { type: "region" }); regionName = (c) => (c && c.length === 2 ? dn.of(c) : c) || c; } catch {}
+const flag = (c) => (c && c.length === 2 ? String.fromCodePoint(...[...c.toUpperCase()].map((x) => 127397 + x.charCodeAt(0))) : "🌐");
+const typeName = (t) => (window.R24?.typeName?.(t) || t);
+const FEATURE_NAMES = { replay: "24-hour replay", live: "Live view", sawit: "“I saw it” (My Hangar)", alerts: "Alert sign-up", then: "Then & Now", board: "Airport board", share: "Shared a flight", filters: "Filters", quiz: "Squawk played", myshort: "Your own Short", tip: "Tip button", youtube: "Clicked to YouTube", instagram: "Clicked to Instagram", vote: "Voted for an airport" };
+const PAGE_NAMES = { home: "Home", live: "Live map", hangar: "My Hangar", squawk: "Squawk quiz", compare: "Compare", aircraft: "Aircraft DNA", wrapped: "Wrapped", other: "Other" };
+let days = 30;
+
+function bars(rows, { label = (r) => esc(r[0]), color = "var(--acc)", max = 10 } = {}) {
+  rows = (rows || []).slice(0, max);
+  if (!rows.length) return `<p class="empty">Nothing yet. Numbers appear as visits come in.</p>`;
+  const top = Math.max(...rows.map((r) => r[1]));
+  return `<div class="bars">${rows.map((r) => `<div class="bar"><span class="lab">${label(r)}</span><span class="track"><i style="width:${(r[1] / top) * 100}%;background:${color}"></i></span><span class="n">${num(r[1])}</span></div>`).join("")}</div>`;
+}
+function lineChart(series, keys, colors, W = 760) {
+  const H = 220, P = 30;
+  const max = Math.max(4, ...series.flatMap((d) => keys.map((k) => d[k] || 0)));
+  const x = (i) => P + (i * (W - P - 8)) / Math.max(1, series.length - 1);
+  const y = (v) => H - 22 - (v / max) * (H - 40);
+  const grid = [0, 0.5, 1].map((f) => `<line x1="${P}" x2="${W - 8}" y1="${y(max * f)}" y2="${y(max * f)}" stroke="#17294a"/><text x="${P - 6}" y="${y(max * f) + 4}" fill="#8a9bb5" font-size="11" text-anchor="end">${num(max * f)}</text>`).join("");
+  const lines = keys.map((k, j) => {
+    const pts = series.map((d, i) => `${x(i)},${y(d[k] || 0)}`).join(" ");
+    const area = j === 0 ? `<polygon points="${P},${y(0)} ${pts} ${x(series.length - 1)},${y(0)}" fill="${colors[j]}" opacity=".12"/>` : "";
+    return `${area}<polyline points="${pts}" fill="none" stroke="${colors[j]}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  }).join("");
+  const step = Math.ceil(series.length / 6);
+  const labels = series.map((d, i) => (i % step === 0 || i === series.length - 1)
+    ? `<text x="${x(i)}" y="${H - 4}" fill="#8a9bb5" font-size="11" text-anchor="${i === series.length - 1 ? "end" : i === 0 ? "start" : "middle"}">${new Date(d.day + "T12:00:00Z").toLocaleDateString("en-NZ", { day: "numeric", month: "short" })}</text>` : "").join("");
+  return `<svg viewBox="0 0 ${W} ${H}">${grid}${lines}${labels}</svg>`;
+}
+function kpi(label, value, sub, trend) {
+  const cls = trend == null ? "" : trend >= 0 ? "up" : "down";
+  const t = trend == null ? (sub || "") : `${trend >= 0 ? "▲" : "▼"} ${Math.abs(trend)}% vs previous ${days} days`;
+  return `<div class="kpi"><span>${label}</span><b>${value}</b><small class="${cls}">${esc(t)}</small></div>`;
+}
+
+function render(s) {
+  const h = s.headline;
+  $("updated").textContent = `Updated ${new Date(s.generated).toLocaleTimeString("en-NZ", { hour: "numeric", minute: "2-digit" })}`;
+  $("app").innerHTML = `
+    <div class="kpis">
+      ${kpi("Visits", num(h.visits), null, h.visitsTrend)}
+      ${kpi("New visitors", num(h.newVisitors), `${h.visits ? Math.round((h.newVisitors / h.visits) * 100) : 0}% of visits`)}
+      ${kpi("Returning visitors", num(h.visits - h.newVisitors), "came back at least once")}
+      ${kpi("Avg time on a page", `${Math.floor(h.avgSecs / 60)}m ${String(Math.round(h.avgSecs % 60)).padStart(2, "0")}s`, "while it's on screen")}
+      ${kpi("Countries", num(s.countries.length), "visitors came from")}
+      ${kpi("Members", num(h.members), `+${num(h.newMembers)} in ${days} days`)}
+      ${kpi("Plus members", num(h.plus), h.founding ? `${h.founding} Founding Spotters` : "Stripe not switched on yet")}
+      ${kpi("Alert subscribers", num(h.alertSubs), `${num(h.alertSubsConfirmed)} confirmed`)}
+      ${kpi("Squawk players", num(h.squawkPlayers), `signed-in, ${days} days`)}
+      ${kpi("Sightings logged", num(h.sightings), `${days} days`)}
+      ${kpi("Planes tapped", num(h.taps), "on the live map")}
+      ${kpi("Your own Shorts", num(h.shorts), `${days} days`)}
+    </div>
+
+    <h2>Traffic</h2>
+    <div class="grid">
+      <div class="card c8 chart"><h3>Visits per day <small>last ${days} days</small></h3>${lineChart(s.daily, ["visits", "newVisitors"], ["#00e5f5", "#f2c94c"])}
+        <div class="legend"><span><i style="background:#00e5f5"></i>Visits</span><span><i style="background:#f2c94c"></i>New visitors</span></div></div>
+      <div class="card c4"><h3>Where visitors come from <small>referrers</small></h3>${bars(s.referrers, { color: "var(--gold)", max: 9 })}</div>
+      <div class="card c4"><h3>Countries</h3>${bars(s.countries, { label: (r) => `${flag(r[0])} ${esc(regionName(r[0]))}`, max: 10 })}</div>
+      <div class="card c4"><h3>Devices</h3>${bars(s.devices, { label: (r) => esc(r[0][0].toUpperCase() + r[0].slice(1)), color: "var(--violet)" })}
+        <h3 style="margin-top:20px">Pages <small>visits · avg time</small></h3>${bars(s.pages.map((p) => [p[0], p[1], p[2]]), { label: (r) => `${esc(PAGE_NAMES[r[0]] || r[0])} <small>${Math.round(r[2] / 60)}m ${Math.round(r[2] % 60)}s</small>`, color: "var(--violet)" })}</div>
+      <div class="card c4"><h3>When people visit <small>their local time</small></h3>
+        <div class="hours">${(() => { const m = Math.max(1, ...s.hours); return s.hours.map((v, i) => `<i title="${i}:00 · ${v} visits" style="height:${(v / m) * 100}%"></i>`).join(""); })()}</div>
+        <div class="hours-x"><span>midnight</span><span>6am</span><span>noon</span><span>6pm</span></div>
+        <h3 style="margin-top:20px">Time zones <small>top</small></h3>${bars(s.timezones, { label: (r) => esc(r[0].replace(/_/g, " ")), color: "var(--violet)", max: 6 })}</div>
+    </div>
+
+    <h2>What people watch</h2>
+    <div class="grid">
+      <div class="card c4"><h3>Airports watched <small>live map</small></h3>${bars(s.airports, { max: 12 })}</div>
+      <div class="card c4"><h3>Aircraft types tapped</h3>${bars(s.types, { label: (r) => `${esc(typeName(r[0]))} <small>${esc(r[0])}</small>`, color: "var(--dep)", max: 12 })}</div>
+      <div class="card c4"><h3>Features used</h3>${bars(s.features, { label: (r) => esc(FEATURE_NAMES[r[0]] || r[0]), color: "var(--arr)", max: 12 })}</div>
+      <div class="card c4"><h3>Sightings by airport <small>My Hangar</small></h3>${bars(s.sightingsByAirport, { color: "var(--arr)" })}</div>
+      <div class="card c4"><h3>Alert subscribers by airport</h3>${bars(s.alertsByAirport, { color: "var(--pink)" })}</div>
+      <div class="card c4"><h3>Next-airport votes <small>all time</small></h3>${bars(s.votes, { label: (r) => esc(r[0][0] + r[0].slice(1).toLowerCase()), color: "var(--pink)" })}</div>
+      <div class="card c12 chart"><h3>Members <small>new sign-ups per day</small></h3>${lineChart(s.daily, ["members"], ["#3ddc84"], 1500)}</div>
+    </div>
+
+    <h2>Sponsor sheet</h2>
+    <div class="sponsor">
+      <header><div><b>Runway 24 Live · audience</b><br><small>${days} days to ${new Date(s.generated).toLocaleDateString("en-NZ", { day: "numeric", month: "long", year: "numeric" })}</small></div><img src="/logo.png" alt="" height="34"></header>
+      <div class="big">
+        <div><b>${num(h.visits)}</b><span>visits</span></div>
+        <div><b>${num(s.countries.length)}</b><span>countries</span></div>
+        <div><b>${Math.floor(h.avgSecs / 60)}m ${String(Math.round(h.avgSecs % 60)).padStart(2, "0")}s</b><span>average time on a page</span></div>
+        <div><b>${num(h.members + h.alertSubsConfirmed)}</b><span>members and email subscribers</span></div>
+        <div><b>${num(s.airportCount)}</b><span>airports live, 24/7</span></div>
+        <div><b>${num(h.taps)}</b><span>aircraft looked up</span></div>
+      </div>
+      <p>Top markets: ${s.countries.slice(0, 4).map((c) => `${flag(c[0])} ${esc(regionName(c[0]))}`).join(" · ") || "—"}. Most-watched airports: ${s.airports.slice(0, 4).map((a) => esc(a[0])).join(", ") || "—"}.
+      Plus a daily YouTube Short and Instagram Reel. All figures are anonymous totals; no personal details are shared.</p>
+    </div>
+    <p class="note">Visits are counted anonymously (no cookies, no IP addresses). "New visitor" means the first visit on that browser. Counting started on 5 December 2026.</p>`;
+}
+
+async function load() {
+  document.querySelectorAll("#range button").forEach((b) => b.classList.toggle("on", Number(b.dataset.d) === days));
+  if (window.R24_DEMO) return render(window.R24_DEMO);
+  const r = await fetch(`/api/admin/stats?days=${days}`, { credentials: "same-origin" });
+  if (r.status === 401 || r.status === 403) {
+    $("app").innerHTML = `<p class="msg">This page is private. <a href="/hangar.html">Sign in</a> with the dashboard account.</p>`;
+    return;
+  }
+  if (!r.ok) { $("app").innerHTML = `<p class="msg">Couldn't load the numbers. Try refreshing.</p>`; return; }
+  render(await r.json());
+}
+$("range").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { days = Number(b.dataset.d); load(); } });
+load();

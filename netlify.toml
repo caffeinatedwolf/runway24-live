@@ -51,3 +51,9 @@
   from = "/compare"
   to = "/compare.html"
   status = 200
+
+# Private dashboard (numbers only load for ADMIN_EMAILS accounts)
+[[redirects]]
+  from = "/admin"
+  to = "/admin.html"
+  status = 200
