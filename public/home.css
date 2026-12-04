@@ -153,3 +153,12 @@ a.card:hover { border-color: var(--acc); color: var(--text); }
   .yt-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .alerts { padding: 26px; }
 }
+
+/* support / tip */
+.support { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; justify-content: space-between; border: 1px solid rgba(242,201,76,.4); border-radius: 20px; padding: 32px 36px; margin-bottom: 56px; background: radial-gradient(circle at 90% 20%, rgba(242,201,76,.14), var(--panel) 55%); }
+.support > div { flex: 1 1 380px; }
+.support h2 { font-size: 28px; }
+.support p { color: var(--soft); margin: 8px 0 0; }
+.support .heart { font-size: 34px; color: var(--gold); line-height: 1; }
+.btn.tip { background: var(--gold); color: #1a1400; }
+.btn.tip:hover { color: #1a1400; }

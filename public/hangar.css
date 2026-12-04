@@ -101,3 +101,10 @@
 .past-wrapped a b { font: 900 30px var(--mono); color: var(--sign); }
 .past-wrapped a span { font-size: 12px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
 .past-wrapped a:hover { border-color: var(--sign); }
+
+/* support / tip */
+.support-hangar { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; margin: 32px 0 8px; padding: 18px 20px; border: 1px solid rgba(242,201,76,.4); border-radius: 14px; }
+.support-hangar p { margin: 0; flex: 1 1 320px; color: var(--muted, #8a9bb5); }
+.support-hangar b { color: var(--text, #eef4fb); }
+.btn-tip { padding: 11px 16px; border-radius: 10px; background: #f2c94c; color: #1a1400; font-weight: 700; white-space: nowrap; }
+.btn-tip:hover { color: #1a1400; filter: brightness(1.06); }
