@@ -94,6 +94,12 @@ async function render() {
   if (!r.ok) return toast("Couldn't load your hangar. Try refreshing.", true);
   const h = r.data;
   $("signin").hidden = true; $("mine").hidden = false;
+  // came from the Plus page to sign in: go back there
+  if (new URLSearchParams(location.search).get("then") === "plus") { location.replace("/plus"); return; }
+  if (new URLSearchParams(location.search).get("plus") === "welcome") {
+    toast("✈ Welcome to Runway 24 Plus! It can take a minute to switch on.");
+    history.replaceState(null, "", location.pathname);
+  }
   $("who").innerHTML = `<span>${esc(h.user.email)}</span><button id="logout">Sign out</button>`;
   $("logout").onclick = async () => { await api("/api/auth/logout", { method: "POST" }); try { await identity?.logout(); } catch {} location.reload(); };
   $("hello").textContent = `Kia ora, ${h.user.name}`;
@@ -143,6 +149,12 @@ async function render() {
 }
 
 // ---------- Your own Short (Plus) ----------
+async function managePlan() {
+  $("plan-btn").disabled = true;
+  const r = await api("/api/plus/portal", { method: "POST" });
+  $("plan-btn").disabled = false;
+  if (r.ok && r.data.url) location.href = r.data.url; else toast(r.data.error || "Couldn't open your plan just now.", true);
+}
 const THEME_NAMES = ["Runway blue", "Golden hour", "Aurora", "Twilight", "Rose", "Arctic"];
 const STYLE_NAMES = { none: "Classic", battle: "Airline battle", spot: "Spot the plane", records: "Record check" };
 let msTimer = null;
@@ -156,6 +168,10 @@ async function renderMyShorts() {
   hello.querySelectorAll(".plus-pill,.founding-pill").forEach((x) => x.remove());
   if (d.plus.active) hello.insertAdjacentHTML("beforeend", ` <span class="plus-pill">PLUS</span>`);
   if (d.plus.founding) hello.insertAdjacentHTML("beforeend", `<span class="founding-pill" title="One of our first 100 supporters">★ FOUNDING SPOTTER #${d.plus.founding}</span>`);
+  $("plan-btn").hidden = false;
+  if (d.plus.active && d.plus.kind !== "comp" && d.plus.kind !== "founding") { $("plan-btn").textContent = "Manage my plan"; $("plan-btn").onclick = managePlan; }
+  else if (d.plus.active) { $("plan-btn").hidden = true; }
+  else { $("plan-btn").textContent = "Get Plus ✨"; $("plan-btn").onclick = () => (location.href = "/plus"); }
   $("ms-locked").hidden = d.plus.active;
   $("ms-form").hidden = !d.plus.active;
   if (!d.plus.active) return;

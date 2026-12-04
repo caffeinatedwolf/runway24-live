@@ -137,3 +137,7 @@
 .ms-actions a:hover, .ms-actions button:hover { border-color: #f2c94c; }
 @keyframes ms-spin { to { transform: rotate(360deg) } }
 .ms-item .spin { display: block; width: 26px; height: 26px; margin: 0 auto 8px; border: 3px solid #f2c94c44; border-top-color: #f2c94c; border-radius: 50%; animation: ms-spin 1s linear infinite; }
+.ms-right { display: flex; align-items: center; gap: 10px; }
+.plan-btn { background: none; border: 1px solid #f2c94c; color: #f2c94c; border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.plan-btn:hover { background: #f2c94c22; }
+.ms-locked a { color: #f2c94c; }
