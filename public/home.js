@@ -10,7 +10,6 @@
 
   // ---- Near you: same time zone, else same country, else same region (no location permission needed)
   const countryOfTz = (tz) => ({ "Pacific/Auckland": "New Zealand", "Europe/London": "United Kingdom", "Europe/Amsterdam": "Netherlands" })[tz]
-    || (/^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Indiana|Kentucky|Boise|Juneau)/.test(tz || "") ? "United States" : /^Australia\//.test(tz || "") ? "Australia" : undefined)
     || (tz.startsWith("Australia/") ? "Australia" : tz.startsWith("America/") ? "United States" : tz.split("/")[0]);
   const near = (() => {
     if (!myTz) return [];
