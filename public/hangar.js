@@ -163,6 +163,24 @@ $("sa-save").addEventListener("click", async () => {
   const r = await api("/api/plus-alerts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ airports }) });
   toast(r.ok ? `✈ Alerts saved for ${airports.length} airport${airports.length === 1 ? "" : "s"}.` : r.data.error || "Couldn't save.", !r.ok);
 });
+async function renderBirthday(d) {
+  $("bday").hidden = !d.plus.active;
+  if (!d.plus.active || $("bd-airport").options.length) return;
+  $("bd-airport").innerHTML = d.airports.map((a) => `<option value="${a.code}">${esc(a.name)} (${a.code})</option>`).join("");
+  $("bd-month").innerHTML = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].map((m, i) => `<option value="${i + 1}">${m}</option>`).join("");
+  $("bd-day").innerHTML = Array.from({ length: 31 }, (_, i) => `<option>${i + 1}</option>`).join("");
+  const r = await api("/api/myshort/birthday");
+  if (r.ok && r.data.day) { $("bd-day").value = r.data.day; $("bd-month").value = r.data.month; $("bd-airport").value = r.data.airport; $("bd-state").textContent = "Set. Your Birthday Short arrives the morning after your birthday."; $("bd-clear").hidden = false; }
+  else { try { const last = localStorage.getItem("r24-last-airport"); if (last) $("bd-airport").value = last.toUpperCase(); } catch {} }
+}
+$("bd-save")?.addEventListener("click", async () => {
+  const r = await api("/api/myshort/birthday", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ day: $("bd-day").value, month: $("bd-month").value, airport: $("bd-airport").value }) });
+  if (r.ok) { $("bd-state").textContent = "Saved. Your Birthday Short arrives the morning after your birthday."; $("bd-clear").hidden = false; toast("🎂 Birthday saved."); } else toast(r.data.error || "Couldn't save.", true);
+});
+$("bd-clear")?.addEventListener("click", async () => {
+  const r = await api("/api/myshort/birthday", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ clear: true }) });
+  if (r.ok) { $("bd-state").textContent = "Removed."; $("bd-clear").hidden = true; }
+});
 async function managePlan() {
   $("plan-btn").disabled = true;
   const r = await api("/api/plus/portal", { method: "POST" });
@@ -170,7 +188,7 @@ async function managePlan() {
   if (r.ok && r.data.url) location.href = r.data.url; else toast(r.data.error || "Couldn't open your plan just now.", true);
 }
 const THEME_NAMES = ["Runway blue", "Golden hour", "Aurora", "Twilight", "Rose", "Arctic"];
-const STYLE_NAMES = { none: "Classic", battle: "Airline battle", spot: "Spot the plane", records: "Record check" };
+const STYLE_NAMES = { none: "Classic", battle: "Airline battle", spot: "Spot the plane", records: "Record check", birthday: "🎂 Birthday" };
 let msTimer = null;
 async function renderMyShorts() {
   const r = await api("/api/myshort");
@@ -187,6 +205,7 @@ async function renderMyShorts() {
   else if (d.plus.active) { $("plan-btn").hidden = true; }
   else { $("plan-btn").textContent = "Get Plus ✨"; $("plan-btn").onclick = () => (location.href = "/plus"); }
   renderSmartAlerts(d);
+  renderBirthday(d);
   $("ms-locked").hidden = d.plus.active;
   $("ms-form").hidden = !d.plus.active;
   if (!d.plus.active) return;

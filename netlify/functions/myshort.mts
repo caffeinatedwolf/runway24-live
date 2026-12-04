@@ -24,7 +24,7 @@ const PER_DAY_ALL = 60 // across everyone, to protect GitHub minutes
 const CHUNK = 3 * 1024 * 1024
 const MAX_SIZE = 40 * 1024 * 1024
 const RANGE_MAX = 4 * 1024 * 1024 // a single response stays under Netlify's 6 MB limit
-const STYLES = ["none", "battle", "spot", "records"]
+const STYLES = ["none", "battle", "spot", "records"] // "birthday" is made by the birthday job only
 const THEMES = 6
 const store = () => getStore({ name: "myshorts", consistency: "strong" })
 const json = (d: unknown, status = 200) => Response.json(d, { status, headers: { "cache-control": "no-store" } })
@@ -40,7 +40,7 @@ async function listMine(userId: number) {
 }
 async function usedThisMonth(userId: number) {
   const [r] = await db().sql<any>`SELECT COUNT(*)::int AS n FROM my_shorts
-    WHERE user_id = ${userId} AND status <> 'failed' AND created_at >= date_trunc('month', NOW())`
+    WHERE user_id = ${userId} AND status <> 'failed' AND style <> 'birthday' AND created_at >= date_trunc('month', NOW())`
   return r.n as number
 }
 
@@ -173,6 +173,24 @@ export default async (req: Request, context: Context) => {
       return json({ error: "Couldn't start your Short just now. Please try again soon." }, 503)
     }
     return json({ ok: true, id: sid })
+  }
+
+  // Birthday Short settings: day and month only, plus the airport
+  if (action === "birthday") {
+    if (req.method === "GET") {
+      const [b] = await db().sql<any>`SELECT birthday_day AS day, birthday_month AS month, birthday_airport AS airport FROM users WHERE id = ${user.id}`
+      return json(b || {})
+    }
+    if (req.method === "POST") {
+      if (!plus.active) return json({ error: "The Birthday Short is part of Runway 24 Plus." }, 402)
+      const b = await req.json().catch(() => ({}))
+      if (b.clear) { await db().sql`UPDATE users SET birthday_day = NULL, birthday_month = NULL, birthday_airport = NULL WHERE id = ${user.id}`; return json({ ok: true }) }
+      const day = Number(b.day), month = Number(b.month), airport = String(b.airport || "").toUpperCase()
+      const valid = month >= 1 && month <= 12 && day >= 1 && day <= new Date(Date.UTC(2024, month, 0)).getUTCDate()
+      if (!valid || !AIRPORTS[airport]) return json({ error: "Pick a day, month and airport." }, 400)
+      await db().sql`UPDATE users SET birthday_day = ${day}, birthday_month = ${month}, birthday_airport = ${airport} WHERE id = ${user.id}`
+      return json({ ok: true })
+    }
   }
 
   if (action === "item" && req.method === "DELETE" && /^[a-f0-9]{32}$/.test(id || "")) {

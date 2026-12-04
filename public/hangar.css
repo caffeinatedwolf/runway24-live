@@ -146,3 +146,10 @@
 .sa-table td { padding: 6px 4px; border-bottom: 1px solid var(--line); }
 .sa-table td:not(:first-child), .sa-table th:not(:first-child) { text-align: center; width: 110px; }
 #sa-save { background: #f2c94c; color: #1a1400; font-weight: 700; border: 0; border-radius: 10px; padding: 10px 14px; cursor: pointer; }
+.bday { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.bday h3 { margin: 0 0 4px; font-size: 16px; }
+.bday .fine { font-size: 12px; color: var(--muted); margin: 4px 0 8px; }
+.bd-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.bd-row select { background: var(--bg, #010c24); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: inherit; }
+#bd-save { background: #f2c94c; color: #1a1400; font-weight: 700; border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+.bd-row .link { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; }

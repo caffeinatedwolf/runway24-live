@@ -16,6 +16,7 @@ const root = new URL("..", import.meta.url).pathname
 const BASE = process.env.R24_BASE || "https://runway24.live"
 // "Your own Short" (Runway 24 Plus): R24_FOR puts the member's name on the title card and the end card.
 // Letters, numbers, spaces and a little punctuation only, so nothing odd lands on screen.
+const BIRTHDAY = process.env.R24_BIRTHDAY === "1"
 const FOR_NAME = (process.env.R24_FOR || "").replace(/[^\p{L}\p{N} '.&-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 24)
 const [code = "AKL", dayArg, outArg] = process.argv.slice(2)
 const ap = loadAirports(root)[code]
@@ -416,7 +417,7 @@ function drawOutro(k) {
   else row(1100, hourName(busiest) + "–" + hourName((busiest + 1) % 24), C.cyan, `busiest hour (${perHour[busiest]} movements)`)
   if (spot) { g.fillStyle = "#ffd84d"; g.font = "700 46px 'DM Sans'"; g.fillText("Did you spot it?", 60, 1280); g.fillStyle = C.text; g.font = "500 40px 'DM Sans'"; g.fillText("Tell us in the comments", 60, 1336) }
   else if (rarest) { g.fillStyle = "#ffd84d"; g.font = "700 46px 'DM Sans'"; g.fillText("Rarest visitor", 60, 1280); g.fillStyle = C.text; g.font = "500 40px 'DM Sans'"; g.fillText(describe(rarest), 60, 1336) }
-  if (FOR_NAME) { g.fillStyle = "#ffd84d"; g.font = `700 ${fitFont(`Made for ${FOR_NAME}`, 700, 46, W - 120)}px 'DM Sans'`; g.fillText(`Made for ${FOR_NAME}`, 60, 1450) }
+  if (FOR_NAME) { const t = BIRTHDAY ? `Happy Birthday, ${FOR_NAME}!` : `Made for ${FOR_NAME}`; g.fillStyle = "#ffd84d"; g.font = `700 ${fitFont(t, 700, 46, W - 120)}px 'DM Sans'`; g.fillText(t, 60, 1450) }
   g.fillStyle = C.cyan; g.font = "700 56px 'DM Sans'"; g.fillText("Watch it live:", 60, 1560)
   g.fillStyle = C.text; g.font = "700 72px 'DM Sans'"; g.fillText("runway24.live", 60, 1645)
   g.fillStyle = C.muted; g.font = "500 38px 'DM Sans'"; g.fillText("Play today's Squawk quiz: runway24.live/squawk", 60, 1720)
@@ -494,12 +495,13 @@ for (let k = 0; k < HOOK_N; k++) {
   const pop = Math.min(1, k / 6) // headline pops in over the first 0.2 s
   if (special || FOR_NAME) {
     g.textAlign = "center"; g.font = "700 34px 'DM Sans'"
-    const badge = FOR_NAME ? [`MADE FOR ${FOR_NAME.toUpperCase()}`, special && SPECIAL_BADGE[special].replace("SPECIAL · ", "")].filter(Boolean).join(" · ") : SPECIAL_BADGE[special]
+    const badge = FOR_NAME && BIRTHDAY ? `🎂 FOR ${FOR_NAME.toUpperCase()}'S BIRTHDAY`.replace("🎂 ", "") : FOR_NAME ? [`MADE FOR ${FOR_NAME.toUpperCase()}`, special && SPECIAL_BADGE[special].replace("SPECIAL · ", "")].filter(Boolean).join(" · ") : SPECIAL_BADGE[special]
     g.font = `700 ${fitFont(badge, 700, 34, W - 120)}px 'DM Sans'`
     const bwid = g.measureText(badge).width + 48
     g.fillStyle = "#ffd84d"; g.fillRect(W / 2 - bwid / 2, 96, bwid, 58); g.fillStyle = "#1a1300"; g.fillText(badge, W / 2, 137)
   }
-  const [line1, line2] = spot ? ["Can you spot", `the ${shortType(spot.type)}?`]
+  const [line1, line2] = BIRTHDAY ? ["Happy Birthday!", `${arrivals + departures} flights on your day`]
+    : spot ? ["Can you spot", `the ${shortType(spot.type)}?`]
     : battle ? [`${battle.A.name}`, `vs ${battle.B.name}`]
     : record ? [record.rank === 1 ? "Record day!" : `#${record.rank} busiest day`, `${record.total} flights`]
     : [`${arrivals + departures} flights`, `in ${MAIN_S} seconds`]

@@ -93,6 +93,12 @@
           <p class="fine">Uses the last 24 hours we've recorded. Takes about 10 minutes; we'll email you when it's ready. If a style can't be made that day (say, no wide-body visited), you get a Classic one.</p>
         </form>
         <div class="ms-list" id="ms-list"></div>
+        <div class="bday" id="bday" hidden>
+          <h3>🎂 Birthday Short</h3>
+          <p class="fine">Every plane at your airport on your birthday, with a Happy Birthday title card, made for you the morning after. We only ask for the day and month, never the year. It doesn't count towards your 10.</p>
+          <div class="bd-row"><select id="bd-day" aria-label="Day"></select><select id="bd-month" aria-label="Month"></select><select id="bd-airport" aria-label="Airport"></select><button type="button" id="bd-save">Save</button><button type="button" id="bd-clear" class="link" hidden>Remove</button></div>
+          <p class="fine" id="bd-state"></p>
+        </div>
       </section>
 
       <section class="myshort smart" id="smart-alerts" hidden>

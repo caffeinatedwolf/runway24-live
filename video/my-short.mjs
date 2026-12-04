@@ -42,7 +42,8 @@ try {
   const out = `${root}video/out/my-${id}.mp4`
   await run("node", [`${root}video/backdrop.mjs`, job.airport, `${root}video/out/${job.airport}-map.png`])
   await run("node", ["--expose-gc", `${root}video/render.mjs`, job.airport, job.when || "last24", out], {
-    R24_FOR: job.name || "", R24_THEME: String(job.theme ?? 0), R24_SPECIAL: job.style || "none", R24_CRF: "23",
+    R24_FOR: job.name || "", R24_THEME: String(job.theme ?? 0), R24_SPECIAL: job.style === "birthday" ? "none" : job.style || "none", R24_CRF: "23",
+    R24_BIRTHDAY: job.style === "birthday" ? "1" : "",
   })
   const buf = readFileSync(out)
   const stats = JSON.parse(readFileSync(out.replace(/\.mp4$/, ".json"), "utf8"))
