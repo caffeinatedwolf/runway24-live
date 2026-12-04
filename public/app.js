@@ -1244,7 +1244,30 @@
     renderReplay(true);
     setTimeout(() => selectPlane(hex), 50);
   }
-  for (const id of ["board", "notable"]) {
+  // ---------- go-arounds and diversions (found by the server every 5 minutes) ----------
+  let evTimer = null;
+  async function loadEvents(code) {
+    clearTimeout(evTimer);
+    evTimer = setTimeout(() => loadEvents(state.airport), 2 * 60 * 1000);
+    let d = null;
+    try { const r = await fetch(`/api/events/${code}`); if (r.ok) d = await r.json(); } catch {}
+    if (code !== state.airport) return;
+    const el = $("events");
+    if (!d) { el.innerHTML = `<li class="empty">Couldn't load just now.</li>`; return; }
+    const tz = AIRPORTS[code].tz || DEFAULT_TZ;
+    const dayOf = (t) => new Date(t * 1000).toLocaleDateString("en-CA", { timeZone: tz });
+    const today = dayOf(Date.now() / 1000);
+    const items = [
+      ...d.goarounds.map((g) => ({ ...g, kind: "ga" })),
+      ...d.diversions.map((v) => ({ ...v, kind: "dv" })),
+    ].sort((a, b) => b.t - a.t);
+    const nToday = items.filter((i) => dayOf(i.t) === today);
+    if (!items.length) { el.innerHTML = `<li class="empty">None in the last 7 days. Go-arounds and diversions show up here within a few minutes.</li>`; return; }
+    const head = `<li class="ev-sum"><b>${nToday.filter((i) => i.kind === "ga").length}</b> go-around${nToday.filter((i) => i.kind === "ga").length === 1 ? "" : "s"} and <b>${nToday.filter((i) => i.kind === "dv").length}</b> diversion${nToday.filter((i) => i.kind === "dv").length === 1 ? "" : "s"} today</li>`;
+    el.innerHTML = head + items.slice(0, 8).map((i) => `<li data-hex="${esc(i.hex)}" data-t="${i.t}"><span class="ev-ico ${i.kind}">${i.kind === "ga" ? "↻" : "↪"}</span><span><b>${esc(i.cs)}</b> ${R24.badge(i.cs, true)}<small>${esc(R24.typeName(i.type) || i.type || "")}</small><br><small class="why">${i.kind === "ga" ? `Go-around, runway ${esc(i.rwy)}${i.low ? `, down to ~${i.low} ft` : ""}` : `Diverted here, was going to ${esc(i.toCity || i.to)}`}</small></span><span class="when">${dayOf(i.t) === today ? "" : new Date(i.t * 1000).toLocaleDateString("en-NZ", { weekday: "short", timeZone: tz }) + " "}${new Date(i.t * 1000).toLocaleTimeString("en-NZ", { hour: "numeric", minute: "2-digit", timeZone: tz })}</span></li>`).join("");
+  }
+
+  for (const id of ["board", "notable", "events"]) {
     $(id).addEventListener("click", (e) => {
       const row = e.target.closest("[data-hex]");
       if (row) jumpTo(row.dataset.hex, Number(row.dataset.t));
@@ -1709,6 +1732,7 @@
     state.airport = code;
     window.r24t?.("airport", code);
     loadWeather(code);
+    loadEvents(code);
     try { localStorage.setItem(LAST_KEY, code); } catch {}
     const curBtn = $("airports").querySelector(".ap-current");
     if (curBtn) { curBtn.querySelector("b").textContent = code; curBtn.querySelector("span").textContent = AIRPORTS[code].name; }

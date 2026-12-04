@@ -149,6 +149,20 @@ async function render() {
 }
 
 // ---------- Your own Short (Plus) ----------
+async function renderSmartAlerts(d) {
+  $("smart-alerts").hidden = false;
+  $("sa-locked").hidden = d.plus.active; $("sa-form").hidden = !d.plus.active;
+  if (!d.plus.active || $("sa-rows").children.length) return;
+  const r = await api("/api/plus-alerts");
+  const mine = new Map((r.ok ? r.data.airports : []).map((a) => [a.airport, a]));
+  $("sa-rows").innerHTML = d.airports.map((a) => { const m = mine.get(a.code);
+    return `<tr data-ap="${a.code}"><td>${esc(a.name)} <small>${a.code}</small></td><td><input type="checkbox" data-k="goarounds"${m?.goarounds ? " checked" : ""} aria-label="Go-arounds at ${esc(a.name)}"></td><td><input type="checkbox" data-k="diversions"${m?.diversions ? " checked" : ""} aria-label="Diversions at ${esc(a.name)}"></td></tr>`; }).join("");
+}
+$("sa-save").addEventListener("click", async () => {
+  const airports = [...$("sa-rows").querySelectorAll("tr")].map((tr) => ({ airport: tr.dataset.ap, goarounds: tr.querySelector('[data-k="goarounds"]').checked, diversions: tr.querySelector('[data-k="diversions"]').checked })).filter((a) => a.goarounds || a.diversions);
+  const r = await api("/api/plus-alerts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ airports }) });
+  toast(r.ok ? `✈ Alerts saved for ${airports.length} airport${airports.length === 1 ? "" : "s"}.` : r.data.error || "Couldn't save.", !r.ok);
+});
 async function managePlan() {
   $("plan-btn").disabled = true;
   const r = await api("/api/plus/portal", { method: "POST" });
@@ -172,6 +186,7 @@ async function renderMyShorts() {
   if (d.plus.active && d.plus.kind !== "comp" && d.plus.kind !== "founding") { $("plan-btn").textContent = "Manage my plan"; $("plan-btn").onclick = managePlan; }
   else if (d.plus.active) { $("plan-btn").hidden = true; }
   else { $("plan-btn").textContent = "Get Plus ✨"; $("plan-btn").onclick = () => (location.href = "/plus"); }
+  renderSmartAlerts(d);
   $("ms-locked").hidden = d.plus.active;
   $("ms-form").hidden = !d.plus.active;
   if (!d.plus.active) return;
@@ -197,6 +212,7 @@ async function renderMyShorts() {
   }).join("");
   clearTimeout(msTimer);
   if (d.shorts.some((s) => s.status === "queued" || s.status === "rendering")) msTimer = setTimeout(renderMyShorts, 20000);
+  if (location.hash === "#smart-alerts") { $("smart-alerts").scrollIntoView({ behavior: "smooth" }); history.replaceState(null, "", location.pathname); }
   if (location.hash === "#my-shorts") { $("my-shorts").scrollIntoView({ behavior: "smooth" }); history.replaceState(null, "", location.pathname); }
 }
 $("ms-form").addEventListener("submit", async (e) => {

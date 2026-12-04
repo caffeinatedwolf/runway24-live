@@ -413,3 +413,10 @@ body.apb-open { overflow: hidden; }
 .wx-flag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: #ff5c7a; color: #1a0006; font-size: 10px; letter-spacing: .08em; }
 .wx-raw { display: block; margin-top: 8px; font-size: 11px; color: var(--muted); white-space: normal; word-break: break-word; }
 .wx-grid b.warn { color: #f2c94c; } .wx-grid b.bad { color: #ff5c7a; }
+
+/* go-arounds & diversions */
+.events .ev-sum { display: block; color: var(--muted); font-size: 12px; padding-bottom: 4px; cursor: default; }
+.events .ev-sum b { color: var(--text); }
+.ev-ico { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; font-weight: 800; font-size: 15px; }
+.ev-ico.ga { background: #ff9a3c22; color: #ff9a3c; }
+.ev-ico.dv { background: #a98bff22; color: #a98bff; }

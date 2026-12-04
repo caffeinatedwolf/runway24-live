@@ -141,3 +141,8 @@
 .plan-btn { background: none; border: 1px solid #f2c94c; color: #f2c94c; border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; }
 .plan-btn:hover { background: #f2c94c22; }
 .ms-locked a { color: #f2c94c; }
+.sa-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 14px; }
+.sa-table th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.sa-table td { padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.sa-table td:not(:first-child), .sa-table th:not(:first-child) { text-align: center; width: 110px; }
+#sa-save { background: #f2c94c; color: #1a1400; font-weight: 700; border: 0; border-radius: 10px; padding: 10px 14px; cursor: pointer; }
