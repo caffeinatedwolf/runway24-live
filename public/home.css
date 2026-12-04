@@ -163,3 +163,9 @@ a.card:hover { border-color: var(--acc); color: var(--text); }
 .support .heart { font-size: 34px; color: var(--gold); line-height: 1; }
 .btn.tip { background: var(--gold); color: #1a1400; }
 .btn.tip:hover { color: #1a1400; }
+
+/* Santa's on our radar (18-25 Dec) */
+.santa-banner { display: flex; align-items: center; gap: 14px; margin-top: 18px; margin-bottom: 18px; padding: 14px 18px; border-radius: 14px; background: linear-gradient(90deg, #3a0712, #081734 70%); border: 1px solid #ffd84d66; color: var(--text); text-decoration: none; }
+.santa-banner b { color: #ffd84d; }
+.santa-banner .cd { margin-left: auto; font: 700 18px "JetBrains Mono", monospace; color: #ffd84d; white-space: nowrap; }
+.santa-banner span.e { font-size: 30px; }

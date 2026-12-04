@@ -411,6 +411,7 @@
   const ap0 = AIRPORTS[state.airport];
   const map = L.map("map", { zoomControl: false, attributionControl: true, preferCanvas: false, zoomSnap: 0.5 })
     .setView([ap0.lat, ap0.lon], ap0.zoom);
+  window.R24MAP = map; // for seasonal extras (santa.js)
   L.control.zoom({ position: "topright" }).addTo(map);
 
   // ---------- "Where am I": the visitor's own position, from their device. Never sent to us. ----------
@@ -1731,6 +1732,8 @@
 
   async function selectAirport(code, mode) {
     state.airport = code;
+    window.R24AIRPORT = AIRPORTS[code];
+    document.dispatchEvent(new CustomEvent("r24:airport", { detail: AIRPORTS[code] }));
     window.r24t?.("airport", code);
     loadWeather(code);
     loadEvents(code);

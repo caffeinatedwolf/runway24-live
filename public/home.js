@@ -120,4 +120,31 @@
     } catch { ok.textContent = "Couldn't count that vote just now. Try again in a minute."; }
     ok.hidden = false;
   });
+
+  // ---- Santa's on our radar: countdown to SANTA1's pass at the nearest airport (18-25 Dec, or ?santa)
+  (() => {
+    const el = document.getElementById("santa-banner");
+    if (!el) return;
+    const force = /[?&]santa\b/.test(location.search);
+    const nz = new Intl.DateTimeFormat("en-CA", { timeZone: "Pacific/Auckland", month: "numeric", day: "numeric" }).formatToParts(new Date()).reduce((o, p) => ((o[p.type] = Number(p.value)), o), {});
+    if (!force && !(nz.month === 12 && nz.day >= 18 && nz.day <= 25)) return;
+    const card = near[0] || cards.find((c) => c.dataset.code === "AKL") || cards[0];
+    const tz = card.dataset.tz, name = card.dataset.name, code = card.dataset.code;
+    // when is 23:45 on 24 Dec at that airport, in real time?
+    const year = new Date().getUTCFullYear();
+    const guess = Date.UTC(year, 11, 24, 23, 45);
+    const off = (() => { const p = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(new Date(guess)).reduce((o, x) => ((o[x.type] = Number(x.value)), o), {});
+      return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - guess; })();
+    const eta = guess - off;
+    el.href = `/live#${code.toLowerCase()}`;
+    const draw = () => {
+      const ms = eta - Date.now();
+      let txt;
+      if (ms > 0) { const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000), m = Math.floor((ms % 3600000) / 60000); txt = d ? `${d}d ${h}h ${m}m` : `${h}h ${m}m`; }
+      else if (ms > -30 * 60000) txt = "Overhead now!";
+      else txt = "Delivered 🎁";
+      el.innerHTML = `<span class="e">🎅</span><span><b>Santa's on our radar.</b> SANTA1 is due over ${name} on Christmas Eve, around midnight local time. Watch for him on the live map!</span><span class="cd">${txt}</span>`;
+    };
+    el.hidden = false; draw(); setInterval(draw, 30000);
+  })();
 })();
