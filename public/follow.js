@@ -53,6 +53,7 @@
   try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && Date.now() - s.at < 18 * 3600e3) path = s.path; } catch {}
   flown.setLatLngs(path.map((p) => [p[1], p[2]]));
 
+  const NOTE = $("f-note").textContent;
   let route, navaids, beacons = [], first = true, last = null;
 
   async function lookupRoute(cs) {
@@ -123,7 +124,8 @@
         if (first) { map.setView([lat, lon], 7); first = false; }
         else if ($("f-keep").checked && !map.getBounds().pad(-0.2).contains([lat, lon])) map.panTo([lat, lon]);
         render();
-        $("f-note").classList.remove("warn");
+        $("f-note").classList.toggle("warn", !!j.approx);
+        $("f-note").textContent = j.approx ? "Position approximate: this aircraft doesn't broadcast its GPS position, so it's worked out by receivers on the ground and can lag by a few minutes." : NOTE;
       } else if (!last) {
         $("f-cs").textContent = "Not in the air right now";
         $("f-op").textContent = "We'll keep looking. It shows up here as soon as a receiver hears it.";

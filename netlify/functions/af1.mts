@@ -1,5 +1,5 @@
 import type { Config } from "@netlify/functions"
-import { compact } from "../lib/adsb.mts"
+import { approxRow } from "../lib/adsb.mts"
 
 // Air Force One watch: /api/af1 -> is anything flying with the callsign AF1 right now?
 // "Air Force One" is the callsign of whichever US Air Force aircraft the President is aboard, so we watch
@@ -12,11 +12,13 @@ export default async () => {
   try {
     const res = await fetch("https://api.adsb.lol/v2/callsign/AF1", { headers: UA, signal: AbortSignal.timeout(6000) })
     if (!res.ok) throw new Error(`adsb.lol ${res.status}`)
-    const snap = compact(await res.json())
-    const row = snap.rows.find((r) => r[1].trim().toUpperCase() === "AF1" && r[4] != null) // airborne only
-    if (!row) return Response.json({ up: false, t: snap.t }, { headers: cache })
-    const [hex, cs, lat, lon, alt, gs, trk] = row
-    return Response.json({ up: true, t: snap.t, hex, cs, lat, lon, alt, gs, trk }, { headers: cache })
+    const raw = await res.json()
+    const t = Math.round(Number(raw.now ?? Date.now()) / 1000)
+    // airborne and heard in the last minute; its position is often estimated, as it doesn't broadcast one
+    const a = (raw.ac ?? []).find((x: any) => (x.flight ?? "").trim().toUpperCase() === "AF1" && approxRow(x))
+    if (!a) return Response.json({ up: false, t }, { headers: cache })
+    const [hex, cs, lat, lon, alt, gs, trk] = approxRow(a)!
+    return Response.json({ up: true, t, hex, cs, lat, lon, alt, gs, trk, approx: a.lat == null }, { headers: cache })
   } catch (e) {
     console.warn("af1:", String(e))
     return Response.json({ up: false, error: true }, { status: 200, headers: { "cache-control": "no-store" } })

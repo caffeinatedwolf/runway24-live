@@ -130,7 +130,7 @@
         const d = await (await fetch("/api/af1")).json();
         if (!d.up) { el.hidden = true; return; }
         el.href = `/follow/${d.hex}`;
-        el.innerHTML = `<span class="e">🇺🇸</span><span><b>Air Force One is in the air.</b> ${Number(d.alt).toLocaleString()} ft, ${d.gs} kt. Follow it live on the map.</span><span class="cd">Follow →</span>`;
+        el.innerHTML = `<span class="e">🇺🇸</span><span><b>Air Force One is in the air.</b> ${Number(d.alt).toLocaleString()} ft${d.gs ? `, ${d.gs} kt` : ""}. Follow it live on the map.</span><span class="cd">Follow →</span>`;
         el.onclick = () => window.r24t?.("feature", "af1");
         el.hidden = false;
       } catch {}

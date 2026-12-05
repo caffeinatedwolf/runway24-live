@@ -57,6 +57,19 @@ async function fromFlyItaly(lat: number, lon: number, nm: number, timeoutMs: num
 }
 
 // readsb records -> the compact rows the map and recorder use
+// For aircraft that don't broadcast their own position (Air Force One, many military jets): if we're still
+// hearing it, use its last estimated position (up to 20 minutes old) or the rough area receivers put it in.
+// Same privacy rule as compact(): PIA / LADD aircraft are never returned.
+export function approxRow(a: any): (Row & { length: 8 }) | null {
+  if (!a?.hex || ((a.dbFlags ?? 0) & PRIVACY_FLAGS) || (a.seen ?? 99) > 60) return null
+  const alt = a.alt_baro === "ground" ? null : Number(a.alt_baro ?? a.alt_geom)
+  if (alt == null || !isFinite(alt)) return null
+  const lp = a.lastPosition && (a.lastPosition.seen_pos ?? 9999) < 1200 ? a.lastPosition : null
+  const lat = a.lat ?? lp?.lat ?? a.rr_lat, lon = a.lon ?? lp?.lon ?? a.rr_lon
+  if (lat == null || lon == null) return null
+  return [a.hex, (a.flight ?? "").trim() || (a.r ?? "") || a.hex.toUpperCase(), r4(lat), r4(lon), Math.round(alt), Math.round(a.gs ?? 0), Math.round(a.track ?? 0), Math.round(a.baro_rate ?? 0)]
+}
+
 export function compact(data: any): Snapshot {
   // adsb.lol gives "now" in milliseconds, FlyItalyADSB in seconds
   const now = Number(data.now ?? Date.now())
