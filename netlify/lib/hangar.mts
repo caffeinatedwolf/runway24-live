@@ -58,7 +58,7 @@ const FLEETS: { id: string; name: string; airline: string; regPrefix?: string }[
   { id: "qfa", name: "Qantas fleet (seen in NZ)", airline: "QFA" },
 ]
 
-export async function buildHangar(sightings: Sighting[]) {
+export async function buildHangar(sightings: Sighting[], extra: { santaYears?: number[] } = {}) {
   const frames = new Set(sightings.map((s) => s.hex))
   const types = new Set(sightings.map((s) => s.type).filter(Boolean))
   const airlines = new Set(sightings.map((s) => s.airline).filter(Boolean))
@@ -116,6 +116,8 @@ export async function buildHangar(sightings: Sighting[]) {
     { id: "photo", name: "Shutterbug", desc: "Add a photo to a sighting", got: sightings.some((s) => s.has_photo) },
     { id: "twocity", name: "Two-city spotter", desc: "Spot at two different airports", got: new Set(sightings.map((s) => s.airport)).size >= 2 },
     { id: "owl", name: "Night owl", desc: "A sighting between 10 pm and 5 am", got: sightings.some((s) => { const h = nzHour(s.seen_at); return h >= 22 || h < 5 }) },
+    // Christmas Eve only: tap "I saw him!" on SANTA1's card during his pass over one of our airports
+    { id: "santa", name: "Santa spotter", desc: "Saw SANTA1 on Christmas Eve", got: (extra.santaYears || []).length > 0 },
   ]
 
   const rarest = [...bestByHex.values()].sort((a, b) => b.rarity - a.rarity)[0] || null

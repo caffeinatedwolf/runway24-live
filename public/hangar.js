@@ -3,7 +3,10 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const tier = (s) => (s >= 80 ? 4 : s >= 60 ? 3 : s >= 40 ? 2 : s >= 20 ? 1 : 0);
 const fmt = new Intl.DateTimeFormat("en-NZ", { timeZone: "Pacific/Auckland", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
-const BADGE_ICONS = { first: "🛬", ten: "🔟", fifty: "🎯", hundred: "💯", heavy: "🐋", rare: "💎", vrare: "🔮", unicorn: "🦄", brass: "🎖️", paint: "🎨", photo: "📸", twocity: "🗺️", owl: "🦉" };
+// Badge artwork: an image when one has been drawn (public/badges/<id>.svg), otherwise the emoji
+const BADGE_ART = { santa: "/santa/portrait.svg" };
+const badgeIcon = (id) => (BADGE_ART[id] ? `<img src="${BADGE_ART[id]}" alt="" width="32" height="32">` : BADGE_ICONS[id] || "🏅");
+const BADGE_ICONS = { santa: "🎅", first: "🛬", ten: "🔟", fifty: "🎯", hundred: "💯", heavy: "🐋", rare: "💎", vrare: "🔮", unicorn: "🦄", brass: "🎖️", paint: "🎨", photo: "📸", twocity: "🗺️", owl: "🦉" };
 
 function toast(msg, err = false) {
   const t = $("toast");
@@ -124,7 +127,7 @@ async function render() {
   if (rr) $("rarest").innerHTML = `<span class="rpill t${tier(rr.rarity)}">${rr.rarity}</span><div><b>Your rarest sighting: ${esc(rr.type)} <a class="dna" href="/aircraft/${encodeURIComponent(rr.reg || rr.hex)}">${esc(rr.reg || "DNA")}</a></b><small>${esc(rr.callsign || "")} at ${esc(rr.airport)} · ${fmt.format(new Date(rr.seen_at))} · ${esc(rr.rarity_label || "")}</small></div>`;
 
   $("badges").innerHTML = h.badges.map((b) =>
-    `<div class="badge-tile ${b.got ? "got" : ""}" title="${esc(b.desc)}"><i>${BADGE_ICONS[b.id] || "🏅"}</i><div><b>${esc(b.name)}</b><small>${esc(b.desc)}</small></div></div>`).join("");
+    `<div class="badge-tile ${b.got ? "got" : ""}" title="${esc(b.desc)}"><i>${badgeIcon(b.id)}</i><div><b>${esc(b.name)}</b><small>${esc(b.desc)}</small></div></div>`).join("");
 
   $("collections").innerHTML = h.collections.map((c) => {
     const pct = c.total ? (c.have / c.total) * 100 : 0;

@@ -54,6 +54,7 @@
 .badge-tile.got { opacity: 1; border-color: #00e5f566; }
 .badge-tile i { font-style: normal; font-size: 22px; filter: grayscale(1); }
 .badge-tile.got i { filter: none; }
+.badge-tile i img { display: block; width: 32px; height: 32px; }
 .badge-tile b { display: block; font-size: 13px; }
 .badge-tile small { color: var(--muted); font-size: 11px; }
 

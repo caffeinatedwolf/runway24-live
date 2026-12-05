@@ -37,8 +37,22 @@
     card.innerHTML = `<button aria-label="Close">×</button><img class="santa-face" src="/santa/portrait.svg" width="56" height="56" alt=""><b>SANTA1</b> <span class="sp">SUPER RARE</span>
       <dl><dt>Type</dt><dd>R9 reindeer sleigh</dd><dt>Registration</dt><dd>NP-HOHO</dd><dt>From</dt><dd>North Pole (NPOL)</dd>
       <dt>To</dt><dd>Everywhere</dd><dt>Altitude</dt><dd>2,412 ft (chimney height on approach)</dd><dt>Cargo</dt><dd>Lots</dd></dl>
-      <p>Spotted over ${ap.name} on Christmas Eve. Merry Christmas from Runway 24 Live! 🎄<br><small>Just for fun: not real flight data. The official tracker is at <a href="https://www.noradsanta.org" target="_blank" rel="noopener">noradsanta.org</a>.</small></p>`;
+      <p>Spotted over ${ap.name} on Christmas Eve. Merry Christmas from Runway 24 Live! 🎄<br><button class="santa-saw" type="button">🎅 I saw him! <small>add to My Hangar</small></button><span class="santa-msg"></span><br><small>Just for fun: not real flight data. The official tracker is at <a href="https://www.noradsanta.org" target="_blank" rel="noopener">noradsanta.org</a>.</small></p>`;
     card.querySelector("button").onclick = () => { card.remove(); card = null; };
+    // "I saw him!": the Santa spotter badge in My Hangar (the server only accepts it during his pass)
+    card.querySelector(".santa-saw").onclick = async (e) => {
+      const btn = e.currentTarget, msg = card.querySelector(".santa-msg");
+      btn.disabled = true;
+      try {
+        const r = await fetch("/api/hangar/santa", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ airport: ap.code }) });
+        const d = await r.json().catch(() => ({}));
+        if (r.status === 401) msg.innerHTML = `<a href="/hangar.html" target="_blank" rel="noopener">Sign in to My Hangar</a>, then tap again to collect the badge.`;
+        else if (r.ok) msg.innerHTML = d.already ? "Already in your hangar 🎄" : `Santa spotter badge added! <a href="/hangar.html">See it in My Hangar</a>`;
+        else msg.textContent = d.error || "Couldn't add that just now.";
+        window.r24t?.("feature", "santa-saw");
+      } catch { msg.textContent = "Couldn't add that just now."; }
+      btn.disabled = false;
+    };
     document.body.appendChild(card);
     window.r24t?.("feature", "santa");
   }
@@ -64,7 +78,7 @@
   .santa-card .sp{background:#ff4fa3;color:#fff;font:800 10px monospace;padding:2px 6px;border-radius:4px;margin-left:6px}
   .santa-card dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:8px 0}.santa-card dt{color:#8a9bb5}.santa-card dd{margin:0}
   .santa-card .santa-face{float:left;margin:0 10px 4px 0}.santa-card dl{clear:left}
-  .santa-icon img{display:block;pointer-events:auto}.santa-card a{color:#00e5f5}.santa-card small{color:#8a9bb5}`;
+  .santa-icon img{display:block;pointer-events:auto}.santa-card a{color:#00e5f5}.santa-card .santa-saw{display:block;width:100%;margin:6px 0 4px;padding:9px;border:0;border-radius:9px;background:#ffd84d;color:#1a1400;font:700 14px Inter,system-ui,sans-serif;cursor:pointer}.santa-card .santa-saw small{color:#5a4a00;font-weight:500}.santa-card .santa-msg{display:block;font-size:13px;margin-bottom:4px}.santa-card small{color:#8a9bb5}`;
   document.head.appendChild(css);
   document.addEventListener("r24:airport", () => { if (marker) { marker.remove(); trail?.remove(); marker = trail = null; } tick(); });
   timer = setInterval(tick, 1000);

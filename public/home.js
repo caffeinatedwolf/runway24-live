@@ -65,7 +65,10 @@
       const slug = bc.dataset.code.toLowerCase(), hero = document.querySelector(".hero-map");
       hero.href = `/live#${slug}`;
       hero.setAttribute("aria-label", `Open ${bc.dataset.name} live`);
-      hero.querySelector("img").src = `/og/${slug}.png`;
+      // airports added recently may not have their picture yet: fall back to Heathrow's
+      const img = hero.querySelector("img");
+      img.onerror = () => { img.onerror = null; img.src = "/og/lhr.png"; };
+      img.src = `/og/${slug}.png`;
       hero.querySelector("img").alt = `A day of flights around ${bc.dataset.name}`;
       hero.querySelector(".tag b").textContent = bc.dataset.code;
       hero.querySelector(".tag b").nextSibling.textContent = ` ${bc.dataset.name} · `;

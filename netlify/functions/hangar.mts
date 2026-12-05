@@ -1,6 +1,7 @@
 import type { Config, Context } from "@netlify/functions"
 import { getStore } from "@netlify/blobs"
 import { currentUser, db } from "../lib/auth.mts"
+import { AIRPORTS } from "../lib/airports.mts"
 import { airlineOf, buildHangar, scoreAt, verifySighting } from "../lib/hangar.mts"
 
 // GET    /api/hangar                    -> your sightings, collections, badges, level
@@ -8,7 +9,18 @@ import { airlineOf, buildHangar, scoreAt, verifySighting } from "../lib/hangar.m
 // DELETE /api/hangar/sightings/:id
 // PUT    /api/hangar/photo/:id          (image body, max 5 MB) -> attach a private photo
 // GET    /api/hangar/photo/:id          -> your photo (only you can see it)
+// POST   /api/hangar/santa              {airport} -> "I saw SANTA1!" (only during his Christmas Eve pass)
 const photos = () => getStore({ name: "photos" })
+const santaStore = () => getStore({ name: "santa", consistency: "strong" })
+// SANTA1 passes each airport from 23:45 on 24 Dec to 00:15 on 25 Dec, local time (public/santa.js);
+// sightings are open from 23:40 to 00:30 to allow for slow phones. SANTA_TEST=1 opens it any time.
+function santaOpen(tz: string) {
+  if (Netlify.env.get("SANTA_TEST") === "1") return true
+  const p: any = {}
+  for (const x of new Intl.DateTimeFormat("en-CA", { timeZone: tz, month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(new Date())) p[x.type] = Number(x.value)
+  const m = p.hour * 60 + p.minute
+  return p.month === 12 && ((p.day === 24 && m >= 23 * 60 + 40) || (p.day === 25 && m < 30))
+}
 const MAX_PHOTO = 5 * 1024 * 1024
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]
 const json = (d: unknown, status = 200) => Response.json(d, { status, headers: { "cache-control": "no-store" } })
@@ -25,7 +37,22 @@ export default async (req: Request, context: Context) => {
       FROM sightings WHERE user_id = ${user.id} ORDER BY seen_at DESC LIMIT 2000`
     // A blank callsign reached us as "@@@@@@@@" before 3 Dec 2026: show those by registration instead
     for (const s of sightings) if (s.callsign && !s.callsign.replace(/@/g, "").trim()) s.callsign = null
-    return json({ user: { name: user.name || user.email.split("@")[0], email: user.email }, sightings, ...(await buildHangar(sightings)) })
+    const santa = ((await santaStore().get(`u/${user.id}`, { type: "json" })) as { years: number[] } | null) || { years: [] }
+    return json({ user: { name: user.name || user.email.split("@")[0], email: user.email }, sightings, santa, ...(await buildHangar(sightings, { santaYears: santa.years })) })
+  }
+
+  if (section === "santa" && req.method === "POST") {
+    let body: any = {}
+    try { body = await req.json() } catch {}
+    const ap = AIRPORTS[String(body.airport || "").toUpperCase()]
+    if (!ap) return json({ error: "Unknown airport." }, 400)
+    if (!santaOpen(ap.tz)) return json({ error: `Santa sightings open when SANTA1 is over ${ap.name}: around midnight on Christmas Eve, local time.` }, 422)
+    const key = `u/${user.id}`, year = new Date().getUTCFullYear()
+    const have = ((await santaStore().get(key, { type: "json" })) as { years: number[]; airports?: Record<string, string> } | null) || { years: [], airports: {} }
+    if (have.years.includes(year)) return json({ ok: true, already: true })
+    have.years.push(year); have.airports = { ...(have.airports || {}), [year]: ap.code }
+    await santaStore().setJSON(key, have)
+    return json({ ok: true, badge: "santa" })
   }
 
   if (section === "sightings" && req.method === "POST" && !id) {
