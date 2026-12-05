@@ -175,3 +175,8 @@ a.card:hover { border-color: var(--acc); color: var(--text); }
 @media (max-width: 640px) { .af1-banner { flex-wrap: wrap; } .af1-banner .cd { margin-left: 0; } }
 .santa-banner span.e { font-size: 28px; }
 .santa-banner img.e { flex: none; width: 44px; height: 44px; }
+
+/* signed-in button (me.js) */
+.me-in { white-space: nowrap; }
+.me-gold { color: #f2c94c !important; border-color: #f2c94c66 !important; }
+.me-plus { font-style: normal; font: 800 9px ui-monospace, monospace; background: #00e5f5; color: #011030; padding: 1px 4px; border-radius: 3px; margin-left: 4px; vertical-align: 1px; }

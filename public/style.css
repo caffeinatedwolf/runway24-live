@@ -428,3 +428,9 @@ body.apb-open { overflow: hidden; }
 .ev-ico { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; font-weight: 800; font-size: 15px; }
 .ev-ico.ga { background: #ff9a3c22; color: #ff9a3c; }
 .ev-ico.dv { background: #a98bff22; color: #a98bff; }
+
+/* signed-in button (me.js) */
+.me-in { white-space: nowrap; }
+.me-gold { color: #f2c94c !important; border-color: #f2c94c66 !important; }
+.me-plus { font-style: normal; font: 800 9px var(--mono); background: var(--sign); color: var(--on-sign); padding: 1px 4px; border-radius: 3px; margin-left: 4px; vertical-align: 1px; }
+.hangar-link .me-plus { background: #011030; color: #00e5f5; }

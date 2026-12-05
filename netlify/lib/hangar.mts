@@ -58,6 +58,9 @@ const FLEETS: { id: string; name: string; airline: string; regPrefix?: string }[
   { id: "qfa", name: "Qantas fleet (seen in NZ)", airline: "QFA" },
 ]
 
+export const rankFor = (level: number) =>
+  level >= 18 ? "Legend" : level >= 12 ? "Chief Pilot" : level >= 8 ? "Senior Captain" : level >= 5 ? "Captain" : level >= 3 ? "First Officer" : "Cadet"
+
 export async function buildHangar(sightings: Sighting[], extra: { santaYears?: number[] } = {}) {
   const frames = new Set(sightings.map((s) => s.hex))
   const types = new Set(sightings.map((s) => s.type).filter(Boolean))
@@ -72,7 +75,8 @@ export async function buildHangar(sightings: Sighting[], extra: { santaYears?: n
   points += 5 * sightings.filter((s) => s.has_photo).length
   const level = Math.floor(Math.sqrt(points / 50)) + 1
   const nextAt = 50 * level * level
-  const title = level >= 18 ? "Legend" : level >= 12 ? "Ace spotter" : level >= 8 ? "Aviation enthusiast" : level >= 5 ? "Enthusiast" : level >= 3 ? "Spotter" : "Fence watcher"
+  // pilot ranks (5 Dec 2026): shown in My Hangar and on the sign-in button once signed in
+  const title = rankFor(level)
 
   // families
   const collections: any[] = FAMILIES.map((f) => ({

@@ -38,7 +38,9 @@ export default async (req: Request, context: Context) => {
     // A blank callsign reached us as "@@@@@@@@" before 3 Dec 2026: show those by registration instead
     for (const s of sightings) if (s.callsign && !s.callsign.replace(/@/g, "").trim()) s.callsign = null
     const santa = ((await santaStore().get(`u/${user.id}`, { type: "json" })) as { years: number[] } | null) || { years: [] }
-    return json({ user: { name: user.name || user.email.split("@")[0], email: user.email }, sightings, santa, ...(await buildHangar(sightings, { santaYears: santa.years })) })
+    // the founder's account (FOUNDER_EMAILS, else ADMIN_EMAILS) shows "★ Founder" instead of a rank
+    const founders = (Netlify.env.get("FOUNDER_EMAILS") || Netlify.env.get("ADMIN_EMAILS") || "").toLowerCase().split(",").map((x) => x.trim())
+    return json({ user: { name: user.name || user.email.split("@")[0], email: user.email, founder: founders.includes(user.email.toLowerCase()) }, sightings, santa, ...(await buildHangar(sightings, { santaYears: santa.years })) })
   }
 
   if (section === "santa" && req.method === "POST") {

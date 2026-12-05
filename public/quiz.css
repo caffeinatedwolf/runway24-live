@@ -37,3 +37,5 @@
 .q-board li.you { color: var(--sign); font-weight: 700; }
 .q-board li b { font-family: var(--mono); }
 @media (max-width: 600px) { .q-opts { grid-template-columns: 1fr; } }
+.lb-tag { font-style: normal; font: 800 10px var(--mono, monospace); color: #f2c94c; margin-left: 4px; letter-spacing: .04em; }
+.lb-tag.founder { background: linear-gradient(90deg, #f2c94c, #ffe9a3); color: #1a1400; padding: 1px 5px; border-radius: 4px; }

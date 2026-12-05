@@ -159,7 +159,7 @@
     if (!d.top.length) return;
     $("q-board").hidden = false;
     $("q-board").innerHTML = `<h2>Today's leaderboard <small>${d.players} spotter${d.players === 1 ? "" : "s"} played</small></h2>
-      <ol>${d.top.map((t, i) => `<li class="${t.you ? "you" : ""}"><span>${i + 1}. ${esc(t.name)}${t.you ? " (you)" : ""}</span><b>${t.score}/5</b></li>`).join("")}</ol>`;
+      <ol>${d.top.map((t, i) => `<li class="${t.you ? "you" : ""}"><span>${i + 1}. ${esc(t.name)}${t.tag === "founder" ? ' <i class="lb-tag founder">★ Founder</i>' : t.tag === "founding" ? ' <i class="lb-tag" title="Founding Spotter">★</i>' : ""}${t.you ? " (you)" : ""}</span><b>${t.score}/5</b></li>`).join("")}</ol>`;
   }
 
   start();

@@ -8,6 +8,7 @@ import { currentUser, db } from "../lib/auth.mts"
 const json = (d: unknown, status = 200, cdn = "no-store") =>
   Response.json(d, { status, headers: { "cache-control": "no-store", "netlify-cdn-cache-control": cdn } })
 
+const founders = () => (Netlify.env.get("FOUNDER_EMAILS") || Netlify.env.get("ADMIN_EMAILS") || "").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean)
 const firstName = (u: any) => (u.name ? String(u.name).trim().split(/\s+/)[0] : `Spotter ${u.id}`)
 
 async function streakFor(userId: number, today: string) {
@@ -55,12 +56,14 @@ export default async (req: Request, context: Context) => {
 
   if (action === "board" && req.method === "GET") {
     const top = await db().sql<any>`
-      SELECT u.id, u.name, r.score, r.created_at FROM quiz_results r JOIN users u ON u.id = r.user_id
+      SELECT u.id, u.name, u.email, u.plus_kind, r.score, r.created_at FROM quiz_results r JOIN users u ON u.id = r.user_id
       WHERE r.day = ${day} ORDER BY r.score DESC, r.created_at ASC LIMIT 10`
     const [{ n }] = await db().sql<any>`SELECT COUNT(*)::int AS n FROM quiz_results WHERE day = ${day}`
     const user = await currentUser(req)
     const me = user ? { ...(await streakFor(user.id, day)), today: (await db().sql<any>`SELECT score FROM quiz_results WHERE user_id = ${user.id} AND day = ${day}`)[0]?.score ?? null } : null
-    return json({ day, players: n, top: top.map((t: any) => ({ name: firstName(t), score: t.score, you: user?.id === t.id })), me })
+    return json({ day, players: n, top: top.map((t: any) => ({ name: firstName(t), score: t.score, you: user?.id === t.id,
+      // a small tag beside the name: the founder, and Founding Spotters (supporters who chose to back the site)
+      tag: founders().includes(String(t.email).toLowerCase()) ? "founder" : t.plus_kind === "founding" ? "founding" : null })), me })
   }
 
   return json({ error: "not found" }, 404)

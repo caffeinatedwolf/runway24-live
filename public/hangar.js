@@ -4,6 +4,10 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const tier = (s) => (s >= 80 ? 4 : s >= 60 ? 3 : s >= 40 ? 2 : s >= 20 ? 1 : 0);
 const fmt = new Intl.DateTimeFormat("en-NZ", { timeZone: "Pacific/Auckland", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 // Badge artwork: an image when one has been drawn (public/badges/<id>.svg), otherwise the emoji
+// what the Sign in / My Hangar buttons show on other pages once signed in (public/me.js); kept in this browser only
+function rememberMe(part) {
+  try { const old = JSON.parse(localStorage.getItem("r24-me") || "{}"); localStorage.setItem("r24-me", JSON.stringify({ ...old, ...part, at: Date.now() })); } catch {}
+}
 const BADGE_ART = { santa: "/santa/portrait.svg" };
 const badgeIcon = (id) => (BADGE_ART[id] ? `<img src="${BADGE_ART[id]}" alt="" width="32" height="32">` : BADGE_ICONS[id] || "🏅");
 const BADGE_ICONS = { santa: "🎅", first: "🛬", ten: "🔟", fifty: "🎯", hundred: "💯", heavy: "🐋", rare: "💎", vrare: "🔮", unicorn: "🦄", brass: "🎖️", paint: "🎨", photo: "📸", twocity: "🗺️", owl: "🦉" };
@@ -104,7 +108,7 @@ async function render() {
     history.replaceState(null, "", location.pathname);
   }
   $("who").innerHTML = `<span>${esc(h.user.email)}</span><button id="logout">Sign out</button>`;
-  $("logout").onclick = async () => { await api("/api/auth/logout", { method: "POST" }); try { await identity?.logout(); } catch {} location.reload(); };
+  $("logout").onclick = async () => { try { localStorage.removeItem("r24-me"); } catch {} await api("/api/auth/logout", { method: "POST" }); try { await identity?.logout(); } catch {} location.reload(); };
   $("hello").textContent = `Kia ora, ${h.user.name}`;
   // each year's Wrapped is saved once it's been opened in the Wrapped season
   api("/api/wrapped/saved").then((w) => {
@@ -113,7 +117,8 @@ async function render() {
     $("past-list").innerHTML = years.map((y) => `<a href="/wrapped.html?tab=me&year=${y.year}"><b>${y.year}</b><span>Wrapped</span></a>`).join("");
   });
   $("level-n").textContent = h.level;
-  $("level-title").textContent = h.title;
+  $("level-title").textContent = h.user.founder ? "★ Founder" : h.title;
+  rememberMe({ name: String(h.user.name || "").trim().split(/\s+/)[0], rank: h.title, founder: !!h.user.founder });
   const span = h.nextLevelAt - h.levelFrom;
   $("xp-bar").style.width = `${Math.min(100, ((h.points - h.levelFrom) / span) * 100)}%`;
   $("xp-txt").textContent = `${h.points} points · ${h.nextLevelAt - h.points} to level ${h.level + 1}`;
@@ -202,6 +207,7 @@ async function renderMyShorts() {
   const hello = $("hello");
   hello.querySelectorAll(".plus-pill,.founding-pill").forEach((x) => x.remove());
   if (d.plus.active) hello.insertAdjacentHTML("beforeend", ` <span class="plus-pill">PLUS</span>`);
+  rememberMe({ plus: !!d.plus.active, founding: !!d.plus.founding });
   if (d.plus.founding) hello.insertAdjacentHTML("beforeend", `<span class="founding-pill" title="One of our first 100 supporters">★ FOUNDING SPOTTER #${d.plus.founding}</span>`);
   $("plan-btn").hidden = false;
   if (d.plus.active && d.plus.kind !== "comp" && d.plus.kind !== "founding") { $("plan-btn").textContent = "Manage my plan"; $("plan-btn").onclick = managePlan; }
