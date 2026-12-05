@@ -70,6 +70,18 @@ for (const [code, ap] of Object.entries(AIRPORTS)) {
 }
 console.log(`guides: ${Object.keys(AIRPORTS).length} airports`)
 
+// ── sitemap.xml and robots.txt, so search engines find every airport page and guide ──
+{
+  const SITE = "https://runway24.live"
+  const today = new Date().toISOString().slice(0, 10)
+  const urls = ["/", "/live", "/squawk", "/plus", "/rarity.html", "/compare.html", "/wrapped.html",
+    ...Object.keys(AIRPORTS).flatMap((c) => [`/${c.toLowerCase()}/`, `/guide/${c.toLowerCase()}/`])]
+  writeFileSync(`${root}public/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+    urls.map((u) => `  <url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod></url>`).join("\n") + "\n</urlset>\n")
+  writeFileSync(`${root}public/robots.txt`, `User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /hangar.html\n\nSitemap: ${SITE}/sitemap.xml\n`)
+  console.log(`sitemap: ${urls.length} pages`)
+}
+
 // ── The home page (public/index.html): one card per airport, the count, the countries, "Just added" ──
 // Written between <!--ap:…--> markers, so adding an airport to public/app.js updates the home page at deploy.
 const TZ_COUNTRY = { "Pacific/Auckland": "New Zealand", "Europe/London": "United Kingdom", "Europe/Amsterdam": "Netherlands" }
