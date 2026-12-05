@@ -1678,6 +1678,19 @@
 
   // ---------- weather now: the airport's METAR, with crosswind on the runway in use ----------
   var wxData = null, wxTimer = null;
+  // Radio: tower, ground, approach and ATIS frequencies (a static file built from OurAirports by video/radio.mjs)
+  let radioData = null;
+  async function loadRadio(code) {
+    try { radioData ??= await (await fetch("/data/radio.json")).json(); } catch { radioData = null; }
+    if (code !== state.airport) return;
+    const a = radioData?.airports?.[code];
+    $("radio").hidden = !a || !a.freqs.length;
+    if (!a) return;
+    const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    $("radio-list").innerHTML = a.freqs.map((f) => `<li><span>${esc(f.role)}${f.name ? ` <i>· ${esc(f.name)}</i>` : ""}</span><b>${esc(f.mhz)}</b></li>`).join("");
+    $("radio-live").href = `https://www.liveatc.net/search/?icao=${encodeURIComponent(a.icao)}`;
+    $("radio-live").onclick = () => window.r24t?.("feature", "liveatc");
+  }
   async function loadWeather(code) {
     clearTimeout(wxTimer);
     wxTimer = setTimeout(() => loadWeather(state.airport), 10 * 60 * 1000);
@@ -1736,6 +1749,7 @@
     document.dispatchEvent(new CustomEvent("r24:airport", { detail: AIRPORTS[code] }));
     window.r24t?.("airport", code);
     loadWeather(code);
+    loadRadio(code);
     loadEvents(code);
     try { localStorage.setItem(LAST_KEY, code); } catch {}
     const curBtn = $("airports").querySelector(".ap-current");

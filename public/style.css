@@ -412,6 +412,13 @@ body.apb-open { overflow: hidden; }
 .wx-cat b.good { color: var(--arr); } .wx-cat b.marg { color: #f2c94c; } .wx-cat b.poor { color: #ff8a5c; } .wx-cat b.vpoor { color: #ff5c7a; }
 .wx-flag { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: #ff5c7a; color: #1a0006; font-size: 10px; letter-spacing: .08em; }
 .wx-raw { display: block; margin-top: 8px; font-size: 11px; color: var(--muted); white-space: normal; word-break: break-word; }
+.radio-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+.radio-list li { display: contents; }
+.radio-list span { color: var(--muted); font-size: 12px; }
+.radio-list span i { font-style: normal; opacity: .7; }
+.radio-list b { font-family: var(--mono); font-size: 14px; text-align: right; }
+.radio-note { margin: 8px 0 0; font-size: 11px; color: var(--muted); }
+.radio-note a { color: inherit; }
 .wx-grid b.warn { color: #f2c94c; } .wx-grid b.bad { color: #ff5c7a; }
 
 /* go-arounds & diversions */
