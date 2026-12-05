@@ -121,6 +121,23 @@
     ok.hidden = false;
   });
 
+  // ---- Air Force One watch: a banner while anything is flying as "AF1" (the President's aircraft)
+  (() => {
+    const el = document.getElementById("af1-banner");
+    if (!el) return;
+    const check = async () => {
+      try {
+        const d = await (await fetch("/api/af1")).json();
+        if (!d.up) { el.hidden = true; return; }
+        el.href = `/follow/${d.hex}`;
+        el.innerHTML = `<span class="e">🇺🇸</span><span><b>Air Force One is in the air.</b> ${Number(d.alt).toLocaleString()} ft, ${d.gs} kt. Follow it live on the map.</span><span class="cd">Follow →</span>`;
+        el.onclick = () => window.r24t?.("feature", "af1");
+        el.hidden = false;
+      } catch {}
+    };
+    check(); setInterval(check, 120000);
+  })();
+
   // ---- Santa's on our radar: countdown to SANTA1's pass at the nearest airport (18-25 Dec, or ?santa)
   (() => {
     const el = document.getElementById("santa-banner");
