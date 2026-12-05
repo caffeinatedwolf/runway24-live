@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Follow this flight – Runway 24 Live</title>
+  <meta name="description" content="Follow one flight anywhere in the world: where it is now, how far it has to go, and the radio beacons along its way.">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" crossorigin="">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/follow.css">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#010c24">
+  <meta property="og:image" content="https://runway24.live/og-image.png">
+</head>
+<body class="follow-page">
+  <header class="top">
+    <a class="brand" href="/" aria-label="runway24.live home"><img src="/logo.png" alt="runway24.live" width="146" height="36"></a>
+    <a class="nav-link" href="/live" id="back-live">← Live map</a>
+  </header>
+  <div id="fmap"></div>
+  <section class="fpanel" id="fpanel">
+    <div class="f-head"><h1 id="f-cs">Finding the flight…</h1><span id="f-op"></span></div>
+    <div class="route" id="f-route"></div>
+    <div class="progress" id="f-prog" hidden><i></i></div>
+    <dl class="stats-grid">
+      <div><dt>Altitude</dt><dd id="f-alt">—</dd></div>
+      <div><dt>Speed</dt><dd id="f-gs">—</dd></div>
+      <div><dt>Distance to go</dt><dd id="f-left">—</dd></div>
+      <div><dt>Arrives in</dt><dd id="f-eta">—</dd></div>
+      <div class="wide"><dt>Aircraft</dt><dd id="f-ac">—</dd></div>
+      <div class="wide"><dt>Next beacon</dt><dd id="f-next">—</dd></div>
+    </dl>
+    <div class="f-btns">
+      <label class="f-keep"><input type="checkbox" id="f-keep" checked> Keep it in view</label>
+      <button id="f-share" type="button">Share</button>
+    </div>
+    <p class="fine" id="f-note">Updates every 10 seconds. The dashed line is the shortest path to the destination, not the filed route; beacons are VORs and NDBs near that line (from OurAirports). Route from adsbdb.com.</p>
+  </section>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" crossorigin=""></script>
+  <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js" crossorigin=""></script>
+  <script src="/airlines.js"></script>
+  <script src="/follow.js"></script>
+  <script src="/track.js" defer></script>
+</body>
+</html>

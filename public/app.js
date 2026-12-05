@@ -972,6 +972,7 @@
       ${d ? `<button class="saw-it" id="saw-it">✓ I saw it <small>add to My Hangar</small></button>` : ""}
       <button class="more-btn" id="fl-more" type="button">${$("flight").classList.contains("expanded") ? "Fewer details ▴" : "More details ▾"}</button>
       <div class="links">
+        ${d && d.alt != null && /^[0-9a-f]{6}$/.test(sel.hex) ? `<a href="/follow/${sel.hex}?from=${state.airport.toLowerCase()}" class="follow-link">Follow this flight</a>` : ""}
         <a href="/aircraft/${encodeURIComponent(meta[1] || sel.hex)}">Aircraft DNA</a>
         ${R24.SPECS?.[meta[0]] ? `<a href="/compare/${meta[0]}-vs-${R24.RIVAL[meta[0]] || "A320"}">Compare size</a>` : ""}
         ${meta[1] ? `<a href="https://www.jetphotos.com/registration/${encodeURIComponent(meta[1])}" target="_blank" rel="noopener">Photos of ${esc(meta[1])}</a>` : ""}

@@ -19,6 +19,12 @@
   status = 200
   force = true
 
+# Follow this flight: runway24.live/follow/7c6b2d
+[[redirects]]
+  from = "/follow/*"
+  to = "/follow.html"
+  status = 200
+
 # Aircraft DNA pages: runway24.live/aircraft/ZK-NZE
 [[redirects]]
   from = "/aircraft/*"
