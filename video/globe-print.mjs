@@ -13,7 +13,7 @@ const out = process.argv[4] || `/tmp/${code.toLowerCase()}-globe-${S}.png`
 const ap = AIRPORTS[code]
 const getJson = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null)
 const idx = await getJson(`${SITE}/api/replay/${code}`)
-const blobs = (await Promise.all((idx?.hours || []).slice(-24).map((h) => getJson(`${SITE}/api/replay/${code}/${h}`)))).filter(Boolean)
+const blobs = (await Promise.all((idx?.hours || []).slice(-Number(process.env.R24_HOURS || 24)).map((h) => getJson(`${SITE}/api/replay/${code}/${h}`)))).filter(Boolean)
 const tracks = new Map()
 for (const b of blobs) for (const [, rows] of b.frames) for (const r of rows) {
   if (!tracks.has(r[0])) tracks.set(r[0], [])
@@ -39,7 +39,7 @@ for (const pts of tracks.values()) {
     const [x0, y0] = P(la0, lo0), [x1, y1] = P(la1, lo1)
     if (Math.hypot(x1 - x0, y1 - y0) > S * 0.35) continue
     g.strokeStyle = `rgba(${Math.round(60 + 60 * low)},${Math.round(170 + 60 * low)},255,${Math.min(0.9, (0.12 + 0.42 * low) * boost).toFixed(2)})`
-    g.lineWidth = (1 + 1.6 * low) * Math.sqrt(boost) * k
+    g.lineWidth = (0.8 + 1.4 * low) * k // fine lines for print, whatever the traffic
     g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke()
   }
 }
