@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Unicorn</title>
+  <defs>
+    <linearGradient id="mane" x2=".28" y2="1">
+      <stop stop-color="#ffa5ed"/>
+      <stop offset=".48" stop-color="#ff4fd8"/>
+      <stop offset="1" stop-color="#b84bc4"/>
+    </linearGradient>
+    <linearGradient id="coat" x2=".28" y2="1">
+      <stop stop-color="#fffcf0"/>
+      <stop offset=".58" stop-color="#fff0ff"/>
+      <stop offset="1" stop-color="#e6bce6"/>
+    </linearGradient>
+    <linearGradient id="horn" x2=".48" y2="1">
+      <stop stop-color="#fff2b4"/>
+      <stop offset="1" stop-color="#e9a25f"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#382335" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M207 186q5-53 50-72 46-19 88 13 48 6 66 53 42 30 29 78 33 34 17 79 14 47-29 72-18 42-75 42H232q-37-17-30-59l-32-89Z" fill="url(#mane)" stroke-width="20"/>
+    <path d="M143 222 102 55q-3-13 8-16 7-2 16 9l113 141Z" fill="url(#horn)" stroke-width="16"/>
+    <path d="m120 109 39-15m-25 65 57-16" fill="none" stroke="#a9695d" stroke-width="8"/>
+    <path d="M141 217q24-42 97-66-1-43 43-70 22 43 3 75 57 17 65 72 7 55-42 96 5 51 40 92-44 31-105 31-43-10-53-49l-14-54-53 15q-33 8-49-21l-12-24q-10-22 10-39l52-32Z" fill="url(#coat)" stroke-width="20"/>
+    <path d="M252 148q5-24 24-43 5 25-2 43Z" fill="#ee9ec3" stroke="none"/>
+    <path d="M76 288q20 11 44 11 27 15 16 43l-21 7q-21 3-33-16l-12-24q-4-10 6-21Z" fill="#f4b5ce" stroke="none"/>
+    <path d="M91 305q5-6 14-3m67-47q16-19 34-5" fill="none" stroke-width="9"/>
+    <path d="M284 166q35-8 59 19 29 32 8 70-11 18-31 22 8-29-12-48-23 14-52 7 24-24 17-48Z" fill="url(#mane)" stroke-width="15"/>
+    <path d="M348 306q35-29 33-71m-12 150q31-10 41-34m-110-159q14-9 29 5" fill="none" stroke="#ffc0ef" stroke-width="10"/>
+  </g>
+</svg>

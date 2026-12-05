@@ -154,3 +154,4 @@
 .bd-row select { background: var(--bg, #010c24); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: inherit; }
 #bd-save { background: #f2c94c; color: #1a1400; font-weight: 700; border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
 .bd-row .link { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.plus-pill img, .founding-pill img { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }

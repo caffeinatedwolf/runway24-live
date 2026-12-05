@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Very rare find</title>
+  <defs>
+    <radialGradient id="orb" cx=".36" cy=".25" r=".8">
+      <stop stop-color="#ffe6fa"/>
+      <stop offset=".48" stop-color="#e879f9"/>
+      <stop offset="1" stop-color="#7445b4"/>
+    </radialGradient>
+    <linearGradient id="base" x2=".16" y2="1">
+      <stop stop-color="#dcaaed"/>
+      <stop offset="1" stop-color="#755787"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#382335" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="256" cy="213" r="166" fill="url(#orb)" stroke-width="20"/>
+    <path d="M118 204q9-66 70-100" fill="none" stroke="#fff2ff" stroke-width="14"/>
+    <path d="M101 247q90 58 310-22-15 108-110 135-126 34-200-113Z" fill="#7745b1" opacity=".5" stroke="none"/>
+    <path d="M242 134q13 59 70 78-56 14-70 73-14-59-70-73 55-18 70-78Z" fill="#fff5df" stroke="#b15ec5" stroke-width="8"/>
+    <path d="M331 123q8 28 33 35-25 7-33 34-6-27-32-34 26-8 32-35Z" fill="#fff7ee" stroke="none"/>
+    <path d="M159 350q97 27 194 0l8 42 30 20q17 12 8 30-5 12-23 12H136q-18 0-23-12-9-18 8-30l30-20Z" fill="url(#base)" stroke-width="19"/>
+    <path d="M157 396q98 18 198 0" fill="none" stroke="#f6c3ef" stroke-width="10"/>
+  </g>
+</svg>

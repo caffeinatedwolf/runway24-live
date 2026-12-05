@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Rare find</title>
+  <defs>
+    <linearGradient id="stone" x2=".24" y2="1">
+      <stop stop-color="#f8ddff"/>
+      <stop offset=".55" stop-color="#c084fc"/>
+      <stop offset="1" stop-color="#7447bf"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#382335" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M40 205l83-103h266l83 103-216 234Z" fill="url(#stone)" stroke-width="20"/>
+    <path d="m123 102 65 103-148 0Z" fill="#cf9aff"/>
+    <path d="m389 102-65 103h148Z" fill="#a36ae7"/>
+    <path d="m226 102-38 103h136l-38-103Z" fill="#f7ddff"/>
+    <path d="m188 205 68 234L40 205Z" fill="#9c61de"/>
+    <path d="m324 205-68 234 216-234Z" fill="#7747bd"/>
+    <path d="m123 102 65 103 38-103m60 0 38 103 65-103M40 205h432M188 205l68 234 68-234" fill="none" stroke="#60427e" stroke-width="8"/>
+    <path d="M40 205l83-103h266l83 103-216 234Z" fill="none" stroke-width="20"/>
+    <path d="m124 127-39 48m151-52h43m-81 100 40 141" fill="none" stroke="#fff1ff" stroke-width="11" opacity=".8"/>
+    <path d="M370 43q9 37 41 49-32 9-41 48-8-37-42-48 32-11 42-49Z" fill="#fff6dc" stroke-width="12"/>
+  </g>
+</svg>

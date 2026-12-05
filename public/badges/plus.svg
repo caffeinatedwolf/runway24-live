@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">PLUS</title>
+  <defs>
+    <linearGradient id="cyan" x2=".22" y2="1">
+      <stop stop-color="#c6fff9"/>
+      <stop offset=".48" stop-color="#00e5f5"/>
+      <stop offset="1" stop-color="#3293bc"/>
+    </linearGradient>
+  </defs>
+  <path d="M214 36h84q29 0 29 29v120h120q29 0 29 29v84q0 29-29 29H327v120q0 29-29 29h-84q-29 0-29-29V327H65q-29 0-29-29v-84q0-29 29-29h120V65q0-29 29-29Z" fill="url(#cyan)" stroke="#382335" stroke-width="30" stroke-linejoin="round"/>
+  <path d="M211 183V75q0-13 13-13h63M64 244v-20q0-13 13-13h102" fill="none" stroke="#e7fff9" stroke-width="15" stroke-linecap="round"/>
+</svg>

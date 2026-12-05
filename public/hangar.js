@@ -8,7 +8,8 @@ const fmt = new Intl.DateTimeFormat("en-NZ", { timeZone: "Pacific/Auckland", day
 function rememberMe(part) {
   try { const old = JSON.parse(localStorage.getItem("r24-me") || "{}"); localStorage.setItem("r24-me", JSON.stringify({ ...old, ...part, at: Date.now() })); } catch {}
 }
-const BADGE_ART = { santa: "/santa/portrait.svg" };
+const BADGE_ART = Object.fromEntries(["first", "ten", "fifty", "hundred", "heavy", "rare", "vrare", "unicorn", "brass", "paint", "photo", "twocity", "owl"].map((id) => [id, `/badges/${id}.svg`]));
+BADGE_ART.santa = "/santa/portrait.svg"; // Dave's drawings, 5 Dec 2026
 const badgeIcon = (id) => (BADGE_ART[id] ? `<img src="${BADGE_ART[id]}" alt="" width="32" height="32">` : BADGE_ICONS[id] || "🏅");
 const BADGE_ICONS = { santa: "🎅", first: "🛬", ten: "🔟", fifty: "🎯", hundred: "💯", heavy: "🐋", rare: "💎", vrare: "🔮", unicorn: "🦄", brass: "🎖️", paint: "🎨", photo: "📸", twocity: "🗺️", owl: "🦉" };
 
@@ -206,9 +207,9 @@ async function renderMyShorts() {
   // Plus and Founding Spotter badges next to the greeting
   const hello = $("hello");
   hello.querySelectorAll(".plus-pill,.founding-pill").forEach((x) => x.remove());
-  if (d.plus.active) hello.insertAdjacentHTML("beforeend", ` <span class="plus-pill">PLUS</span>`);
+  if (d.plus.active) hello.insertAdjacentHTML("beforeend", ` <span class="plus-pill"><img src="/badges/plus.svg" alt="" width="14" height="14">PLUS</span>`);
   rememberMe({ plus: !!d.plus.active, founding: !!d.plus.founding });
-  if (d.plus.founding) hello.insertAdjacentHTML("beforeend", `<span class="founding-pill" title="One of our first 100 supporters">★ FOUNDING SPOTTER #${d.plus.founding}</span>`);
+  if (d.plus.founding) hello.insertAdjacentHTML("beforeend", `<span class="founding-pill" title="One of our first 100 supporters"><img src="/badges/founding.svg" alt="" width="14" height="14">FOUNDING SPOTTER #${d.plus.founding}</span>`);
   $("plan-btn").hidden = false;
   if (d.plus.active && d.plus.kind !== "comp" && d.plus.kind !== "founding") { $("plan-btn").textContent = "Manage my plan"; $("plan-btn").onclick = managePlan; }
   else if (d.plus.active) { $("plan-btn").hidden = true; }

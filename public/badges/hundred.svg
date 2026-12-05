@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Centurion</title>
+  <defs>
+    <linearGradient id="crest" x2=".24" y2="1">
+      <stop stop-color="#ff916e"/>
+      <stop offset=".48" stop-color="#f74951"/>
+      <stop offset="1" stop-color="#b02647"/>
+    </linearGradient>
+    <linearGradient id="metal" x2=".23" y2="1">
+      <stop stop-color="#fff1a8"/>
+      <stop offset=".5" stop-color="#f2c94c"/>
+      <stop offset="1" stop-color="#c17d35"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#382335" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M114 281Q69 246 75 165q7-84 92-116 53-20 121-10 66 11 98 56-62 0-103 19-46 22-49 74Z" fill="url(#crest)" stroke-width="19"/>
+    <path d="M105 181q7-72 77-104 53-23 111-14-49 2-83 19-53 26-69 84Z" fill="#ffad84" stroke="none"/>
+    <path d="M115 236q8-80 60-121m-40 103q18-60 62-91" fill="none" stroke="#bc304b" stroke-width="8"/>
+    <path d="M131 265q2-73 55-118 47-43 111-39 83 7 116 72l25 61-43 11 9 41-46 20 1 89q-27 34-72 47l-25-92-53-4-24 69-88-33 19-63Z" fill="url(#metal)" stroke-width="20"/>
+    <path d="M162 237q13-63 69-89 45-22 87-8-48 2-86 28-33 24-48 69Z" fill="#fff4b6" stroke="none"/>
+    <path d="M261 260q65-21 134-8l9 41-46 20 1 53-24 3-18-63q-31-6-60-1Z" fill="#513445" stroke-width="10"/>
+    <path d="M96 345q53 7 108 6" fill="none" stroke="#382335" stroke-width="15"/>
+    <path d="m111 364 73 13m104-34 18 67" fill="none" stroke="#ffe589" stroke-width="9"/>
+  </g>
+</svg>

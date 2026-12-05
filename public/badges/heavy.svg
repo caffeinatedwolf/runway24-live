@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Heavy metal</title>
+  <defs>
+    <linearGradient id="wing" x2="0" y2="1">
+      <stop stop-color="#ddfff9"/>
+      <stop offset=".49" stop-color="#65f5fa"/>
+      <stop offset="1" stop-color="#1bafcc"/>
+    </linearGradient>
+    <linearGradient id="nose" x2=".25" y2="1">
+      <stop stop-color="#fbfff5"/>
+      <stop offset=".5" stop-color="#b8ffff"/>
+      <stop offset="1" stop-color="#54c5e3"/>
+    </linearGradient>
+    <g id="engine">
+      <circle r="51" fill="url(#wing)" stroke="#382335" stroke-width="16"/>
+      <circle r="32" fill="#20344e" stroke="#382335" stroke-width="6"/>
+      <path d="M-17 10q-10-16 4-26 14-10 25 0-9-1-15 6-7 8-1 16 3 5 10 6-13 10-23-2Z" fill="#92d8e9"/>
+      <circle r="6" fill="#e4ffff"/>
+    </g>
+  </defs>
+  <g stroke="#382335" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m229 213 12-90h29l13 90m-64-18-59-31-6 14 69 42m66 0 69-42-6-14-59 31" fill="url(#wing)"/>
+    <path d="M220 261 65 234l-20-33-15 8 11 56q3 13 15 18l154 37h92l154-37q12-5 15-18l11-56-15-8-20 33-155 27Z" fill="url(#wing)"/>
+    <path d="M68 251l125 23m126 0 125-23" fill="none" stroke="#ecfff8" stroke-width="8"/>
+    <use href="#engine" x="135" y="326"/>
+    <use href="#engine" x="377" y="326"/>
+    <path d="M176 291q1-46 28-72 21-20 52-20t52 20q27 26 28 72 2 62-80 78-82-16-80-78Z" fill="url(#nose)"/>
+    <path d="M204 252q21-23 52-23t52 23l-11 20q-41-13-82 0Z" fill="#254761" stroke-width="7"/>
+    <path d="M256 234v27" fill="none" stroke="#9debf5" stroke-width="6"/>
+    <path d="M216 315q40 21 80 0" fill="none" stroke="#f2fff9" stroke-width="8"/>
+  </g>
+</svg>

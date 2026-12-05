@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Top brass</title>
+  <defs>
+    <linearGradient id="ribbon" x2=".23" y2="1">
+      <stop stop-color="#cbd697"/>
+      <stop offset=".52" stop-color="#8e9b58"/>
+      <stop offset="1" stop-color="#526343"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".23" y2="1">
+      <stop stop-color="#fff3ad"/>
+      <stop offset=".5" stop-color="#ffd84d"/>
+      <stop offset="1" stop-color="#c7863a"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#382335" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M108 52h109l39 90 39-90h109l-97 194H205Z" fill="url(#ribbon)" stroke-width="19"/>
+    <path d="m139 68 84 155m150-155-84 155" fill="none" stroke="#edf1b2" stroke-width="14"/>
+    <path d="m217 52 48 110m29-109-31 78" fill="none" stroke-width="12"/>
+    <path d="M216 209h80v44h-80Z" fill="url(#gold)" stroke-width="15"/>
+    <circle cx="256" cy="346" r="117" fill="url(#gold)" stroke-width="20"/>
+    <circle cx="256" cy="346" r="91" fill="#a46b40" stroke="#ffeda0" stroke-width="8"/>
+    <path d="m256 264 23 52 58 8-43 38 12 58-50-30-50 30 12-58-43-38 58-8Z" fill="url(#gold)" stroke-width="10"/>
+    <path d="m256 281-16 43-42 7" fill="none" stroke="#fff5b7" stroke-width="7"/>
+  </g>
+</svg>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Two-city spotter</title>
+  <defs>
+    <linearGradient id="map" x2=".3" y2="1">
+      <stop stop-color="#daffcf"/>
+      <stop offset=".55" stop-color="#95ec9d"/>
+      <stop offset="1" stop-color="#42b789"/>
+    </linearGradient>
+    <linearGradient id="pin" x2=".3" y2="1">
+      <stop stop-color="#fff3a9"/>
+      <stop offset=".6" stop-color="#ffc65e"/>
+      <stop offset="1" stop-color="#ef964c"/>
+    </linearGradient>
+    <g id="marker">
+      <path d="M0 83Q-51 24-51-9a51 51 0 0 1 102 0Q51 24 0 83Z" fill="url(#pin)" stroke="#382335" stroke-width="14"/>
+      <circle cy="-10" r="18" fill="#fffae1" stroke="#66434a" stroke-width="8"/>
+    </g>
+  </defs>
+  <g stroke="#382335" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m48 193 127-53 141 45 148-53v242l-148 54-141-48-127 52Z" fill="url(#map)" stroke-width="20"/>
+    <path d="m177 148 139 43v225l-139-43Z" fill="#58c992" stroke="none"/>
+    <path d="m66 211 97-38m166 28 114-42" fill="none" stroke="#f1ffe0" stroke-width="10"/>
+    <path d="M175 145v230m141-183v230" fill="none" stroke="#387466" stroke-width="10"/>
+    <path d="M136 348q70-19 119-9 69 16 121-70" fill="none" stroke="#426c63" stroke-width="11" stroke-dasharray="11 17"/>
+    <use href="#marker" x="127" y="267"/>
+    <use href="#marker" x="377" y="186"/>
+  </g>
+</svg>

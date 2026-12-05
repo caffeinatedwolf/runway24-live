@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Half century</title>
+  <defs>
+    <linearGradient id="cyan" x2=".25" y2="1">
+      <stop stop-color="#a4fff9"/>
+      <stop offset=".45" stop-color="#00e5f5"/>
+      <stop offset="1" stop-color="#2599c2"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#382335" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="233" cy="278" r="184" fill="url(#cyan)" stroke-width="20"/>
+    <circle cx="233" cy="278" r="130" fill="#edf9e9" stroke-width="13"/>
+    <circle cx="233" cy="278" r="75" fill="url(#cyan)" stroke-width="13"/>
+    <circle cx="233" cy="278" r="25" fill="#eefdfa" stroke-width="10"/>
+    <path d="M70 245q12-60 62-97" fill="none" stroke="#ddfff6" stroke-width="9"/>
+    <path d="m233 278 158-164" fill="none" stroke-width="34"/>
+    <path d="m233 278 158-164" fill="none" stroke="#f8d280" stroke-width="18"/>
+    <path d="m371 146-3-49 51-52 8 39 41 10-52 53Z" fill="#ffba57" stroke-width="14"/>
+    <path d="m380 132 45-47" fill="none" stroke="#ffeaac" stroke-width="7"/>
+  </g>
+</svg>

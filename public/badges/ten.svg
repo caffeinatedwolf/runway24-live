@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Ten up</title>
+  <defs>
+    <linearGradient id="cyan" x2=".24" y2="1">
+      <stop stop-color="#d3fff9"/>
+      <stop offset=".47" stop-color="#00e5f5"/>
+      <stop offset="1" stop-color="#368aca"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#382335" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M236 61q20-20 40 0l153 152q14 14 5 31-7 14-24 14h-63v101q0 20-20 20H185q-20 0-20-20V258h-63q-17 0-24-14-9-17 5-31Z" fill="url(#cyan)" stroke-width="20"/>
+    <path d="M108 223 247 85q9-9 18 0l30 30-40-12-128 120Z" fill="#edfff7" stroke="none"/>
+    <path d="M187 330q72 11 138-36v53q0 9-9 9H196q-9 0-9-9Z" fill="#269bc2" stroke="none"/>
+    <path d="m185 401 71 31 71-31v32l-71 32-71-32Z" fill="#7df5f8" stroke-width="16"/>
+  </g>
+</svg>

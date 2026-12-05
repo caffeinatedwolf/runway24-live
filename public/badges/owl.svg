@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Night owl</title>
+  <defs>
+    <linearGradient id="feathers" x2=".28" y2="1">
+      <stop stop-color="#8194bb"/>
+      <stop offset=".55" stop-color="#526286"/>
+      <stop offset="1" stop-color="#333c62"/>
+    </linearGradient>
+    <linearGradient id="face" x2=".2" y2="1">
+      <stop stop-color="#fff2ce"/>
+      <stop offset=".7" stop-color="#f5cb83"/>
+      <stop offset="1" stop-color="#c98655"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#382335" stroke-width="19" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M83 184q-3-65 11-112 44 9 90 44 34-15 72-15t72 15q46-35 90-44 14 47 11 112 31 49 31 101 0 85-65 129-52 36-139 36T117 414Q52 370 52 285q0-52 31-101Z" fill="url(#feathers)"/>
+    <path d="M111 119q24 9 47 27m243-27q-24 9-47 27" fill="none" stroke="#abb3d0" stroke-width="10"/>
+    <path d="M138 371q54 7 118-45 64 52 118 45-28 53-118 55-90-2-118-55Z" fill="#7887a6" stroke="none"/>
+    <path d="M257 193q-61-62-123-20-51 35-50 98 2 72 59 98 58 27 114-29 55 56 113 29 57-26 59-98 1-63-50-98-62-42-122 20Z" fill="url(#face)" stroke-width="13"/>
+    <circle cx="173" cy="263" r="50" fill="#ffde73" stroke-width="12"/>
+    <circle cx="339" cy="263" r="50" fill="#ffde73" stroke-width="12"/>
+    <ellipse cx="174" cy="265" rx="26" ry="32" fill="#382335" stroke="none"/>
+    <ellipse cx="338" cy="265" rx="26" ry="32" fill="#382335" stroke="none"/>
+    <circle cx="166" cy="253" r="10" fill="#fff8da" stroke="none"/>
+    <circle cx="330" cy="253" r="10" fill="#fff8da" stroke="none"/>
+    <path d="M230 298q26-20 52 0l-26 46Z" fill="#ffae4d" stroke-width="10"/>
+    <path d="M118 222q10-20 34-28m242 28q-10-20-34-28" fill="none" stroke="#fff5d2" stroke-width="9"/>
+    <path d="M113 325l25 10m261-10-25 10" fill="none" stroke="#c58463" stroke-width="9"/>
+  </g>
+</svg>
