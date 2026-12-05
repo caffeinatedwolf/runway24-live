@@ -54,6 +54,22 @@ for (const [code, ap] of Object.entries(AIRPORTS)) {
 }
 console.log(`share pages: ${n} airports`)
 
+// ── Airport guides: public/guide/<code>/index.html, each with its own title and description ──
+const guide = readFileSync(`${root}public/guide.html`, "utf8")
+for (const [code, ap] of Object.entries(AIRPORTS)) {
+  const name = FULL[code] ?? `${ap.name} Airport`
+  const slug = code.toLowerCase()
+  const html = swap(guide, {
+    title: `${name} plane spotting guide: when to go, where to stand | Runway 24 Live`,
+    description: `A spotter's guide to ${ap.name} (${code}): the busiest hours, spotting locations, the airlines and aircraft types that fly there, rare visitors and radio frequencies. Built from every flight we record.`,
+    url: `https://runway24.live/guide/${slug}/`,
+    image: existsSync(`${root}public/og/${slug}.png`) ? `https://runway24.live/og/${slug}.png` : null,
+  })
+  mkdirSync(`${root}public/guide/${slug}`, { recursive: true })
+  writeFileSync(`${root}public/guide/${slug}/index.html`, html)
+}
+console.log(`guides: ${Object.keys(AIRPORTS).length} airports`)
+
 // ── The home page (public/index.html): one card per airport, the count, the countries, "Just added" ──
 // Written between <!--ap:…--> markers, so adding an airport to public/app.js updates the home page at deploy.
 const TZ_COUNTRY = { "Pacific/Auckland": "New Zealand", "Europe/London": "United Kingdom", "Europe/Amsterdam": "Netherlands" }
