@@ -74,3 +74,9 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: v
 .m-st.trial { background: #00e5f522; color: #00e5f5; } .m-st.paying { background: #3ddc8422; color: #3ddc84; }
 .m-st.founding { background: #f2c94c33; color: #f2c94c; } .m-st.past_due { background: #ff5c7a22; color: #ff5c7a; }
 .m-st.cancelled { color: #8a9bb5; } .m-st.comp { background: #c084fc22; color: #c084fc; }
+
+/* Social posts */
+.p-pick { font-size: 13px; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+.p-pick select { background: var(--bg, #010c24); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 14px; }
+.p-copy { background: var(--acc); color: #011030; border-color: transparent; font-weight: 700; }
+.p-text { width: 100%; box-sizing: border-box; background: #010c24; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 12px; font: 14px/1.5 Inter, system-ui, sans-serif; resize: vertical; }

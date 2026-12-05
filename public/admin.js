@@ -112,6 +112,28 @@ function wireMembers(list) {
   };
 }
 
+// ---- Social posts: the Facebook group post for any airport, ready to copy ----
+let postAp = "LHR";
+function postsSection(count) {
+  const codes = Object.keys(window.R24_POSTS || {});
+  if (!codes.length) return "";
+  return `<div class="card c12">
+    <div class="m-top"><label class="p-pick">Airport <select id="p-ap">${codes.map((c) => `<option value="${c}"${c === postAp ? " selected" : ""}>${esc(window.R24_POSTS[c].name)} (${c})</option>`).join("")}</select></label>
+      <button class="m-csv p-copy" id="p-copy">Copy post</button></div>
+    <textarea class="p-text" id="p-text" readonly rows="24">${esc(window.R24_POST(postAp, null, count))}</textarea>
+    <p class="note">Check each group's rules on self-promotion before posting. The wording lives in admin-posts.js.</p>
+  </div>`;
+}
+function wirePosts(count) {
+  const sel = $("p-ap"); if (!sel) return;
+  sel.onchange = () => { postAp = sel.value; $("p-text").value = window.R24_POST(postAp, null, count); };
+  $("p-copy").onclick = async () => {
+    const t = $("p-text").value;
+    try { await navigator.clipboard.writeText(t); } catch { $("p-text").select(); document.execCommand("copy"); }
+    $("p-copy").textContent = "Copied ✓"; setTimeout(() => ($("p-copy").textContent = "Copy post"), 1800);
+  };
+}
+
 function render(s) {
   const h = s.headline;
   $("updated").textContent = `Updated ${new Date(s.generated).toLocaleTimeString("en-NZ", { hour: "numeric", minute: "2-digit" })}`;
@@ -133,6 +155,9 @@ function render(s) {
 
     <h2>Money</h2>
     ${moneySection(s)}
+
+    <h2>Social posts <small style="text-transform:none;letter-spacing:0">Facebook group intro, per airport</small></h2>
+    <div class="grid">${postsSection(s.airportCount)}</div>
 
     <h2>Members <small style="text-transform:none;letter-spacing:0">who has signed up · private to you</small></h2>
     <div class="grid" id="members">${membersSection(s.members || [])}</div>
@@ -182,6 +207,7 @@ function render(s) {
     </div>
     <p class="note">Visits are counted anonymously (no cookies, no IP addresses). "New visitor" means the first visit on that browser. Counting started on 5 December 2026.</p>`;
   wireMembers(s.members || []);
+  wirePosts(s.airportCount);
 }
 
 async function load() {
