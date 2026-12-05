@@ -609,6 +609,13 @@ const AIRPORT_TAGS = {
     "#aviationphotography", "#aviationlovers", "#britishairways", "#planespotter", "#aviationdaily", "#london"],
   AMS: ["#Schiphol", "#EHAM", "#planespotting", "#SchipholAirport", "#AmsterdamSchiphol", "#avgeek", "#aviationlovers",
     "#aviationphotography", "#KLM", "#planespotter", "#amsterdam"],
+  MAN: ["#ManchesterAirport", "#EGCC", "#planespotting", "#Manchester", "#avgeek", "#aviationlovers", "#planespotter", "#aviationphotography"],
+  JFK: ["#JFK", "#KJFK", "#planespotting", "#JFKAirport", "#NewYork", "#avgeek", "#aviationlovers", "#planespotter", "#NYC"],
+  ATL: ["#ATL", "#KATL", "#planespotting", "#AtlantaAirport", "#HartsfieldJackson", "#avgeek", "#Atlanta", "#DeltaAirLines", "#planespotter"],
+  DFW: ["#DFW", "#KDFW", "#planespotting", "#DFWAirport", "#Dallas", "#avgeek", "#AmericanAirlines", "#planespotter", "#aviationlovers"],
+  DEN: ["#DEN", "#KDEN", "#planespotting", "#DenverAirport", "#Denver", "#avgeek", "#UnitedAirlines", "#planespotter", "#aviationlovers"],
+  SAN: ["#SanDiegoAirport", "#KSAN", "#planespotting", "#SanDiego", "#avgeek", "#aviationlovers", "#planespotter", "#LindberghField"],
+  BUR: ["#BurbankAirport", "#KBUR", "#planespotting", "#HollywoodBurbank", "#Burbank", "#avgeek", "#aviationlovers", "#planespotter"],
 }
 const hashtags = (AIRPORT_TAGS[ap.code]
   ? [...AIRPORT_TAGS[ap.code], ...(santa ? ["#Christmas", "#SantaTracker"] : []), "#flighttracking", topAirline && tagify(topAirline), rareWord && tagify(rareWord), "#shorts"]
