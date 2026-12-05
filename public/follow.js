@@ -52,9 +52,13 @@
   const apDot = (lat, lon, code) => L.marker([lat, lon], { icon: L.divIcon({ className: "", html: `<div class="f-ap"><i></i><span>${esc(code)}</span></div>`, iconSize: [0, 0] }), keyboard: false, interactive: false }).addTo(map);
   let apsDrawn = false;
   const beaconLayer = L.layerGroup().addTo(map);
+  // when receivers can only say roughly where it is: a soft circle instead of the plane, and no line
+  const area = L.circle([0, 0], { radius: 15000, color: "#ffd84d", weight: 1.5, opacity: 0.7, fillColor: "#ffd84d", fillOpacity: 0.12, dashArray: "4 6", interactive: false });
+  const areaLbl = L.marker([0, 0], { icon: L.divIcon({ className: "", html: '<div class="f-area">somewhere around here</div>', iconSize: [0, 0] }), keyboard: false, interactive: false });
+  const bearing = (a, b) => { const y = Math.sin(toRad(b[1] - a[1])) * Math.cos(toRad(b[0])), x = Math.cos(toRad(a[0])) * Math.sin(toRad(b[0])) - Math.sin(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.cos(toRad(b[1] - a[1])); return (toDeg(Math.atan2(y, x)) + 360) % 360; };
 
   // the path flown, kept for this flight in this browser so a reload doesn't lose it
-  const KEY = `r24-follow-${hex}`;
+  const KEY = `r24-follow2-${hex}`; // v2: paths saved before 6 Dec could include rough-area points
   let path = [];
   try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && Date.now() - s.at < 18 * 3600e3) path = s.path; } catch {}
   flown.setLatLngs(path.map((p) => [p[1], p[2]]));
@@ -87,9 +91,10 @@
   function render() {
     const d = last;
     if (!d) return;
-    $("f-cs").innerHTML = `${window.R24?.badge ? R24.badge(d.cs) : ""}${esc(d.cs)}`;
+    $("f-cs").innerHTML = /^AF1$/i.test(d.cs) || IS_AF1 ? "AF1" : `${window.R24?.badge ? R24.badge(d.cs) : ""}${esc(d.cs)}`;
     const air = window.R24?.airline?.(d.cs);
-    $("f-op").textContent = air ? air.name : route?.airline?.name || window.R24?.operator?.(d.cs, d.reg, d.mil) || "";
+    const af1 = /^AF1$/i.test(d.cs) || IS_AF1;
+    $("f-op").textContent = af1 ? "Air Force One · US Air Force" : air ? air.name : route?.airline?.name || window.R24?.operator?.(d.cs, d.reg, d.mil) || "";
     document.title = `Follow ${d.cs} – Runway 24 Live`;
     const o = route?.origin, de = route?.destination;
     if (!apsDrawn && (o?.latitude || de?.latitude)) {
@@ -98,10 +103,12 @@
       if (de?.latitude) apDot(de.latitude, de.longitude, de.iata_code || de.icao_code || "");
     }
     if (o?.latitude && path.length) behind.setLatLngs(greatCircle([o.latitude, o.longitude], [path[0][1], path[0][2]]));
-    $("f-route").innerHTML = /^AF1$/i.test(d.cs) || IS_AF1 ? '<div class="muted">Air Force One: the President is on board. Its route and GPS position aren\'t broadcast, so we show where receivers place it.</div>' : route ? `<div><b>${esc(o?.iata_code || o?.icao_code || "?")}</b><span>${esc(o?.municipality || o?.name || "")}</span></div><div class="arrow">✈</div><div><b>${esc(de?.iata_code || de?.icao_code || "?")}</b><span>${esc(de?.municipality || de?.name || "")}</span></div>` : '<div class="muted">No published route for this callsign</div>';
+    $("f-route").className = af1 ? "" : "route";
+    $("f-route").innerHTML = af1 ? '<p class="f-af1">Air Force One: the President is on board. Its route and GPS position aren\'t broadcast, so we show where receivers place it. ' + (d.reg ? `<a href="https://www.flightradar24.com/data/aircraft/${encodeURIComponent(d.reg.toLowerCase())}" target="_blank" rel="noopener">This jet on Flightradar24 ↗</a>` : "") + '</p>' : route ? `<div><b>${esc(o?.iata_code || o?.icao_code || "?")}</b><span>${esc(o?.municipality || o?.name || "")}</span></div><div class="arrow">✈</div><div><b>${esc(de?.iata_code || de?.icao_code || "?")}</b><span>${esc(de?.municipality || de?.name || "")}</span></div>` : '<div class="muted">No published route for this callsign</div>';
     $("f-alt").textContent = d.alt == null ? "On ground" : `${d.alt.toLocaleString()} ft`;
     $("f-gs").innerHTML = d.gs ? `${d.gs} kt <small>${Math.round(d.gs * 1.852)} km/h</small>` : "—";
-    $("f-ac").textContent = [window.R24?.typeName?.(d.type) || d.type || "Unknown", d.reg].filter(Boolean).join(" · ");
+    // the public database still lists the new Air Force One as a 747-200 (B742): name it instead
+    $("f-ac").textContent = af1 ? "Boeing 747 · Air Force One" : [window.R24?.typeName?.(d.type) || d.type || "Unknown", d.reg].filter(Boolean).join(" · ");
     if (de?.latitude) {
       const left = distNm(d.lat, d.lon, de.latitude, de.longitude);
       $("f-left").innerHTML = `${Math.round(left).toLocaleString()} nm <small>${Math.round(left * 1.852).toLocaleString()} km</small>`;
@@ -127,17 +134,26 @@
       if (j.found) {
         const [, cs, lat, lon, alt, gs, trk] = j.row, m = j.meta || [];
         last = { cs, lat, lon, alt, gs, trk, type: m[0], reg: m[1], mil: !!m[3] };
-        plane.setLatLng([lat, lon]).addTo(map);
-        plane.getElement()?.querySelector("svg")?.style.setProperty("transform", `rotate(${trk}deg)`);
         const lp = path.at(-1);
-        if (!lp || lp[1] !== lat || lp[2] !== lon) { path.push([j.t, lat, lon]); flown.addLatLng([lat, lon]); }
+        if (j.approx === "area") {
+          // rough area only: show the circle, keep the line to real positions
+          plane.remove(); area.setLatLng([lat, lon]).addTo(map); areaLbl.setLatLng([lat, lon]).addTo(map);
+        } else {
+          area.remove(); areaLbl.remove();
+          plane.setLatLng([lat, lon]).addTo(map);
+          // estimated fixes carry no heading: point along the last stretch flown instead
+          const hdg = j.approx && !trk && lp ? bearing([lp[1], lp[2]], [lat, lon]) : trk;
+          plane.getElement()?.querySelector("svg")?.style.setProperty("transform", `rotate(${hdg}deg)`);
+          if (!lp || lp[1] !== lat || lp[2] !== lon) { path.push([j.t, lat, lon]); flown.addLatLng([lat, lon]); }
+        }
         try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), path: path.slice(-3000) })); } catch {}
-        if (route === undefined) { route = await lookupRoute(cs); await loadBeacons(); }
+        if (route === undefined) { route = /^AF1$/i.test(cs) || IS_AF1 ? null : await lookupRoute(cs); await loadBeacons(); }
         if (first) { map.setView([lat, lon], 7); first = false; }
         else if ($("f-keep").checked && !map.getBounds().pad(-0.2).contains([lat, lon])) map.panTo([lat, lon]);
         render();
         $("f-note").classList.toggle("warn", !!j.approx);
-        $("f-note").textContent = j.approx ? "Position approximate: this aircraft doesn't broadcast its GPS position, so it's worked out by receivers on the ground and can lag by a few minutes." : NOTE;
+        $("f-note").textContent = j.approx === "area" ? "Receivers can only place this aircraft roughly right now, so we show the area instead of a line. The line resumes with the next accurate position."
+          : j.approx ? "Position worked out by receivers on the ground (this aircraft doesn't broadcast its GPS), so it can lag by a few minutes." : NOTE;
       } else if (!last) {
         $("f-cs").textContent = "Not in the air right now";
         $("f-op").textContent = "We'll keep looking. It shows up here as soon as a receiver hears it.";

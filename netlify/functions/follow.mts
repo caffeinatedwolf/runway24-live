@@ -1,5 +1,5 @@
 import type { Config } from "@netlify/functions"
-import { compact, approxRow } from "../lib/adsb.mts"
+import { compact, approxRow, approxKind } from "../lib/adsb.mts"
 
 // Follow this flight: /api/follow/7c6b2d -> where one aircraft is now, anywhere in the world.
 // adsb.lol's by-hex lookup, cached at the CDN for a few seconds so everyone following the same flight
@@ -24,7 +24,7 @@ export default async (req: Request) => {
     const a = (raw.ac ?? []).find((x: any) => x.hex === hex)
     const approx = approxRow(a)
     if (!approx) return Response.json({ t: snap.t, found: false }, { headers: cache })
-    return Response.json({ t: snap.t, found: true, approx: true, row: approx, meta: [a.t ?? "", a.r ?? "", a.category ?? "", (a.dbFlags ?? 0) & 1] }, { headers: cache })
+    return Response.json({ t: snap.t, found: true, approx: approxKind(a), row: approx, meta: [a.t ?? "", a.r ?? "", a.category ?? "", (a.dbFlags ?? 0) & 1] }, { headers: cache })
   } catch (e) {
     console.warn(`follow ${hex}:`, String(e))
     return Response.json({ error: "Flight data is unavailable for a moment" }, { status: 502, headers: { "cache-control": "no-store" } })

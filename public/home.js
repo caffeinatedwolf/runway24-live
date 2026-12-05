@@ -76,7 +76,9 @@
     }
     const r = now?.rarest;
     if (r && window.R24) {
-      const what = R24.typeName(r.type) || r.type;
+      // the public database lists the new Air Force One (25-3300) as a 747-200: name the presidential jets
+      const VIP = { "25-3300": "Air Force One (Boeing 747)", "82-8000": "Air Force One (VC-25A)", "92-9000": "Air Force One (VC-25A)" };
+      const what = VIP[r.reg] || R24.typeName(r.type) || r.type;
       const who = R24.operator ? R24.operator(r.cs, r.reg, r.mil) : "";
       const ap = cards.find((c) => c.dataset.code === r.airport)?.dataset.name || r.airport;
       $("t-rare-what").textContent = `${what} at ${ap}`;
@@ -132,9 +134,9 @@
       try {
         const d = await (await fetch("/api/af1")).json();
         if (!d.up) { el.hidden = true; return; }
-        el.href = `/follow/${d.hex}?af1`;
-        el.innerHTML = `<span class="e">🇺🇸</span><span><b>Air Force One is in the air.</b> ${Number(d.alt).toLocaleString()} ft${d.gs ? `, ${d.gs} kt` : ""}. Follow it live on the map.</span><span class="cd">Follow →</span>`;
-        el.onclick = () => window.r24t?.("feature", "af1");
+        const fr24 = d.reg ? `<a class="cd fr" href="https://www.flightradar24.com/data/aircraft/${encodeURIComponent(String(d.reg).toLowerCase())}" target="_blank" rel="noopener">Flightradar24 ↗</a>` : "";
+        el.innerHTML = `<span class="e">🇺🇸</span><span><b>Air Force One is in the air</b> at ${Number(d.alt).toLocaleString()} ft.</span><a class="cd" href="/follow/${d.hex}?af1">Follow on our map →</a>${fr24}`;
+        el.querySelector("a").onclick = () => window.r24t?.("feature", "af1");
         el.hidden = false;
       } catch {}
     };

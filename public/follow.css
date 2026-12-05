@@ -21,3 +21,6 @@
 .f-ap { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 4px; pointer-events: none; }
 .f-ap i { width: 10px; height: 10px; border-radius: 50%; background: #4dd0e1; border: 2px solid #010c24; display: block; }
 .f-ap span { font: 700 12px var(--mono); color: #eef4fb; text-shadow: 0 0 3px #000; }
+.f-af1 { margin: 10px 0 6px; font-size: 13px; line-height: 1.45; color: var(--text); text-align: left; }
+.f-af1 a { color: var(--sign); white-space: nowrap; }
+.f-area { position: absolute; transform: translate(-50%, 18px); white-space: nowrap; font: 600 11px var(--mono); color: #ffd84d; text-shadow: 0 0 3px #000; }

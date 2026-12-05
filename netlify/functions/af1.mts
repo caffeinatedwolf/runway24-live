@@ -1,6 +1,6 @@
 import type { Config } from "@netlify/functions"
 import { getStore } from "@netlify/blobs"
-import { approxRow } from "../lib/adsb.mts"
+import { approxRow, approxKind } from "../lib/adsb.mts"
 
 // Air Force One watch: /api/af1 -> is Air Force One flying right now?
 // "Air Force One" is the callsign of whichever US Air Force aircraft the President is aboard, so we watch
@@ -30,7 +30,7 @@ export default async () => {
     }
     if (!a) return Response.json({ up: false, t: now }, { headers: cache })
     const [hex, , lat, lon, alt, gs, trk] = approxRow(a)!
-    return Response.json({ up: true, t: now, hex, cs: "AF1", lat, lon, alt, gs, trk, approx: a.lat == null }, { headers: cache })
+    return Response.json({ up: true, t: now, hex, cs: "AF1", reg: a.r || null, lat, lon, alt, gs, trk, approx: a.lat == null ? approxKind(a) : false }, { headers: cache })
   } catch (e) {
     console.warn("af1:", String(e))
     return Response.json({ up: false, error: true }, { headers: { "cache-control": "no-store" } })

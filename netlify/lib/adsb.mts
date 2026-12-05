@@ -60,6 +60,10 @@ async function fromFlyItaly(lat: number, lon: number, nm: number, timeoutMs: num
 // For aircraft that don't broadcast their own position (Air Force One, many military jets): if we're still
 // hearing it, use its last estimated position (up to 20 minutes old) or the rough area receivers put it in.
 // Same privacy rule as compact(): PIA / LADD aircraft are never returned.
+// "fix" = a real position (broadcast or worked out by receivers); "area" = only the rough square receivers put it in
+export function approxKind(a: any): "fix" | "area" {
+  return a?.lat != null || (a?.lastPosition && (a.lastPosition.seen_pos ?? 9999) < 1200) ? "fix" : "area"
+}
 export function approxRow(a: any): (Row & { length: 8 }) | null {
   if (!a?.hex || ((a.dbFlags ?? 0) & PRIVACY_FLAGS) || (a.seen ?? 99) > 60) return null
   const alt = a.alt_baro === "ground" ? null : Number(a.alt_baro ?? a.alt_geom)

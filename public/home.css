@@ -170,5 +170,8 @@ a.card:hover { border-color: var(--acc); color: var(--text); }
 .santa-banner .cd { margin-left: auto; font: 700 18px "JetBrains Mono", monospace; color: #ffd84d; white-space: nowrap; }
 .af1-banner { background: linear-gradient(90deg, #0b2a5c, #081734 70%); border-color: #8fb8ff66; }
 .af1-banner b, .af1-banner .cd { color: #cfe0ff; }
+.af1-banner .cd { text-decoration: none; font-size: 15px; }
+.af1-banner .cd.fr { margin-left: 14px; color: #8a9bb5; font-size: 13px; }
+@media (max-width: 640px) { .af1-banner { flex-wrap: wrap; } .af1-banner .cd { margin-left: 0; } }
 .santa-banner span.e { font-size: 28px; }
 .santa-banner img.e { flex: none; width: 44px; height: 44px; }
