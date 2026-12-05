@@ -18,3 +18,6 @@
 @media (max-width: 700px) {
   .fpanel { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-height: 46vh; border-radius: 12px 12px 0 0; }
 }
+.f-ap { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 4px; pointer-events: none; }
+.f-ap i { width: 10px; height: 10px; border-radius: 50%; background: #4dd0e1; border: 2px solid #010c24; display: block; }
+.f-ap span { font: 700 12px var(--mono); color: #eef4fb; text-shadow: 0 0 3px #000; }

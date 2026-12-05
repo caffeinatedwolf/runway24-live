@@ -6,6 +6,7 @@
   const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const hex = (location.pathname.split("/")[2] || new URLSearchParams(location.search).get("hex") || "").toLowerCase();
   const from = new URLSearchParams(location.search).get("from");
+  const IS_AF1 = new URLSearchParams(location.search).has("af1"); // opened from the Air Force One banner
   if (from && /^[a-z]{3}$/i.test(from)) $("back-live").href = `/${from.toLowerCase()}`;
 
   const toRad = (d) => (d * Math.PI) / 180, toDeg = (r) => (r * 180) / Math.PI;
@@ -45,6 +46,11 @@
   const plane = L.marker([0, 0], { icon: L.divIcon({ className: "plane-icon", html: `<div class="plane f-plane"><svg viewBox="0 0 32 32">${JET}</svg></div>`, iconSize: [0, 0] }), keyboard: false });
   const flown = L.polyline([], { color: "#4dd0e1", weight: 3, opacity: 0.9 }).addTo(map);
   const ahead = L.polyline([], { color: "#ffd84d", weight: 2, opacity: 0.8, dashArray: "6 8" }).addTo(map);
+  // where it came from: we only see the path flown since this page opened, so the part before that is the
+  // shortest line from the departure airport (fainter, so it's clearly not the real track)
+  const behind = L.polyline([], { color: "#4dd0e1", weight: 2, opacity: 0.45, dashArray: "2 7" }).addTo(map);
+  const apDot = (lat, lon, code) => L.marker([lat, lon], { icon: L.divIcon({ className: "", html: `<div class="f-ap"><i></i><span>${esc(code)}</span></div>`, iconSize: [0, 0] }), keyboard: false, interactive: false }).addTo(map);
+  let apsDrawn = false;
   const beaconLayer = L.layerGroup().addTo(map);
 
   // the path flown, kept for this flight in this browser so a reload doesn't lose it
@@ -86,9 +92,15 @@
     $("f-op").textContent = air ? air.name : route?.airline?.name || window.R24?.operator?.(d.cs, d.reg, d.mil) || "";
     document.title = `Follow ${d.cs} – Runway 24 Live`;
     const o = route?.origin, de = route?.destination;
-    $("f-route").innerHTML = route ? `<div><b>${esc(o?.iata_code || o?.icao_code || "?")}</b><span>${esc(o?.municipality || o?.name || "")}</span></div><div class="arrow">✈</div><div><b>${esc(de?.iata_code || de?.icao_code || "?")}</b><span>${esc(de?.municipality || de?.name || "")}</span></div>` : '<div class="muted">No published route for this callsign</div>';
+    if (!apsDrawn && (o?.latitude || de?.latitude)) {
+      apsDrawn = true;
+      if (o?.latitude) apDot(o.latitude, o.longitude, o.iata_code || o.icao_code || "");
+      if (de?.latitude) apDot(de.latitude, de.longitude, de.iata_code || de.icao_code || "");
+    }
+    if (o?.latitude && path.length) behind.setLatLngs(greatCircle([o.latitude, o.longitude], [path[0][1], path[0][2]]));
+    $("f-route").innerHTML = /^AF1$/i.test(d.cs) || IS_AF1 ? '<div class="muted">Air Force One: the President is on board. Its route and GPS position aren\'t broadcast, so we show where receivers place it.</div>' : route ? `<div><b>${esc(o?.iata_code || o?.icao_code || "?")}</b><span>${esc(o?.municipality || o?.name || "")}</span></div><div class="arrow">✈</div><div><b>${esc(de?.iata_code || de?.icao_code || "?")}</b><span>${esc(de?.municipality || de?.name || "")}</span></div>` : '<div class="muted">No published route for this callsign</div>';
     $("f-alt").textContent = d.alt == null ? "On ground" : `${d.alt.toLocaleString()} ft`;
-    $("f-gs").innerHTML = `${d.gs} kt <small>${Math.round(d.gs * 1.852)} km/h</small>`;
+    $("f-gs").innerHTML = d.gs ? `${d.gs} kt <small>${Math.round(d.gs * 1.852)} km/h</small>` : "—";
     $("f-ac").textContent = [window.R24?.typeName?.(d.type) || d.type || "Unknown", d.reg].filter(Boolean).join(" · ");
     if (de?.latitude) {
       const left = distNm(d.lat, d.lon, de.latitude, de.longitude);
