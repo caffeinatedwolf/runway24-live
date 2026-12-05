@@ -134,7 +134,8 @@
       try {
         const d = await (await fetch("/api/af1")).json();
         if (!d.up) { el.hidden = true; return; }
-        const fr24 = d.reg ? `<a class="cd fr" href="https://www.flightradar24.com/data/aircraft/${encodeURIComponent(String(d.reg).toLowerCase())}" target="_blank" rel="noopener">Flightradar24 ↗</a>` : "";
+        // ADS-B Exchange opens a plane by its transponder id (Flightradar24 links by registration don't find this jet)
+        const fr24 = `<a class="cd fr" href="https://globe.adsbexchange.com/?icao=${encodeURIComponent(d.hex)}" target="_blank" rel="noopener">ADS-B Exchange ↗</a>`;
         el.innerHTML = `<span class="e">🇺🇸</span><span><b>Air Force One is in the air</b> at ${Number(d.alt).toLocaleString()} ft.</span><a class="cd" href="/follow/${d.hex}?af1">Follow on our map →</a>${fr24}`;
         el.querySelector("a").onclick = () => window.r24t?.("feature", "af1");
         el.hidden = false;

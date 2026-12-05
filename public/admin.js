@@ -74,9 +74,42 @@ function moneySection(s) {
       ${kpi("Founding Spotters", `${num(m.founding.allTime)} / 100`, `${100 - m.founding.allTime} spots left`)}
     </div>
     <div class="grid" style="margin-top:12px">
-      <div class="card c6"><h3>Recent payments <small>no names stored here</small></h3>${m.recent.length ? `<div class="bars">${m.recent.map((r) => `<div class="bar" style="grid-template-columns:1fr auto auto"><span class="lab">${esc(KIND[r.kind] || r.kind)} <small>${new Date(r.at).toLocaleString("en-NZ", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}${r.country ? ` · ${flag(r.country)}` : ""}</small></span><span></span><span class="n">${$$(r.amount)}</span></div>`).join("")}</div>` : `<p class="empty">No payments yet in this period.</p>`}</div>
+      <div class="card c6"><h3>Recent payments</h3>${m.recent.length ? `<div class="bars">${m.recent.map((r) => `<div class="bar" style="grid-template-columns:1fr auto auto"><span class="lab">${esc(KIND[r.kind] || r.kind)}${r.email ? ` <small>${esc(r.email)}</small>` : ""} <small>${new Date(r.at).toLocaleString("en-NZ", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}${r.country ? ` · ${flag(r.country)}` : ""}</small></span><span></span><span class="n">${$$(r.amount)}</span></div>`).join("")}</div>` : `<p class="empty">No payments yet in this period.</p>`}</div>
       <div class="card c6"><h3>By kind <small>${days} days</small></h3>${bars([["Tips", m.tips.sum], ["Founding Spotter", m.founding.sum], ["Plus (new subscriptions)", m.plusNew.sum]].filter((r) => r[1] > 0), { color: "var(--gold)" }).replace(/<span class="n">([\d,]+)<\/span>/g, (_, v) => `<span class="n">$${v}</span>`)}</div>
     </div>`;
+}
+
+// ---- Members: who has signed up, their plan, trial and renewal ----
+const M_LABEL = { trial: "Free trial", paying: "Paying", founding: "Founding", comp: "Comp", past_due: "Payment failed", cancelled: "Cancelled", free: "Free" };
+let mFilter = "all";
+const d8 = (iso) => (iso ? new Date(iso).toLocaleDateString("en-NZ", { day: "numeric", month: "short", year: "2-digit" }) : "");
+function membersSection(list) {
+  const count = (k) => list.filter((m) => m.status === k).length;
+  const chips = [["all", "All", list.length], ["trial", "Free trial", count("trial")], ["paying", "Paying", count("paying")], ["founding", "Founding", count("founding")],
+    ["past_due", "Payment failed", count("past_due")], ["cancelled", "Cancelled", count("cancelled")], ["comp", "Comp", count("comp")], ["free", "Free", count("free")]]
+    .filter((c) => c[0] === "all" || c[2]);
+  const rows = list.filter((m) => mFilter === "all" || m.status === mFilter);
+  return `<div class="card c12">
+    <div class="m-top"><div class="m-chips">${chips.map((c) => `<button class="m-chip${mFilter === c[0] ? " on" : ""}" data-f="${c[0]}">${c[1]} <b>${c[2]}</b></button>`).join("")}</div>
+      <button class="m-csv" id="m-csv">Download CSV</button></div>
+    ${rows.length ? `<div class="m-wrap"><table class="m-table"><thead><tr><th>Member</th><th>Status</th><th>Plan</th><th>Joined</th><th>Trial ends</th><th>Renews / ends</th><th>Last seen</th><th>Sightings</th></tr></thead><tbody>
+      ${rows.map((m) => `<tr><td><b>${esc(m.name || m.email.split("@")[0])}</b><small>${esc(m.email)} · ${esc(m.via)}</small></td>
+        <td><span class="m-st ${m.status}">${M_LABEL[m.status] || m.status}</span></td><td>${esc(m.plan || "—")}</td><td>${d8(m.joined)}</td>
+        <td>${d8(m.trialEnds) || "—"}</td><td>${m.ends ? `ends ${d8(m.ends)}` : d8(m.renews) || "—"}</td><td>${d8(m.lastLogin) || "—"}</td><td>${m.sightings}</td></tr>`).join("")}
+      </tbody></table></div>` : `<p class="empty">Nobody here yet.</p>`}
+  </div>`;
+}
+function wireMembers(list) {
+  document.querySelectorAll(".m-chip").forEach((b) => (b.onclick = () => { mFilter = b.dataset.f; $("members").innerHTML = membersSection(list); wireMembers(list); }));
+  const csv = $("m-csv");
+  if (csv) csv.onclick = () => {
+    const cols = ["email", "name", "via", "status", "plan", "joined", "trialEnds", "renews", "ends", "lastLogin", "sightings"];
+    const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const text = [cols.join(","), ...list.map((m) => cols.map((c) => q(m[c])).join(","))].join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+    a.download = `runway24-members-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+  };
 }
 
 function render(s) {
@@ -100,6 +133,9 @@ function render(s) {
 
     <h2>Money</h2>
     ${moneySection(s)}
+
+    <h2>Members <small style="text-transform:none;letter-spacing:0">who has signed up · private to you</small></h2>
+    <div class="grid" id="members">${membersSection(s.members || [])}</div>
 
     <h2>Traffic</h2>
     <div class="grid">
@@ -145,6 +181,7 @@ function render(s) {
       Plus a daily YouTube Short and Instagram Reel. All figures are anonymous totals; no personal details are shared.</p>
     </div>
     <p class="note">Visits are counted anonymously (no cookies, no IP addresses). "New visitor" means the first visit on that browser. Counting started on 5 December 2026.</p>`;
+  wireMembers(s.members || []);
 }
 
 async function load() {

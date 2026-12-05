@@ -51,6 +51,7 @@ async function money(days: number) {
   const byDay: Record<string, number> = {}
   for (const s of pay) { const d = new Date(s.created * 1000).toLocaleDateString("en-CA", { timeZone: "Pacific/Auckland" }); byDay[d] = (byDay[d] || 0) + (s.amount_total || 0) / 100 }
   return {
+    _subs: subs, // used for the member list below; removed before sending
     currency: (pay[0]?.currency || "nzd").toUpperCase(),
     total: pay.reduce((a, s) => a + (s.amount_total || 0), 0) / 100,
     payers: pay.length,
@@ -65,8 +66,39 @@ async function money(days: number) {
       mrr: Math.round(live.filter((s) => s.status === "active").reduce((a, s) => a + perMonth(s), 0) * 100) / 100,
     },
     byDay: Object.entries(byDay).sort(),
-    recent: pay.slice(0, 12).map((s) => ({ at: new Date(s.created * 1000).toISOString(), kind: kindOf(s), amount: (s.amount_total || 0) / 100, country: s.customer_details?.address?.country || null })),
+    recent: pay.slice(0, 20).map((s) => ({ at: new Date(s.created * 1000).toISOString(), kind: kindOf(s), amount: (s.amount_total || 0) / 100, country: s.customer_details?.address?.country || null, email: s.customer_details?.email || null })),
   }
+}
+
+// Who has signed up: every member with their plan, trial and renewal dates (dashboard only, never public).
+async function members(subs: any[] | null) {
+  const rows = await db().sql<any>`
+    SELECT u.id, u.email, u.name, u.provider, u.created_at, u.last_login, u.plus_kind, u.plus_until, u.founding_no,
+           u.trial_used, u.stripe_subscription,
+           (SELECT COUNT(*) FROM sightings s WHERE s.user_id = u.id)::int AS sightings
+    FROM users u ORDER BY u.created_at DESC LIMIT 1000`
+  const byId = new Map((subs || []).map((x: any) => [x.id, x]))
+  const comp = new Set((Netlify.env.get("PLUS_EMAILS") || "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean))
+  const ts = (n: number | null | undefined) => (n ? new Date(n * 1000).toISOString() : null)
+  return rows.map((u: any) => {
+    const sub: any = u.stripe_subscription ? byId.get(u.stripe_subscription) : null
+    const interval = sub?.items?.data?.[0]?.price?.recurring?.interval
+    const periodEnd = sub?.items?.data?.[0]?.current_period_end ?? sub?.current_period_end
+    let status = "free", plan = null as string | null
+    if (u.plus_kind === "founding") { status = "founding"; plan = `Founding Spotter #${u.founding_no ?? "?"}` }
+    else if (sub && sub.status === "trialing") { status = "trial"; plan = interval === "year" ? "Yearly" : "Monthly" }
+    else if (sub && ["active", "past_due"].includes(sub.status)) { status = sub.status === "past_due" ? "past_due" : "paying"; plan = interval === "year" ? "Yearly" : "Monthly" }
+    else if (u.plus_until && new Date(u.plus_until) > new Date()) { status = "paying"; plan = u.plus_kind === "yearly" ? "Yearly" : u.plus_kind === "monthly" ? "Monthly" : u.plus_kind }
+    else if (comp.has(String(u.email).toLowerCase()) || u.plus_kind === "comp") { status = "comp"; plan = "Free Plus (comp)" }
+    else if (sub && sub.status === "canceled") { status = "cancelled"; plan = interval === "year" ? "Yearly" : "Monthly" }
+    return {
+      email: u.email, name: u.name, via: u.provider, joined: u.created_at, lastLogin: u.last_login, sightings: u.sightings,
+      status, plan, trialEnds: sub?.status === "trialing" ? ts(sub.trial_end) : null,
+      renews: sub && ["active", "trialing", "past_due"].includes(sub.status) && !sub.cancel_at_period_end ? ts(periodEnd) : null,
+      ends: sub?.cancel_at_period_end ? ts(sub.cancel_at || periodEnd) : null,
+      trialUsed: !!u.trial_used,
+    }
+  })
 }
 
 export default async (req: Request) => {
@@ -113,7 +145,9 @@ export default async (req: Request) => {
   const alertsByAirport: Record<string, number> = {}
   for (const s of subs) if (s.confirmed) for (const a of s.airports) alertsByAirport[a] = (alertsByAirport[a] || 0) + 1
   const youtube = (await statsStore().get("youtube", { type: "json" })) ?? null
-  const cash = await money(days).catch((e) => { console.error("money", e); return null })
+  const cash: any = await money(days).catch((e) => { console.error("money", e); return null })
+  const memberList = await members(cash?._subs ?? null).catch((e) => { console.error("members", e); return [] })
+  if (cash) delete cash._subs
   const votes = ((await statsStore().get("votes", { type: "json" })) as Record<string, number> | null) ?? {}
   const hourArr = new Array(24).fill(0)
   for (const r of hours) hourArr[r.h] = Number(r.n)
@@ -134,7 +168,7 @@ export default async (req: Request) => {
     airports: pairs(airports), types: pairs(types), features: pairs(features),
     sightingsByAirport: pairs(siByAp), alertsByAirport: Object.entries(alertsByAirport).sort((a, b) => b[1] - a[1]),
     votes: Object.entries(votes).sort((a, b) => b[1] - a[1]).slice(0, 12),
-    youtube, money: cash, moneyReady: !!Netlify.env.get("STRIPE_READ_KEY"),
+    youtube, money: cash, members: memberList, moneyReady: !!Netlify.env.get("STRIPE_READ_KEY"),
   })
 }
 
