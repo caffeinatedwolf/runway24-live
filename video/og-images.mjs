@@ -18,7 +18,8 @@ const SITE = process.env.R24_SITE || "https://runway24.live"
 const FULL = { LAX: "Los Angeles", SFO: "San Francisco", PMR: "Palmerston North", LHR: "Heathrow", AMS: "Schiphol", DFW: "Dallas/Fort Worth", JFK: "New York JFK" }
 const codes = process.argv.slice(2).map((c) => c.toUpperCase())
 const logo = await loadImage(`${root}public/logo.png`)
-mkdirSync(`${root}public/og`, { recursive: true })
+const OUT = process.env.R24_OG_OUT || `${root}public/og`
+mkdirSync(OUT, { recursive: true })
 
 const getJson = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null)
 
@@ -36,9 +37,14 @@ for (const code of codes.length ? codes : Object.keys(AIRPORTS)) {
     tracks.get(r[0]).push([r[2], r[3], r[4]])
   }
 
-  // the airport sits right of centre; the picture spans about 34 nm across its height
+  // the airport sits right of centre; the whole recorded circle fits the picture's height (Heathrow's 15 nm
+  // circle is what makes its picture look like a planet), so every airport gets the same round "globe"
   const cx = W * 0.66, cy = H * 0.5
-  const pxPerNm = H / 34
+  const R = ap.radiusNm || 15
+  const pxPerNm = H / (2 * R + 4)
+  // quieter airports draw brighter, so a 150-flight day fills its circle like a 1,100-flight one
+  const flightsAll = [...tracks.values()].filter((p) => p.length >= 3).length
+  const boost = Math.min(3, Math.max(1, Math.sqrt(900 / Math.max(1, flightsAll))))
   const kLon = Math.cos((ap.lat * Math.PI) / 180)
   const P = (lat, lon) => [cx + (lon - ap.lon) * 60 * kLon * pxPerNm, cy - (lat - ap.lat) * 60 * pxPerNm]
 
@@ -51,7 +57,8 @@ for (const code of codes.length ? codes : Object.keys(AIRPORTS)) {
   g.strokeStyle = "rgba(0,229,245,0.14)"; g.lineWidth = 1.5
   for (let nm = 5; nm <= 40; nm += 5) { g.beginPath(); g.arc(cx, cy, nm * pxPerNm, 0, Math.PI * 2); g.stroke() }
 
-  // trails: brighter and thicker near the ground
+  // trails: brighter and thicker near the ground, kept inside the recorded circle
+  g.save(); g.beginPath(); g.arc(cx, cy, R * pxPerNm, 0, Math.PI * 2); g.clip()
   g.lineCap = "round"; g.lineJoin = "round"
   let flights = 0
   for (const pts of tracks.values()) {
@@ -63,11 +70,13 @@ for (const code of codes.length ? codes : Object.keys(AIRPORTS)) {
       const low = 1 - Math.min(1, alt / 12000)
       const [x0, y0] = P(la0, lo0), [x1, y1] = P(la1, lo1)
       if (Math.hypot(x1 - x0, y1 - y0) > 220) continue // a gap in the recording, not a real line
-      g.strokeStyle = `rgba(${Math.round(60 + 60 * low)},${Math.round(170 + 60 * low)},255,${(0.12 + 0.42 * low).toFixed(2)})`
-      g.lineWidth = 1 + 1.6 * low
+      g.strokeStyle = `rgba(${Math.round(60 + 60 * low)},${Math.round(170 + 60 * low)},255,${Math.min(0.9, (0.12 + 0.42 * low) * boost).toFixed(2)})`
+      g.lineWidth = (1 + 1.6 * low) * Math.sqrt(boost)
       g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke()
     }
   }
+
+  g.restore()
 
   // runways
   g.strokeStyle = "#ffffff"; g.lineWidth = 5
@@ -97,6 +106,6 @@ for (const code of codes.length ? codes : Object.keys(AIRPORTS)) {
   g.font = `500 22px "DM Sans"`; g.fillStyle = "rgba(255,255,255,0.5)"
   g.fillText("Free · no sign-up · built for plane spotters", 66, 566)
 
-  writeFileSync(`${root}public/og/${code.toLowerCase()}.png`, await cv.encode("png"))
-  console.log(`${code}: ${flights} flights drawn -> public/og/${code.toLowerCase()}.png`)
+  writeFileSync(`${OUT}/${code.toLowerCase()}.png`, await cv.encode("png"))
+  console.log(`${code}: ${flights} flights drawn -> ${OUT}/${code.toLowerCase()}.png`)
 }
