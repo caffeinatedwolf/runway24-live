@@ -19,7 +19,7 @@ export type Question = {
   explain: string
   svg?: string // track picture
 }
-export type Quiz = { day: string; number: number; questions: Question[] }
+export type Quiz = { day: string; number: number; questions: Question[]; festive?: boolean }
 
 // shared plain-English names (public/airlines.js is a browser script that sets window.R24)
 let NAMES: { AIRLINES: Record<string, string[]>; TYPES: Record<string, string> } | null = null
@@ -217,6 +217,30 @@ function liveryQuestion(r: () => number): Question | null {
   })
 }
 
+// ---------- Christmas (24-26 December): one festive question, and the page becomes the Christmas Squawk ----------
+const XMAS: { prompt: string; right: string; wrong: string[]; explain: string }[] = [
+  { prompt: "NORAD's Santa tracking began in 1955 because of what?", right: "A misprinted phone number in a newspaper ad",
+    wrong: ["A radar fault over Alaska", "A letter to the President", "A bet between two pilots"],
+    explain: "A Sears ad printed the wrong number, and children rang the air defence operations centre instead. Colonel Harry Shoup had his staff tell them where Santa was, and the tradition stuck. Follow it at noradsanta.org." },
+  { prompt: "SANTA1 shows up on our radar on Christmas Eve. What's its registration?", right: "NP-HOHO",
+    wrong: ["ZK-XMAS", "N-ELF1", "G-RDLF"],
+    explain: "NP-HOHO, an R9 reindeer sleigh out of the North Pole. Just for fun: watch for it on the live map around midnight on Christmas Eve." },
+  { prompt: "In 'A Visit from St. Nicholas' (1823), how many reindeer pull the sleigh?", right: "Eight",
+    wrong: ["Six", "Nine", "Twelve"],
+    explain: "Eight: Dasher, Dancer, Prancer, Vixen, Comet, Cupid, Dunder and Blixem (later Donner and Blitzen). Rudolph joined in 1939." },
+  { prompt: "Rudolph the Red-Nosed Reindeer was first created for what?", right: "A department store's Christmas giveaway booklet",
+    wrong: ["A Disney film", "An airline safety campaign", "A Christmas carol"],
+    explain: "Robert L. May wrote Rudolph in 1939 for Montgomery Ward, a US department store chain. The song came ten years later." },
+  { prompt: "Which airport serves Rovaniemi, Finland's 'official hometown of Santa Claus'?", right: "RVN",
+    wrong: ["HEL", "OUL", "KTT"],
+    explain: "Rovaniemi Airport (RVN) sits right by the Arctic Circle and gets a rush of Christmas charter flights every December." },
+]
+const festiveDay = (day: string) => ["12-24", "12-25", "12-26"].includes(day.slice(5))
+function christmasQuestion(r: () => number, day: string): Question | null {
+  const x = XMAS[(Number(day.slice(8)) - 24 + XMAS.length) % XMAS.length]
+  return mcq(r, x.right, x.wrong, { kind: "christmas", prompt: `🎄 ${x.prompt}`, explain: x.explain })
+}
+
 // ---------- the day's quiz ----------
 export async function buildQuiz(day: string, now = Date.now() / 1000): Promise<Quiz> {
   const r = rng(`runway24-${day}`)
@@ -245,6 +269,8 @@ export async function buildQuiz(day: string, now = Date.now() / 1000): Promise<Q
     () => typeCodeQuestion(r, seenTypes),
   ])
   const qs: Question[] = []
+  const festive = festiveDay(day)
+  if (festive) { const x = christmasQuestion(r, day); if (x) qs.push(x) }
   const track = await trackQuestion(r, now).catch(() => null)
   if (track) qs.push(track)
   for (const make of makers) {
@@ -257,7 +283,7 @@ export async function buildQuiz(day: string, now = Date.now() / 1000): Promise<Q
     const q = await (i % 2 ? typeCodeQuestion(r, seenTypes) : airlineCodeQuestion(r, seenAirlines))
     if (q && !qs.some((x) => x.prompt === q.prompt)) qs.push(q)
   }
-  return { day, number: quizNumber(day), questions: qs.slice(0, 5) }
+  return { day, number: quizNumber(day), questions: qs.slice(0, 5), ...(festive ? { festive: true } : {}) }
 }
 
 export async function todaysQuiz(day = nzDay()): Promise<Quiz> {
@@ -271,6 +297,6 @@ export async function todaysQuiz(day = nzDay()): Promise<Quiz> {
 
 // what the browser gets before answering: no answers or explanations
 export const publicQuiz = (q: Quiz) => ({
-  day: q.day, number: q.number,
+  day: q.day, number: q.number, festive: q.festive || undefined,
   questions: q.questions.map(({ kind, prompt, options, svg }) => ({ kind, prompt, options, svg })),
 })

@@ -98,6 +98,29 @@ for (const [t, rows] of frames) for (const r of rows) {
   tracks.get(r[0]).push([t, ...row])
 }
 
+// ---------- Christmas: SANTA1 drops in ----------
+// On the Short for 24 December (local), Santa makes a low NE -> SW pass over the field late in the evening and
+// is the day's SUPER RARE visitor, shown in slow motion. Just for fun, and said so in the description.
+// R24_SANTA=1 forces it on any day, for testing.
+const SANTA_HEX = "5a17a0"
+let santa = null
+{
+  const last = localParts(to - 3600, ap.tz)
+  if (process.env.R24_SANTA === "1" || last.day.endsWith("-12-24")) {
+    const start = to - 22 * 60, len = 16 * 60 // ~23:38 to 23:54 on a full day
+    const R = 7 / 60, k = Math.cos((ap.lat * Math.PI) / 180)
+    const pts = []
+    for (let t = start; t <= start + len; t += 20) {
+      const f = (t - start) / len
+      pts.push([t, "SANTA1", ap.lat + R * (0.75 - 1.5 * f), ap.lon + (R * (0.75 - 1.5 * f) * 1.1) / k, 2412, 120, 225, 0])
+    }
+    tracks.set(SANTA_HEX, pts)
+    meta[SANTA_HEX] = ["SLEI", "NP-HOHO", "", false]
+    santa = { hex: SANTA_HEX, cs: "SANTA1", type: "SLEI", reg: "NP-HOHO", mil: false, score: 9999, label: "SUPER RARE", santa: true }
+    console.log("Santa is on the radar tonight")
+  }
+}
+
 // arrivals and departures: same rule as the site (high -> low near the field = arrival, low -> high = departure)
 const NEAR_NM = 3, LOW_FT = 400, HIGH_FT = 1500, GAP_S = 900
 const HELI = new Set(["R22", "R44", "R66", "EC20", "EC30", "EC35", "EC45", "EC55", "AS50", "AS55", "AS65", "B06", "B407", "B412", "B429", "H125", "H130"])
@@ -108,6 +131,7 @@ for (const [hex, pts] of tracks) {
   const m = meta[hex] || []
   const type = m[0] || "", reg = m[1] || "", cat = m[2] || "", mil = !!m[3]
   const cs = pts.find((p) => p[1])?.[1] || ""
+  if (hex === SANTA_HEX) continue
   const r = rarity({ hex, cs, type, reg, cat, mil }, stats, to)
   if (r.score >= 30) scored.push({ hex, cs, type, reg, mil, score: r.score, label: r.label })
   if (cat === "A7" || HELI.has(type)) continue
@@ -124,12 +148,13 @@ for (const [hex, pts] of tracks) {
 }
 events.sort((a, b) => a.t - b.t)
 scored.sort((a, b) => b.score - a.score)
-const rarest = scored[0] || null
+const rarest = santa || scored[0] || null
 const arrivals = events.filter((e) => e.kind === "arr").length
 const departures = events.length - arrivals
 const busiest = perHour.indexOf(Math.max(...perHour))
 const hourName = (h) => `${((h + 11) % 12) + 1}${h < 12 ? "am" : "pm"}`
 const describe = (p) => {
+  if (p.santa) return "Santa's sleigh (SANTA1)"
   const name = R24.typeName(p.type) || "unknown type"
   const who = R24.operator(p.cs, p.reg, p.mil)
   return who ? `${who} ${name}` : name
@@ -147,7 +172,7 @@ const P = projector(ap, zoom)
 const SPECIAL_EPOCH = Date.UTC(2026, 10, 29)
 const dayN = Math.floor((to * 1000 - SPECIAL_EPOCH) / 86400000)
 const ORDER = ["spot", "battle", "records"]
-const wanted = process.env.R24_SPECIAL === "none" ? null : process.env.R24_SPECIAL || (dayN % 3 === 2 ? ORDER[(Math.floor(dayN / 3) + 2) % 3] : null)
+const wanted = santa || process.env.R24_SPECIAL === "none" ? null : process.env.R24_SPECIAL || (dayN % 3 === 2 ? ORDER[(Math.floor(dayN / 3) + 2) % 3] : null)
 const shortType = (type) => (R24.typeName(type) || type).split(/\s+/).slice(0, 2).join(" ").replace(/-.*$/, "")
 const SLOW_SIM_S = 8 * 60, SLOW_VIDEO_S = 4
 // when is this aircraft best shown in slow motion: on screen, flying, close to the airport
@@ -191,16 +216,19 @@ for (const kind of wanted ? [...ORDER.slice(ORDER.indexOf(wanted)), ...ORDER.sli
   }
   if (spot || battle || record) { special = kind; break }
 }
+if (santa) special = "santa"
 // the aircraft shown in slow motion: the one to spot, or the rarest visitor
 const focus = spot || rarest
 console.log("special:", special || "none", spot ? shortType(spot.type) : battle ? `${battle.A.name} ${battle.nA} v ${battle.B.name} ${battle.nB}` : record ? `#${record.rank} of ${record.n}` : "")
-const SPECIAL_BADGE = { spot: "SPECIAL · SPOT THE PLANE", battle: "SPECIAL · AIRLINE BATTLE", records: "SPECIAL · RECORD CHECK" }
+const SPECIAL_BADGE = { spot: "SPECIAL · SPOT THE PLANE", battle: "SPECIAL · AIRLINE BATTLE", records: "SPECIAL · RECORD CHECK", santa: "CHRISTMAS EVE SPECIAL" }
 const lum = (hex) => { const n = parseInt(String(hex || "#000").slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 }
 let inHook = false
 const colDist = (a, b) => { const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16); return Math.abs((x >> 16) - (y >> 16)) + Math.abs(((x >> 8) & 255) - ((y >> 8) & 255)) + Math.abs((x & 255) - (y & 255)) }
 const brandCol = (a) => (lum(a.bg) < 0.22 ? (lum(a.fg) > 0.5 ? a.fg : "#ffffff") : a.bg)
 function fitFont(text, weight, px, maxW) { g.font = `${weight} ${px}px 'DM Sans'`; while (g.measureText(text).width > maxW && px > 30) { px -= 4; g.font = `${weight} ${px}px 'DM Sans'` } return px }
 const mapImg = await loadImage(`${root}video/out/${code}-map.png`)
+const SANTA_ART = existsSync(`${root}video/santa.png`) ? { img: await loadImage(`${root}video/santa.png`), facesLeft: true }
+  : { img: await loadImage(readFileSync(`${root}video/santa-sleigh.svg`)), facesLeft: false }
 const logo = await loadImage(`${root}public/logo.png`) // 356x88, the site's radar wordmark
 const cv = createCanvas(W, H)
 const g = cv.getContext("2d")
@@ -302,7 +330,7 @@ function drawMain(T, k, speed = 1) {
   for (const [hex, pts] of tracksArr) {
     const s = stateAt(pts, T)
     if (!s) continue
-    const col = colourOf(s.alt, s.vr, s.lat, s.lon)
+    const col = hex === SANTA_HEX ? "#ffd84d" : colourOf(s.alt, s.vr, s.lat, s.lon)
     // trail: the last 12 minutes, fading out
     let j = s.i, prev = P(s.lat, s.lon)
     g.lineWidth = 4; g.lineCap = "round"
@@ -322,6 +350,15 @@ function drawMain(T, k, speed = 1) {
   for (const { hex, s, col } of live) {
     const [x, y] = P(s.lat, s.lon)
     if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue
+    if (hex === SANTA_HEX) {
+      // heading south-west, so the sleigh faces left; 300 px wide, a gentle bob
+      const w = 300, h = w * SANTA_ART.img.height / SANTA_ART.img.width
+      g.save(); g.translate(x, y + 6 * Math.sin(k / 5))
+      if (!SANTA_ART.facesLeft) g.scale(-1, 1)
+      g.shadowColor = "#ffd84d"; g.shadowBlur = 24
+      g.drawImage(SANTA_ART.img, -w / 2, -h / 2, w, h); g.restore()
+      continue
+    }
     const r = s.alt == null ? 5 : 9
     g.fillStyle = "#000814"; g.beginPath(); g.arc(x, y, r + 3, 0, Math.PI * 2); g.fill()
     g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill()
@@ -345,9 +382,9 @@ function drawMain(T, k, speed = 1) {
     g.globalAlpha = a
     g.fillStyle = hexA(TH.bg, 0.88); g.fillRect(40, 1180, W - 80, 230)
     g.strokeStyle = "#ffd84d"; g.lineWidth = 4; g.strokeRect(40, 1180, W - 80, 230)
-    g.textAlign = "left"; g.fillStyle = "#ffd84d"; g.font = "700 40px 'DM Sans'"; g.fillText(spot ? "THERE IT IS! · SLOW MOTION" : "SLOW MOTION · RARE VISITOR", 80, 1250)
+    g.textAlign = "left"; g.fillStyle = "#ffd84d"; g.font = "700 40px 'DM Sans'"; g.fillText(spot ? "THERE IT IS! · SLOW MOTION" : focus.santa ? "SLOW MOTION · SUPER RARE" : "SLOW MOTION · RARE VISITOR", 80, 1250)
     g.fillStyle = C.text; g.font = "700 46px 'DM Sans'"
-    const who = R24.operator(focus.cs, focus.reg, focus.mil), what = R24.typeName(focus.type) || focus.type
+    const who = focus.santa ? "SANTA1 · North Pole" : R24.operator(focus.cs, focus.reg, focus.mil), what = focus.santa ? "R9 reindeer sleigh" : R24.typeName(focus.type) || focus.type
     g.fillText(what, 80, 1316)
     g.fillStyle = C.muted; g.font = "500 36px 'DM Sans'"; g.fillText([who, focus.reg].filter(Boolean).join(" · "), 80, 1370)
     g.globalAlpha = 1
@@ -483,10 +520,10 @@ const slowness = (k) => (slowStartK >= 0 && k >= slowStartK && k < slowStartK + 
 // ---------- cold open: 1.6 s of the busiest hour with the headline, so the first frame stops the scroll ----------
 const HOOK_N = Math.round(1.6 * FPS)
 const busyEvent = events.find((e) => localParts(e.t, ap.tz).hour === busiest) || events[0]
-const hookFrom = busyEvent ? busyEvent.t - 300 : from + span / 2
+const hookFrom = santa ? to - 22 * 60 + 180 : busyEvent ? busyEvent.t - 300 : from + span / 2 // on Christmas Eve, open on the sleigh
 inHook = true
 for (let k = 0; k < HOOK_N; k++) {
-  drawMain(hookFrom + (k / HOOK_N) * 1800, k, 1)
+  drawMain(hookFrom + (k / HOOK_N) * (santa ? 600 : 1800), k, 1)
   // cover the clock and counters (they belong to the main run) and put the headline on top
   g.fillStyle = C.bg; g.fillRect(0, 0, W, 470)
   let gr = g.createLinearGradient(0, 470, 0, 720); gr.addColorStop(0, C.bg); gr.addColorStop(1, hexA(TH.bg, 0))
@@ -501,6 +538,7 @@ for (let k = 0; k < HOOK_N; k++) {
     g.fillStyle = "#ffd84d"; g.fillRect(W / 2 - bwid / 2, 96, bwid, 58); g.fillStyle = "#1a1300"; g.fillText(badge, W / 2, 137)
   }
   const [line1, line2] = BIRTHDAY ? ["Happy Birthday!", `${arrivals + departures} flights on your day`]
+    : santa ? ["Santa's on", "our radar!"]
     : spot ? ["Can you spot", `the ${shortType(spot.type)}?`]
     : battle ? [`${battle.A.name}`, `vs ${battle.B.name}`]
     : record ? [record.rank === 1 ? "Record day!" : `#${record.rank} busiest day`, `${record.total} flights`]
@@ -543,7 +581,8 @@ await new Promise((res, rej) => spawn("ffmpeg", ["-y", "-loglevel", "error", "-i
 unlinkSync(silentOut); unlinkSync(wavOut)
 
 const shortDate = label.replace(/^[A-Za-z]+day,? /, "")
-const title = spot ? `Can you spot the ${shortType(spot.type)}? ✈️ ${ap.name} Airport, ${shortDate}, 24 hours in ${MAIN_S} seconds`
+const title = santa ? `Santa spotted over ${ap.name} Airport! 🎅 Christmas Eve, 24 hours in ${MAIN_S} seconds`
+  : spot ? `Can you spot the ${shortType(spot.type)}? ✈️ ${ap.name} Airport, ${shortDate}, 24 hours in ${MAIN_S} seconds`
   : battle ? `${battle.A.name} vs ${battle.B.name} at ${ap.name} Airport: who flew more? ✈️ ${shortDate}`
   : record ? `${record.rank === 1 ? "Record day" : "#" + record.rank + " busiest day"} at ${ap.name} Airport: ${record.total} flights ✈️ ${shortDate}`
   : `${ap.name} Airport, ${shortDate}: 24 hours in ${MAIN_S} seconds ✈️ ${arrivals + departures} flights${rarest ? " + a rare " + (R24.typeName(rarest.type) || "visitor") : ""}`
@@ -555,6 +594,7 @@ const topAirline = Object.entries(airlineCount).sort((x, y) => y[1] - x[1])[0]?.
 // rare visitor as a tag: a nickname when it has one (Hercules, Poseidon), else maker + model (Boeing747, AirbusA380)
 const rareWord = (() => {
   if (!rarest) return null
+  if (rarest.santa) return "Santa"
   const words = (R24.typeName(rarest.type) || rarest.type).split(/\s+/)
   const last = words.at(-1)
   if (words.length >= 3 && /^[A-Za-z]{4,}$/.test(last)) return last
@@ -569,8 +609,8 @@ const AIRPORT_TAGS = {
     "#aviationphotography", "#KLM", "#planespotter", "#amsterdam"],
 }
 const hashtags = (AIRPORT_TAGS[ap.code]
-  ? [...AIRPORT_TAGS[ap.code], "#flighttracking", topAirline && tagify(topAirline), rareWord && tagify(rareWord), "#shorts"]
-  : ["#planespotting", "#avgeek", tagify(ap.name + "Airport"), "#aviationlovers", "#flighttracking", topAirline && tagify(topAirline), rareWord && tagify(rareWord), "#shorts"])
+  ? [...AIRPORT_TAGS[ap.code], ...(santa ? ["#Christmas", "#SantaTracker"] : []), "#flighttracking", topAirline && tagify(topAirline), rareWord && tagify(rareWord), "#shorts"]
+  : [...(santa ? ["#Christmas", "#SantaTracker"] : []), "#planespotting", "#avgeek", tagify(ap.name + "Airport"), "#aviationlovers", "#flighttracking", topAirline && tagify(topAirline), rareWord && tagify(rareWord), "#shorts"])
   .filter((t, i, a) => t && a.findIndex((x) => x && x.toLowerCase() === t.toLowerCase()) === i).join(" ")
 const description = [
   `Every landing and take-off at ${ap.name} Airport (${ap.code}) on ${label}, sped up into ${MAIN_S} seconds.`,
@@ -578,6 +618,7 @@ const description = [
   `🛬 ${arrivals} landings  🛫 ${departures} take-offs`,
   `⏰ Busiest hour: ${hourName(busiest)}–${hourName((busiest + 1) % 24)} (${perHour[busiest]} movements)`,
   rarest ? `⭐ Rarest visitor: ${describe(rarest)}` : null,
+  santa ? `🎅 Merry Christmas from Runway 24 Live! SANTA1 is just for fun, not real flight data. The official Santa tracker is at https://www.noradsanta.org` : null,
   spot ? `👀 Did you spot the ${shortType(spot.type)} before the slow-motion reveal? Tell us in the comments.` : null,
   battle ? `🏁 Airline battle: ${battle.A.name} ${battle.nA} – ${battle.nB} ${battle.B.name}. Who should we race next?` : null,
   record ? `🏆 ${record.rank === 1 ? "The busiest day we've recorded here" : "The #" + record.rank + " busiest day we've recorded"} (${record.n} days so far).` : null,

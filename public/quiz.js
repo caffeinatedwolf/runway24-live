@@ -24,12 +24,14 @@
     $("q-streak").innerHTML = `<b>${n}</b><span>day streak</span>`;
   }
 
+  // 24-26 December: the Christmas Squawk
+  const sq = () => (quiz && quiz.festive ? "Christmas Squawk" : "Squawk");
   async function start() {
     const r = await fetch("/api/quiz/today").catch(() => null);
     quiz = r && r.ok ? await r.json() : null;
     if (!quiz || !quiz.questions?.length) { $("q-body").innerHTML = '<div class="w-empty">Couldn\'t load today\'s challenge. Try again in a minute.</div>'; return; }
-    $("q-num").textContent = `#${quiz.number}`;
-    document.title = `Squawk #${quiz.number}: the daily aviation quiz – Runway 24 Live`;
+    $("q-num").textContent = quiz.festive ? `#${quiz.number} 🎄` : `#${quiz.number}`;
+    document.title = `${sq()} #${quiz.number}: the daily aviation quiz – Runway 24 Live`;
     const done = load()[quiz.day];
     render(done);
     showStreak(localStreak(quiz.day));
@@ -86,7 +88,7 @@
       ex.innerHTML = `${res.right ? '<b class="ok">Correct.</b>' : '<b class="no">Not this time.</b>'} ${esc(res.explain)}`;
     });
     const grid = d.results.map((x) => (x.right ? "✈️" : "⬜")).join("");
-    const share = `Squawk #${quiz.number}  ${d.score}/${d.of}\n${grid}\nThe daily aviation quiz: runway24.live/squawk`;
+    const share = `${sq()} #${quiz.number}  ${d.score}/${d.of}\n${grid}\nThe daily aviation quiz: runway24.live/squawk`;
     const line = d.score === d.of ? "Perfect score. Cleared to land." : d.score >= 3 ? "Nice flying." : d.score === 0 ? "Squawk 7700: mayday! Try again tomorrow." : "Holding pattern. Try again tomorrow.";
     $("q-result").innerHTML = `<div class="q-result">
       <div class="score">${d.score}<small>/${d.of}</small></div>
@@ -116,7 +118,7 @@
       const logo = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = "/logo.png"; });
       if (logo) g.drawImage(logo, 80, 80, 360, 360 * logo.height / logo.width);
       const font = (w, px) => `${w} ${px}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-      g.fillStyle = "#f2c94c"; g.font = font(800, 64); g.fillText(`Squawk #${quiz.number}`, 80, 300);
+      g.fillStyle = "#f2c94c"; g.font = font(800, 64); g.fillText(`${sq()} #${quiz.number}`, 80, 300);
       g.fillStyle = "rgba(255,255,255,0.7)"; g.font = font(500, 34);
       g.fillText(new Intl.DateTimeFormat("en-NZ", { day: "numeric", month: "long", year: "numeric", timeZone: "Pacific/Auckland" }).format(new Date(quiz.day + "T12:00:00+13:00")), 80, 352);
       g.fillStyle = "#ffffff"; g.font = font(900, 260); g.fillText(String(d.score), 80, 640);
@@ -133,7 +135,7 @@
       g.fillStyle = "#00e5f5"; g.font = font(700, 36); g.fillText("Play today's: runway24.live/squawk", 80, 1000);
       const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
       const file = new File([blob], `squawk-${quiz.number}.png`, { type: "image/png" });
-      const text = `Squawk #${quiz.number}: ${d.score}/${d.of} ✈️ runway24.live/squawk`;
+      const text = `${sq()} #${quiz.number}: ${d.score}/${d.of} ✈️ runway24.live/squawk`;
       if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], text }); return; } catch (e) { if (e.name === "AbortError") return; } }
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
