@@ -168,4 +168,4 @@ a.card:hover { border-color: var(--acc); color: var(--text); }
 .santa-banner { display: flex; align-items: center; gap: 14px; margin-top: 18px; margin-bottom: 18px; padding: 14px 18px; border-radius: 14px; background: linear-gradient(90deg, #3a0712, #081734 70%); border: 1px solid #ffd84d66; color: var(--text); text-decoration: none; }
 .santa-banner b { color: #ffd84d; }
 .santa-banner .cd { margin-left: auto; font: 700 18px "JetBrains Mono", monospace; color: #ffd84d; white-space: nowrap; }
-.santa-banner span.e { font-size: 30px; }
+.santa-banner img.e { flex: none; width: 44px; height: 44px; }

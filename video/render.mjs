@@ -227,8 +227,9 @@ const colDist = (a, b) => { const x = parseInt(a.slice(1), 16), y = parseInt(b.s
 const brandCol = (a) => (lum(a.bg) < 0.22 ? (lum(a.fg) > 0.5 ? a.fg : "#ffffff") : a.bg)
 function fitFont(text, weight, px, maxW) { g.font = `${weight} ${px}px 'DM Sans'`; while (g.measureText(text).width > maxW && px > 30) { px -= 4; g.font = `${weight} ${px}px 'DM Sans'` } return px }
 const mapImg = await loadImage(`${root}video/out/${code}-map.png`)
-const SANTA_ART = existsSync(`${root}video/santa.png`) ? { img: await loadImage(`${root}video/santa.png`), facesLeft: true }
-  : { img: await loadImage(readFileSync(`${root}video/santa-sleigh.svg`)), facesLeft: false }
+// Dave's sleigh (public/santa/sleigh.svg, 1600x1000, facing left: the way the pass goes)
+const SANTA_ART = { img: await loadImage(readFileSync(`${root}public/santa/sleigh.svg`)), facesLeft: true }
+const SANTA_FACE = await loadImage(readFileSync(`${root}public/santa/portrait.svg`))
 const logo = await loadImage(`${root}public/logo.png`) // 356x88, the site's radar wordmark
 const cv = createCanvas(W, H)
 const g = cv.getContext("2d")
@@ -454,6 +455,7 @@ function drawOutro(k) {
   else row(1100, hourName(busiest) + "–" + hourName((busiest + 1) % 24), C.cyan, `busiest hour (${perHour[busiest]} movements)`)
   if (spot) { g.fillStyle = "#ffd84d"; g.font = "700 46px 'DM Sans'"; g.fillText("Did you spot it?", 60, 1280); g.fillStyle = C.text; g.font = "500 40px 'DM Sans'"; g.fillText("Tell us in the comments", 60, 1336) }
   else if (rarest) { g.fillStyle = "#ffd84d"; g.font = "700 46px 'DM Sans'"; g.fillText("Rarest visitor", 60, 1280); g.fillStyle = C.text; g.font = "500 40px 'DM Sans'"; g.fillText(describe(rarest), 60, 1336) }
+  if (rarest?.santa && !spot) g.drawImage(SANTA_FACE, W - 60 - 170, 1190, 170, 170)
   if (FOR_NAME) { const t = BIRTHDAY ? `Happy Birthday, ${FOR_NAME}!` : `Made for ${FOR_NAME}`; g.fillStyle = "#ffd84d"; g.font = `700 ${fitFont(t, 700, 46, W - 120)}px 'DM Sans'`; g.fillText(t, 60, 1450) }
   g.fillStyle = C.cyan; g.font = "700 56px 'DM Sans'"; g.fillText("Watch it live:", 60, 1560)
   g.fillStyle = C.text; g.font = "700 72px 'DM Sans'"; g.fillText("runway24.live", 60, 1645)

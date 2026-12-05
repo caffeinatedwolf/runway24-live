@@ -143,7 +143,7 @@
       if (ms > 0) { const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000), m = Math.floor((ms % 3600000) / 60000); txt = d ? `${d}d ${h}h ${m}m` : `${h}h ${m}m`; }
       else if (ms > -30 * 60000) txt = "Overhead now!";
       else txt = "Delivered 🎁";
-      el.innerHTML = `<span class="e">🎅</span><span><b>Santa's on our radar.</b> SANTA1 is due over ${name} on Christmas Eve, around midnight local time. Watch for him on the live map!</span><span class="cd">${txt}</span>`;
+      el.innerHTML = `<img class="e" src="/santa/portrait.svg" width="44" height="44" alt=""><span><b>Santa's on our radar.</b> SANTA1 is due over ${name} on Christmas Eve, around midnight local time. Watch for him on the live map!</span><span class="cd">${txt}</span>`;
     };
     el.hidden = false; draw(); setInterval(draw, 30000);
   })();

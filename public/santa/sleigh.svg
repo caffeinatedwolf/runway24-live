@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 800 500" role="img" aria-labelledby="title">
+  <title id="title">Santa flying left in a gold sleigh pulled by a leaping reindeer</title>
+  <defs>
+    <linearGradient id="coat" x2=".28" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#ff6251"/>
+      <stop offset=".5" stop-color="#f23040"/>
+      <stop offset="1" stop-color="#b31138"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".24" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fff3a1"/>
+      <stop offset=".53" stop-color="#ffcc52"/>
+      <stop offset="1" stop-color="#f18d20"/>
+    </linearGradient>
+    <linearGradient id="fur" x2=".25" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#e99953"/>
+      <stop offset=".55" stop-color="#c66e38"/>
+      <stop offset="1" stop-color="#a3472e"/>
+    </linearGradient>
+    <linearGradient id="snow" x2=".2" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fffdf2"/>
+      <stop offset=".63" stop-color="#fff6df"/>
+      <stop offset="1" stop-color="#d6e3e7"/>
+    </linearGradient>
+    <linearGradient id="sack" x2=".25" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#6cd7ab"/>
+      <stop offset=".52" stop-color="#239676"/>
+      <stop offset="1" stop-color="#135b56"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Antlers and legs on the far side -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M111 193q-8-34 9-60 14-19 8-43m-8 43q-21 0-28-18" stroke="#432838" stroke-width="21"/>
+    <path d="M111 193q-8-34 9-60 14-19 8-43m-8 43q-21 0-28-18" stroke="#e4ac62" stroke-width="11"/>
+  </g>
+  <g stroke="#382335" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M190 263q-26-1-44 18l-28 29-49 6-10 21 66-6q8-1 13-7l27-24 40-7Z" fill="#a45039"/>
+    <path d="M293 270q-6 21 22 36l42 17 19 31 21 2-19-49q-3-6-10-9l-34-21-14-30Z" fill="#a45039"/>
+    <path d="m69 316-12 1q-8 1-12 12l-1 10 19-2Zm307 38 2 8q3 7 13 8l11-1-5-13Z" fill="#513344" stroke-width="7"/>
+  </g>
+
+  <!-- Gold reins behind the foreground shapes -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M79 220C167 246 310 205 453 258" stroke="#422837" stroke-width="14"/>
+    <path d="M79 220C167 246 310 205 453 258" stroke="#ffca54" stroke-width="6"/>
+  </g>
+
+  <!-- Reindeer -->
+  <g stroke="#382335" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M309 229q27 5 52-19-3 36-49 50Z" fill="url(#fur)"/>
+    <path d="M116 188Q115 155 140 135q16 31 1 53Z" fill="#db8d4f"/>
+    <path d="M129 185q4-30 34-37 5 26-20 47Z" fill="url(#fur)"/>
+    <path d="M136 184q10-17 20-23-2 11-18 23Z" fill="#ffd098" stroke="none"/>
+    <path d="M50 200q19 1 29-17 13-22 41-15 23 5 32 28l22 29q14 11 40 6 38-9 80-7 38 1 42 29 6 24-18 38-26 17-56 3-30-12-51-2-33 17-58-3-16-12-26-47-12-12-30-7-30 9-47-4l-8-12Z" fill="url(#fur)"/>
+    <path d="M49 206q16 1 25-13 8 19 27 24 16 3 25 20 18 45 39 50-16 0-28-24-5-9-10-21-12-12-30-7-30 9-47-4l-8-12Z" fill="#ffe0a7" stroke="none"/>
+    <path d="M194 238q50-12 94-6 15 2 23 9-42-6-81 4-27 7-39 3Z" fill="#ffbd72" stroke="none"/>
+    <path d="M180 267q-7 19-30 17l-32-10-38 13-11 21 54-14 32 13q38 13 60-20" fill="url(#fur)"/>
+    <path d="M307 244q-26-4-31 17-3 18 14 26l23 10-36 25-7 23 65-40q10-9 0-19l-13-15" fill="url(#fur)"/>
+    <path d="m80 286-12 3q-7 3-11 13l-2 10 16-4Zm197 36-11 5q-7 4-9 13l-1 11 14-6Z" fill="#4d3040" stroke-width="7"/>
+    <path d="M130 205q17 4 23 13l25 12-10 20-24-12q-5-7-15-10Z" fill="#bd223d" stroke-width="7"/>
+    <path d="M160 231q4-3 10 0l4 3-6 12-9-3Z" fill="#ffe279" stroke="#793c37" stroke-width="4"/>
+    <ellipse cx="47" cy="213" rx="20" ry="17" fill="#f34248" stroke-width="8"/>
+    <path d="M35 209q3-8 14-7" fill="none" stroke="#ffb6a3" stroke-width="5"/>
+    <path d="M80 222q10 4 17-1" fill="none" stroke="#863e39" stroke-width="4"/>
+  </g>
+  <ellipse cx="102" cy="193" rx="10" ry="12" fill="#382335"/>
+  <circle cx="99" cy="189" r="3.5" fill="#fff8db"/>
+
+  <!-- Near antler -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M122 173q3-22 27-36 27-15 23-51m-24 52q-10-18-7-34m25 12q22-3 32-21" stroke="#432838" stroke-width="23"/>
+    <path d="M122 173q3-22 27-36 27-15 23-51m-24 52q-10-18-7-34m25 12q22-3 32-21" stroke="#ffdb90" stroke-width="13"/>
+  </g>
+
+  <!-- Harness, runners and sleigh frame -->
+  <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M163 238q136 93 294 40" stroke="#422837" stroke-width="13"/>
+    <path d="M163 238q136 93 294 40" stroke="#ffc54b" stroke-width="5"/>
+    <path d="M473 381q-9 22-30 35m189-33q-10 20-30 36" stroke="#462939" stroke-width="26"/>
+    <path d="M473 381q-9 22-30 35m189-33q-10 20-30 36" stroke="#e4912d" stroke-width="14"/>
+    <path d="M389 382q-17-9-22 4-8 29 44 37 26 4 64 4h222" stroke="#462939" stroke-width="30"/>
+    <path d="M389 382q-17-9-22 4-8 29 44 37 26 4 64 4h222" stroke="url(#gold)" stroke-width="18"/>
+    <path d="M407 420q24 4 68 4h205" stroke="#fff2a3" stroke-width="4"/>
+  </g>
+
+  <!-- Toy sack -->
+  <g stroke="#382335" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M650 239q-7-16-27-28 25-19 44-4 13-21 39-16-2 23-18 40 39 6 62 37 29 39 4 71-22 30-82 23-55-6-66-48-11-42 44-75Z" fill="url(#sack)"/>
+    <path d="M688 232q-15 7-38 7" fill="none" stroke="#ffd57e" stroke-width="10"/>
+    <path d="M674 237q20 12 24 27m-24-27q-2 18-13 27" fill="none" stroke="#ffd57e" stroke-width="5"/>
+    <path d="M735 270q15 13 17 31" fill="none" stroke="#9ce1b5" stroke-width="6"/>
+  </g>
+
+  <!-- Santa -->
+  <g stroke="#382335" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M500 211q43-20 78 9 31 25 48 108l-140 16q-26-86 14-133Z" fill="url(#coat)"/>
+    <path d="M484 315q49 4 114-15l7 18q-56 23-117 18Z" fill="#4f3041" stroke="none"/>
+    <path d="M453 246q-14-14-29-2-11 7-10 20 2 14 19 18 14 4 30-10Z" fill="#6b3448" stroke-width="8"/>
+    <path d="M544 227q-15-17-39-4-18 10-33 24l-23 3 5 30q44 2 76-22" fill="url(#coat)"/>
+    <path d="M444 249q-2-7 6-10l12-2q8-1 10 7l7 31q1 8-7 10l-13 2q-8 1-10-7Z" fill="url(#snow)" stroke-width="7"/>
+    <path d="M480 159q-5 13-8 15-12 3-12 13 1 10 15 12-1 14 15 22 24 8 53-19l13-38Z" fill="#ffc497" stroke-width="8"/>
+    <path d="M514 168q13 20 1 26-11-5-24-4-13-2-17 5-9 8-2 17-6 20 17 28 7 14 27 13 34-2 45-27 8-21-5-52Z" fill="url(#snow)" stroke-width="8"/>
+    <path d="M476 209q12 5 22-3" fill="none" stroke="#ad6b67" stroke-width="4"/>
+    <path d="M498 241q24 7 44-13" fill="none" stroke="#fffefa" stroke-width="5"/>
+    <path d="M488 175q4-4 9-2" fill="none" stroke-width="5"/>
+    <path d="M478 151q1-45 31-59 39-18 77 18 13 12 24 34l-22 13q-13-14-30-16l-10 32Z" fill="url(#coat)"/>
+    <path d="M494 134q10-31 38-32 22 0 37 15-32-15-53 2-9 7-14 17Z" fill="#ff8d72" stroke="none"/>
+    <path d="M471 151q35-21 79-3 10 4 8 14l-2 12q-2 8-13 5-40-13-70 2-8 2-12-7-5-12 10-23Z" fill="url(#snow)" stroke-width="8"/>
+    <path d="M612 132q15 0 18 13 9 11 1 22-4 12-20 12-15 1-21-13-9-12 1-24 7-10 21-10Z" fill="url(#snow)" stroke-width="8"/>
+  </g>
+
+  <!-- Gold sleigh and red inset -->
+  <g stroke="#382335" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M403 319q-18-14-34-9-13 4-12 16-2 20 24 31 20 8 40-3 16 36 72 44 30 4 76 4h97q68 0 84-50l19-59q5-16-11-20-14-5-23 10-19 32-47 39-32 10-99 7l-110-3q-48 2-61-13-7-9-15-9-13-2-15 10 0 9 15 15 7 3 18 3" fill="url(#gold)"/>
+    <path d="M439 344q18 4 42 3l110 4q96 5 136-22-11 48-60 53-21 2-88 2h-29q-82 0-111-40Z" fill="url(#coat)" stroke="#8e493b" stroke-width="5"/>
+    <path d="M494 360q59 10 131 5 39-3 63-13-21 16-62 20-69 6-132-12Z" fill="#ff8a69" stroke="none"/>
+    <path d="M483 337q19 0 42 1l82 2q82 1 113-22" fill="none" stroke="#fff4ae" stroke-width="5"/>
+  </g>
+</svg>
