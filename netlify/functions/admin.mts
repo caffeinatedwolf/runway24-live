@@ -3,6 +3,7 @@ import { currentUser, db } from "../lib/auth.mts"
 import { loadIndex } from "../lib/alerts.mts"
 import { statsStore } from "../lib/store.mts"
 import { AIRPORTS } from "../lib/airports.mts"
+import { rollupVisits } from "../lib/visits.mts"
 
 // GET /api/admin/stats?days=30 -> everything the private dashboard (public/admin.html) shows.
 // Only accounts listed in ADMIN_EMAILS (Netlify environment variable, comma separated) can read it;
@@ -72,6 +73,7 @@ export default async (req: Request) => {
   const user = await currentUser(req)
   if (!user) return json({ error: "sign in" }, 401)
   if (!admins().includes(user.email.toLowerCase())) return json({ error: "forbidden" }, 403)
+  await rollupVisits().catch(() => 0) // bring in the latest parked visits first
   const days = Math.max(1, Math.min(365, Number(new URL(req.url).searchParams.get("days")) || 30))
   const sql = db().sql
   const since = new Date(Date.now() - days * 86400000).toISOString()

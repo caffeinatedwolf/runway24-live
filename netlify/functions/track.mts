@@ -1,8 +1,8 @@
 import type { Config, Context } from "@netlify/functions"
-import { db } from "../lib/auth.mts"
+import { parkVisit } from "../lib/visits.mts"
 
 // POST /api/track: one anonymous report per page visit from public/track.js.
-// Stores no IP address and nothing that identifies a person: only the country code Netlify gives us.
+// Parked in Blobs and moved to the database hourly (lib/visits.mts). Stores no IP address and nothing that identifies a person: only the country code Netlify gives us.
 const PAGES = new Set(["home", "live", "hangar", "squawk", "compare", "aircraft", "wrapped", "other"])
 const DEVICES = new Set(["phone", "tablet", "desktop"])
 const word = (s: unknown, n: number, re = /[^A-Za-z0-9_.\-/+]/g) => String(s ?? "").replace(re, "").slice(0, n) || null
@@ -18,10 +18,12 @@ export default async (req: Request, context: Context) => {
   const secs = Math.max(0, Math.min(6 * 3600, Math.round(Number(b.secs) || 0)))
   const hour = Number.isInteger(b.hour) && b.hour >= 0 && b.hour < 24 ? b.hour : null
   const ref = b.ref ? String(b.ref).toLowerCase().replace(/[^a-z0-9.\-_]/g, "").slice(0, 60) || null : null
-  await db().sql`INSERT INTO visits (page, cont, is_new, country, tz, local_hour, device, referrer, secs, airports, types, taps, features)
-    VALUES (${page}, ${!!b.cont}, ${typeof b.isNew === "boolean" ? b.isNew : null}, ${context.geo?.country?.code || null},
-            ${word(b.tz, 40)}, ${hour}, ${DEVICES.has(b.device) ? b.device : null}, ${ref}, ${secs},
-            ${list(b.airports, 30, 4)}, ${list(b.types, 40, 5)}, ${Math.max(0, Math.min(5000, Number(b.taps) || 0))}, ${list(b.features, 20, 24)})`
+  await parkVisit({
+    at: new Date().toISOString(), page, cont: !!b.cont, is_new: typeof b.isNew === "boolean" ? b.isNew : null,
+    country: context.geo?.country?.code || null, tz: word(b.tz, 40), local_hour: hour,
+    device: DEVICES.has(b.device) ? b.device : null, referrer: ref, secs,
+    airports: list(b.airports, 30, 4), types: list(b.types, 40, 5), taps: Math.max(0, Math.min(5000, Number(b.taps) || 0)), features: list(b.features, 20, 24),
+  })
   return new Response(null, { status: 204 })
 }
 

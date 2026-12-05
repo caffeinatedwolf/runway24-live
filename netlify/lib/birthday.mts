@@ -1,12 +1,11 @@
-import type { Config } from "@netlify/functions"
-import { db } from "../lib/auth.mts"
-import { AIRPORTS } from "../lib/airports.mts"
-import { dispatchWorkflow } from "../lib/plus.mts"
-import { newId } from "../lib/alerts.mts"
+import { db } from "./auth.mts"
+import { AIRPORTS } from "./airports.mts"
+import { dispatchWorkflow } from "./plus.mts"
+import { newId } from "./alerts.mts"
 
-// Every hour: for Plus members whose birthday just ended at their chosen airport (it's 00:xx there the
+// Run hourly from daily.mts: for Plus members whose birthday just ended at their chosen airport (it's 00:xx there the
 // day after), start a Birthday Short of that airport's last 24 hours, i.e. their whole birthday.
-export default async () => {
+export async function birthdayShorts() {
   const comp = (Netlify.env.get("PLUS_EMAILS") || "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean)
   const rows = await db().sql<any>`SELECT id, email, name, plus_kind, plus_until, birthday_day, birthday_month, birthday_airport
     FROM users WHERE birthday_day IS NOT NULL AND birthday_month IS NOT NULL AND birthday_airport IS NOT NULL`
@@ -31,4 +30,3 @@ export default async () => {
   }
 }
 
-export const config: Config = { schedule: "5 * * * *" }
