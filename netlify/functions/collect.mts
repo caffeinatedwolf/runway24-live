@@ -11,6 +11,7 @@ import { checkAlerts } from "../lib/alerts.mts"
 // Netlify bills by run time, so sleeping between extra samples would cost
 // ~10x more. The browser interpolates between the one-minute points.
 const SAMPLE_OFFSETS_MS = [0]
+const ITALY_FIRST = new Set(["AMS", "LHR", "MAN", "JFK", "DFW"])
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -77,10 +78,12 @@ export default async () => {
     const wait = start + offset - Date.now()
     if (wait > 0) await sleep(wait)
     await Promise.all(
-      codes.map(async (c, i) => {
+      codes.map(async (c) => {
         try {
-          // half the airports ask FlyItalyADSB first, half ask adsb.lol first; each falls back to the other
-          snaps[c].push(await fetchSnapshot(AIRPORTS[c], i % 2 ? "flyitalyadsb" : "adsb.lol"))
+          // A few airports ask FlyItalyADSB first (so adsb.lol never gets all 19 in the same second); the rest ask
+          // adsb.lol first. Each falls back to the other. FlyItalyADSB's free key allows 300,000 requests a month:
+          // 5 airports x 1 a minute = 216,000, leaving room for fallbacks. (Half the airports was ~430,000: too many.)
+          snaps[c].push(await fetchSnapshot(AIRPORTS[c], ITALY_FIRST.has(c) ? "flyitalyadsb" : "adsb.lol"))
         } catch (e) {
           console.error(`fetch ${c} failed:`, e)
         }
