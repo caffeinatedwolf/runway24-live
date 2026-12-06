@@ -19,7 +19,12 @@ const SWAPS = { "2026-12-07": "LHR" }
 
 const forced = process.argv[2]
 const utcDay = new Date(now * 1000).toISOString().slice(0, 10)
-const code = forced || SWAPS[utcDay] || ROTATION[((Math.floor((now * 1000 - EPOCH) / 86400000) % ROTATION.length) + ROTATION.length) % ROTATION.length]
+// From UTC 8 Dec 2026 all 19 airports take turns, NZ/AU mixed with the newer US/UK/EU ones. It starts with
+// Brisbane, which the old rotation had due that day, so nothing repeats or gets skipped at the switch.
+const ROTATION2 = ["BNE", "DFW", "PER", "JFK", "AKL", "MAN", "PMR", "ATL", "SYD", "DEN", "LAX", "AMS", "WLG", "SAN", "MEL", "BUR", "SFO", "LHR", "CHC"]
+const EPOCH2 = Date.UTC(2026, 11, 8)
+const turn = (list, epoch) => list[((Math.floor((now * 1000 - epoch) / 86400000) % list.length) + list.length) % list.length]
+const code = forced || SWAPS[utcDay] || (now * 1000 >= EPOCH2 ? turn(ROTATION2, EPOCH2) : turn(ROTATION, EPOCH))
 const ap = airports[code]
 const local = localParts(now, ap.tz)
 // due from 1 am to 6:59 am local: GitHub often starts scheduled jobs late, so allow a few hours.

@@ -39,7 +39,7 @@ for (const [code, ap] of Object.entries(AIRPORTS)) {
   const slug = code.toLowerCase()
   let html = swap(index, {
     title: `${name} live – every arrival and departure | Runway 24 Live`,
-    description: `Watch planes at ${ap.name} (${code}) live on the map, then replay the last 24 hours of arrivals and departures. Free, no sign-up – built for plane spotters.`,
+    description: `Watch planes at ${ap.name} (${code}) live on the map, then replay the last 24 hours of arrivals and departures. Free to watch – built for plane spotters.`,
     url: `https://runway24.live/${slug}/`,
     // a picture of a real day of traffic there (video/og-images.mjs), if one has been made
     image: existsSync(`${root}public/og/${slug}.png`) ? `https://runway24.live/og/${slug}.png` : null,

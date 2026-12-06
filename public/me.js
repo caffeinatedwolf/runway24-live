@@ -6,7 +6,8 @@
   try { me = JSON.parse(localStorage.getItem("r24-me") || "null"); } catch {}
   if (!me || !me.name || Date.now() - (me.at || 0) > 30 * 86400000) return;
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const label = me.founder ? `★ Founder ${esc(me.name)}` : `${me.founding ? "★ " : ""}${esc(me.rank || "Cadet")} ${esc(me.name)}${me.plus && !me.founding ? ' <i class="me-plus">PLUS</i>' : ""}`;
+  // the rank word hides on narrow phones (home page header), leaving "★ Dave" or "Dave PLUS"
+  const label = me.founder ? `★ <span class="me-rank">Founder </span>${esc(me.name)}` : `${me.founding ? "★ " : ""}<span class="me-rank">${esc(me.rank || "Cadet")} </span>${esc(me.name)}${me.plus && !me.founding ? ' <i class="me-plus">PLUS</i>' : ""}`;
   for (const el of document.querySelectorAll("[data-me]")) {
     el.innerHTML = label;
     el.classList.add("me-in");

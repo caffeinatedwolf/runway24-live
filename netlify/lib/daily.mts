@@ -128,6 +128,39 @@ export function summariseBlobs(ap: Airport, day: string, blobs: HourBlob[], stat
   return s
 }
 
+// ---------- Daily globe archive (6 Dec 2026) ----------
+// When a local day is finished, keep its flight paths for good: one small blob per airport per day, enough to
+// draw that day's "globe" for print (birthday shirts) with its real counts. Points thinned to one a minute,
+// positions to 4 decimals (~10 m), altitude to the nearest 100 ft: roughly 100-600 KB a day per airport.
+export function archiveStore() {
+  return getStore({ name: "archive", consistency: "strong" })
+}
+export async function archiveDay(ap: Airport, day: string, summary: DaySummary) {
+  const start = Date.parse(`${day}T00:00:00Z`) / 1000 - 14 * 3600
+  const keys: string[] = []
+  for (let t = start; t < start + 52 * 3600; t += 3600) keys.push(hourKey(t))
+  const have = new Set(await listHours(ap.code))
+  const blobs = (await Promise.all(keys.filter((k) => have.has(k)).map((k) => readHour(ap.code, k)))).filter(Boolean) as HourBlob[]
+  const paths: Record<string, number[][]> = {}, last: Record<string, number> = {}
+  for (const b of blobs) for (const [t, rows] of b.frames as any[]) {
+    if (t < summary.from || t > summary.to) continue
+    for (const r of rows) {
+      if (r[2] == null || r[3] == null) continue
+      if (last[r[0]] && t - last[r[0]] < 60) continue
+      last[r[0]] = t
+      ;(paths[r[0]] ||= []).push([Math.round(r[2] * 1e4) / 1e4, Math.round(r[3] * 1e4) / 1e4, r[4] == null ? -1 : Math.round(r[4] / 100)])
+    }
+  }
+  for (const k of Object.keys(paths)) if (paths[k].length < 3) delete paths[k]
+  const ev = ((await statsStore().get(`events/${ap.code}`, { type: "json" })) as any) ?? { goarounds: [] }
+  const goArounds = (ev.goarounds || []).filter((g: any) => g.t >= summary.from && g.t <= summary.to).length
+  await archiveStore().setJSON(`${ap.code}/${day}`, {
+    airport: ap.code, day, from: summary.from, to: summary.to,
+    flights: summary.arrivals + summary.departures, arrivals: summary.arrivals, departures: summary.departures,
+    goArounds, aircraft: Object.keys(paths).length, paths, // [lat, lon, alt in hundreds of ft (-1 unknown)]
+  })
+}
+
 // Hourly: refresh today's summary and finish yesterday's. New airports are picked up automatically.
 export async function refreshDailySummaries(now = Date.now() / 1000) {
   const store = dailyStore()
@@ -142,6 +175,7 @@ export async function refreshDailySummaries(now = Date.now() / 1000) {
         const { frames, ...summary } = s
         await store.setJSON(key, summary)
         if (frames?.length) await saveFrameDays(ap.code, day, frames)
+        if (summary.final) await archiveDay(ap, day, summary as DaySummary).catch((e) => console.error(`archive ${key} failed:`, e))
       } catch (e) {
         console.error(`daily ${key} failed:`, e)
       }

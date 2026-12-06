@@ -138,9 +138,15 @@ a.card:hover { border-color: var(--acc); color: var(--text); }
 .foot-cols a:hover { color: var(--text); }
 
 @media (max-width: 900px) { .h-nav { display: none; } }
+.show-sm { display: none; }
+@media (max-width: 760px) { .show-sm { display: inline; } }
 @media (max-width: 760px) {
   .wrap { padding: 0 18px; }
   .hide-sm { display: none; }
+  .h-cta { gap: 8px; }
+  .h-cta .btn { padding: 8px 12px; font-size: 13px; white-space: nowrap; }
+  .h-cta .me-rank { display: none; }
+  .h-logo img { width: 118px; height: auto; }
   .hero { padding-top: 40px; gap: 32px; }
   .hero h1 { font-size: 40px; }
   .lead { font-size: 17px; }
@@ -180,3 +186,16 @@ a.card:hover { border-color: var(--acc); color: var(--text); }
 .me-in { white-space: nowrap; }
 .me-gold { color: #f2c94c !important; border-color: #f2c94c66 !important; }
 .me-plus { font-style: normal; font: 800 9px ui-monospace, monospace; background: #00e5f5; color: #011030; padding: 1px 4px; border-radius: 3px; margin-left: 4px; vertical-align: 1px; }
+
+/* "Plus gets you the extras" in the hero stats */
+.stats .plus-link { color: var(--acc, #00e5f5); text-decoration: none; white-space: nowrap; }
+.stats .plus-link:hover { text-decoration: underline; }
+.stats b.inl { display: inline; font: inherit; font-weight: 700; color: inherit; }
+
+/* phone tip: add to home screen */
+.install-tip { display: flex; gap: 12px; align-items: flex-start; margin-top: 18px; margin-bottom: 18px; padding: 14px 16px !important; background: #081734; border: 1px solid #00e5f555; border-radius: 12px; }
+.install-tip[hidden] { display: none; }
+.install-tip .it-text { display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 1.45; color: var(--muted, #8a9bb5); }
+.install-tip .it-text > b { color: var(--text, #eef4fb); font-size: 15px; }
+.install-tip .it-text span b { color: var(--text, #eef4fb); }
+.install-tip .it-close { flex: none; background: transparent; border: 1px solid #ffffff33; color: var(--text, #eef4fb); border-radius: 8px; padding: 8px 12px; font: 600 13px Inter, sans-serif; min-height: 40px; cursor: pointer; }
