@@ -89,7 +89,20 @@ TH = pickTheme(to); C.bg = TH.bg; C.cyan = TH.accent
 // Christmas Eve look (24 Dec local, or R24_XMAS=1 to test): midnight-blue map with pine-green land,
 // frosty white accent, gold Santa, and a candy-cane border round the frame and the cards.
 const XMAS = process.env.R24_XMAS === "1" || localParts(to - 3600, ap.tz).day.endsWith("-12-24")
-if (XMAS) { TH = { name: "Christmas", accent: "#e8f6ff", tint: "#0b3d91", lift: "#04204a", bg: "#03102a", glow: "#16a35a" }; C.bg = TH.bg; C.cyan = TH.accent }
+// Five Christmas colourways, handed out in release order (video/christmas.mjs) so Shorts that go up next to each
+// other never look the same. R24_XMAS_SCHEME=0..4 picks one by hand.
+const XMAS_SCHEMES = [
+  { name: "Christmas: Midnight", accent: "#e8f6ff", tint: "#0b3d91", lift: "#04204a", bg: "#03102a", glow: "#16a35a" },
+  { name: "Christmas: Pine", accent: "#fff3c4", tint: "#0e5a3a", lift: "#05301f", bg: "#021a10", glow: "#2fbf71" },
+  { name: "Christmas: Holly", accent: "#ffe08a", tint: "#7a1426", lift: "#3a0812", bg: "#1a0308", glow: "#c42a3c" },
+  { name: "Christmas: Gold star", accent: "#fff6d8", tint: "#7a5a10", lift: "#3a2a06", bg: "#171003", glow: "#e0a91f" },
+  { name: "Christmas: Frost", accent: "#ffffff", tint: "#3d7fb0", lift: "#16405e", bg: "#06182a", glow: "#9fdcff" },
+]
+if (XMAS) {
+  const { XMAS_ORDER } = await import("./christmas.mjs")
+  const i = process.env.R24_XMAS_SCHEME != null ? Number(process.env.R24_XMAS_SCHEME) : Math.max(0, XMAS_ORDER.indexOf(code))
+  TH = XMAS_SCHEMES[i % XMAS_SCHEMES.length]; C.bg = TH.bg; C.cyan = TH.accent
+}
 console.log(`theme: ${TH.name}`)
 const frames = allFrames.filter((f) => f[0] >= from && f[0] <= to)
 

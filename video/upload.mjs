@@ -28,6 +28,13 @@ const body = {
   },
   status: { privacyStatus: "public", selfDeclaredMadeForKids: false, containsSyntheticMedia: false },
 }
+// Christmas: PUBLISH_AT schedules the video to go public later (YouTube needs it private until then).
+// A time already past is ignored, so a late or manual run just publishes straight away.
+const publishAt = (process.env.PUBLISH_AT || "").trim()
+if (publishAt && Date.parse(publishAt) > Date.now() + 15 * 60 * 1000) {
+  body.status.privacyStatus = "private"; body.status.publishAt = publishAt
+  console.log(`scheduled to go public at ${publishAt}`)
+}
 const size = statSync(file).size
 const start = await fetch("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", {
   method: "POST",

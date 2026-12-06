@@ -37,7 +37,7 @@ permissions:
 jobs:
   short:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 90 # Christmas morning: up to 8 airports in one run
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,8 +46,14 @@ jobs:
       - name: Which airport is due?
         id: pick
         run: |
-          set -- $(node video/pick.mjs ${{ github.event.inputs.airport }})
-          if [ -n "$1" ]; then echo "job=$1 $2" >> "$GITHUB_OUTPUT"; echo "key=short-$3" >> "$GITHUB_OUTPUT"; else echo "job=none" >> "$GITHUB_OUTPUT"; fi
+          # one line per airport: CODE DAY KEY [PUBLISH_AT]. Usually one; on Christmas morning, every airport
+          # whose Christmas Eve has just finished (video/christmas.mjs).
+          node video/pick.mjs ${{ github.event.inputs.airport }} > video/jobs.txt
+          cat video/jobs.txt
+          if [ -s video/jobs.txt ]; then
+            echo "job=yes" >> "$GITHUB_OUTPUT"
+            echo "key=short-$(awk '{print $3}' video/jobs.txt | paste -sd+ -)" >> "$GITHUB_OUTPUT"
+          else echo "job=none" >> "$GITHUB_OUTPUT"; fi
       - name: Already made tonight?
         id: done
         if: steps.pick.outputs.job != 'none'
@@ -61,41 +67,49 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
           cd video && npm ci && npx playwright install --with-deps chromium
-      - name: Make the video
+      - name: Make, upload and count each Short
         if: steps.pick.outputs.job != 'none' && steps.done.outputs.cache-hit != 'true'
-        run: |
-          set -- ${{ steps.pick.outputs.job }}
-          echo "AIRPORT=$1" >> "$GITHUB_ENV"
-          mkdir -p video/out
-          node video/backdrop.mjs "$1" "video/out/$1-map.png"
-          node --expose-gc video/render.mjs "$1" "$2" "video/out/$1.mp4"
-      - name: Keep a copy
-        if: steps.pick.outputs.job != 'none' && steps.done.outputs.cache-hit != 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: short-${{ env.AIRPORT }}
-          path: video/out/${{ env.AIRPORT }}.*
-          retention-days: 14
-      - name: Upload to YouTube
-        if: steps.pick.outputs.job != 'none' && steps.done.outputs.cache-hit != 'true' && (github.event_name == 'schedule' || github.event.inputs.upload == 'true')
         env:
+          UPLOAD: ${{ github.event_name == 'schedule' || github.event.inputs.upload == 'true' }}
           # the OAuth client ID is a public identifier (Google Cloud project "Runway 24 Live uploader")
           YT_CLIENT_ID: 1059128532998-4ne5kgjqhq56i3dndpp5l1fo17i3oakt.apps.googleusercontent.com
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-        run: node video/upload.mjs "video/out/$AIRPORT.mp4" | tee /tmp/upload.txt
-      - name: Count the upload (colour theme changes every 5)
-        if: steps.pick.outputs.job != 'none' && steps.done.outputs.cache-hit != 'true' && (github.event_name == 'schedule' || github.event.inputs.upload == 'true')
         run: |
-          id=$(grep -o 'shorts/[A-Za-z0-9_-]*' /tmp/upload.txt | head -1 | cut -d/ -f2)
-          [ -n "$id" ] || exit 0
+          mkdir -p video/out
           git config user.name "runway24 bot"; git config user.email "actions@github.com"
-          for i in 1 2 3; do
-            git pull -q --rebase origin main
-            echo "$(TZ=Pacific/Auckland date +%F) $AIRPORT $id" >> video/uploads.log
-            git commit -qam "Short uploaded: $AIRPORT $id [skip netlify]" && git push -q origin HEAD:main && break
-            git reset -q --hard origin/main
-          done
+          failed=0
+          # the list is read on its own channel (3) so ffmpeg, which reads standard input, can't swallow it
+          while read -r AIRPORT DAY KEY AT <&3; do
+            [ -n "$AIRPORT" ] || continue
+            echo "::group::$AIRPORT $DAY"
+            # one airport failing doesn't stop the others (Christmas morning)
+            if node video/backdrop.mjs "$AIRPORT" "video/out/$AIRPORT-map.png" && node --expose-gc video/render.mjs "$AIRPORT" "$DAY" "video/out/$AIRPORT.mp4"; then
+              if [ "$UPLOAD" = "true" ]; then
+                if PUBLISH_AT="$AT" node video/upload.mjs "video/out/$AIRPORT.mp4" | tee /tmp/upload.txt; then
+                  id=$(grep -o 'shorts/[A-Za-z0-9_-]*' /tmp/upload.txt | head -1 | cut -d/ -f2)
+                  # count the upload (colour theme changes every 5; Christmas uses it to skip airports already done)
+                  if [ -n "$id" ]; then
+                    for i in 1 2 3; do
+                      git pull -q --rebase origin main
+                      echo "$(TZ=Pacific/Auckland date +%F) $AIRPORT $id" >> video/uploads.log
+                      git commit -qam "Short uploaded: $AIRPORT $id [skip netlify]" && git push -q origin HEAD:main && break
+                      git reset -q --hard origin/main
+                    done
+                  fi
+                else failed=1; fi
+              fi
+            else failed=1; fi
+            echo "::endgroup::"
+          done 3< video/jobs.txt
+          exit $failed
+      - name: Keep a copy
+        if: always() && steps.pick.outputs.job != 'none' && steps.done.outputs.cache-hit != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: shorts-${{ github.run_id }}
+          path: video/out/*.*
+          retention-days: 14
       - name: Remember it's done
         if: steps.pick.outputs.job != 'none' && steps.done.outputs.cache-hit != 'true' && github.event_name == 'schedule'
         run: echo done > video/.done
