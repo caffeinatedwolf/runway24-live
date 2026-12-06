@@ -34,6 +34,9 @@ for (const [code, icao] of icaos) {
   const per = {}
   out[code] = { icao, freqs: list.filter((f) => (per[f.role] = (per[f.role] || 0) + 1) <= 3) }
 }
+// airports checked by hand against the official AIP replace the community list (video/radio-checked.json)
+const checked = JSON.parse(readFileSync(`${root}video/radio-checked.json`, "utf8"))
+for (const [code, c] of Object.entries(checked)) if (out[code]) out[code] = { icao: out[code].icao, freqs: c.freqs, checked: c.checked, source: c.source }
 mkdirSync(`${root}public/data`, { recursive: true })
 writeFileSync(`${root}public/data/radio.json`, JSON.stringify({ source: "OurAirports", built: new Date().toISOString().slice(0, 10), airports: out }))
 for (const [c, v] of Object.entries(out)) console.log(c, v.freqs.length, v.freqs.map((f) => `${f.role} ${f.mhz}`).join(", "))

@@ -1,0 +1,40 @@
+{
+  "_about": "Frequencies checked by hand against each country's official AIP. These replace the OurAirports list for that airport. Add the date and source whenever one is checked. Channels as published (8.33 kHz channels, e.g. 118.505).",
+  "LHR": {
+    "checked": "2026-12-06",
+    "source": "UK AIP (NATS), AIRAC 26 Nov 2026, EGLL AD 2.18",
+    "freqs": [
+      { "role": "Tower", "name": "", "mhz": "118.505" },
+      { "role": "Tower", "name": "", "mhz": "118.705" },
+      { "role": "Tower", "name": "when instructed", "mhz": "124.480" },
+      { "role": "Ground", "name": "", "mhz": "121.705" },
+      { "role": "Ground", "name": "", "mhz": "121.855" },
+      { "role": "Ground", "name": "", "mhz": "121.905" },
+      { "role": "Delivery", "name": "", "mhz": "121.980" },
+      { "role": "Approach", "name": "Heathrow Director", "mhz": "119.730" },
+      { "role": "Approach", "name": "Director, when instructed", "mhz": "120.400" },
+      { "role": "Approach", "name": "Director, when instructed", "mhz": "134.980" },
+      { "role": "Approach", "name": "Director / Radar, when instructed", "mhz": "127.525" },
+      { "role": "Approach", "name": "Heathrow Radar (VFR)", "mhz": "125.625" },
+      { "role": "ATIS", "name": "Arrival", "mhz": "128.080" },
+      { "role": "ATIS", "name": "Departure", "mhz": "121.935" },
+      { "role": "ATIS", "name": "on Bovingdon VOR", "mhz": "113.750" },
+      { "role": "ATIS", "name": "on Seaford VOR", "mhz": "117.000" }
+    ]
+  },
+  "MAN": {
+    "checked": "2026-12-06",
+    "source": "UK AIP (NATS), AIRAC 26 Nov 2026, EGCC AD 2.18",
+    "freqs": [
+      { "role": "Tower", "name": "", "mhz": "118.630" },
+      { "role": "Tower", "name": "as directed", "mhz": "119.405" },
+      { "role": "Ground", "name": "", "mhz": "121.855" },
+      { "role": "Delivery", "name": "", "mhz": "121.705" },
+      { "role": "Approach", "name": "Manchester Radar", "mhz": "118.580" },
+      { "role": "Approach", "name": "Manchester Radar, as directed", "mhz": "135.005" },
+      { "role": "Approach", "name": "Manchester Director", "mhz": "121.355" },
+      { "role": "ATIS", "name": "Arrival", "mhz": "128.180" },
+      { "role": "ATIS", "name": "Departure", "mhz": "121.980" }
+    ]
+  }
+}

@@ -1604,6 +1604,11 @@
     if (!a) return;
     const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
     $("radio-list").innerHTML = a.freqs.map((f) => `<li><span>${esc(f.role)}${f.name ? ` <i>· ${esc(f.name)}</i>` : ""}</span><b>${esc(f.mhz)}</b></li>`).join("");
+    // checked against the official AIP, or the community list (which can be years out of date)
+    const when = a.checked ? new Date(a.checked + "T12:00:00Z").toLocaleDateString("en-NZ", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "";
+    $("radio-note").innerHTML = a.checked
+      ? `Checked against the official ${esc(a.source)} on ${esc(when)}. For listening only: always use current official charts to fly.`
+      : `From <a href="https://ourairports.com" target="_blank" rel="noopener">OurAirports</a>, a community list that can be out of date. Not yet checked against official charts.`;
     $("radio-live").href = `https://www.liveatc.net/search/?icao=${encodeURIComponent(a.icao)}`;
     $("radio-live").onclick = () => window.r24t?.("feature", "liveatc");
   }
