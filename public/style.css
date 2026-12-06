@@ -431,6 +431,6 @@ body.apb-open { overflow: hidden; }
 
 /* signed-in button (me.js) */
 .me-in { white-space: nowrap; }
-.me-gold { color: #f2c94c !important; border-color: #f2c94c66 !important; }
+.me-gold { background: linear-gradient(90deg, #f2c94c, #ffe08a) !important; color: #1a1400 !important; border-color: #f2c94c !important; } /* gold button, dark text (gold on cyan was hard to read) */
 .me-plus { font-style: normal; font: 800 9px var(--mono); background: var(--sign); color: var(--on-sign); padding: 1px 4px; border-radius: 3px; margin-left: 4px; vertical-align: 1px; }
 .hangar-link .me-plus { background: #011030; color: #00e5f5; }
