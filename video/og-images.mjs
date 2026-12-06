@@ -104,7 +104,7 @@ for (const code of codes.length ? codes : Object.keys(AIRPORTS)) {
   g.fillText("Every arrival and departure, live", 66, 450)
   g.fillText("+ a 24-hour replay", 66, 492)
   g.font = `500 22px "DM Sans"`; g.fillStyle = "rgba(255,255,255,0.5)"
-  g.fillText("Free · no sign-up · built for plane spotters", 66, 566)
+  g.fillText("Free to watch · built for plane spotters", 66, 566)
 
   writeFileSync(`${OUT}/${code.toLowerCase()}.png`, await cv.encode("png"))
   console.log(`${code}: ${flights} flights drawn -> ${OUT}/${code.toLowerCase()}.png`)

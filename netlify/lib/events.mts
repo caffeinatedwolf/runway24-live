@@ -81,6 +81,10 @@ export function findGoArounds(ap: Airport, meta: Record<string, Meta>, series: M
     const cut = after.findIndex((p) => p.r[4] == null)
     const airAfter = cut < 0 ? after : after.slice(0, cut)
     if (!airAfter.some((p) => p.r[4]! >= alt! + 600)) continue
+    // 7 Dec 2026: some 'go-arounds' bottomed out at 0 ft: a touch-and-go or a landing whose transponder still
+    // said airborne, not a missed approach. A real go-around turns round in the air, at flying speed.
+    if (alt! - elev < 50) continue
+    if (low.r[5] > 0 && low.r[5] < 90) continue
     // was on the ground here shortly before = a departure, not a go-around
     if (pts.some((p) => p.r[4] == null && p.t < low.t && low.t - p.t < 600)) continue
     out.push({ t: low.t, hex, cs, type: m[0], reg: m[1], rwy: rwy.name, low: Math.max(0, Math.round((alt! - elev) / 50) * 50) })

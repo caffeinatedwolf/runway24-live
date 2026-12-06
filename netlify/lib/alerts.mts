@@ -205,7 +205,7 @@ export function describePrefs(p: Prefs) {
 export function alertEmail(sub: Subscriber, ap: Airport, p: Plane, route: Route, etaMin: number, reason: string, rar?: { score: number; label: string }): Mail {
   const unsub = `${SITE()}/api/alerts/unsubscribe?id=${sub.id}`
   const watch = `${SITE()}/live?f=${p.hex}#${ap.code.toLowerCase()}`
-  const eta = new Date(Date.now() + etaMin * 60_000).toLocaleTimeString("en-NZ", { timeZone: "Pacific/Auckland", hour: "2-digit", minute: "2-digit", hour12: false })
+  const eta = etaClock(ap, etaMin)
   const name = typeName(p.type)
   const who = [route?.airline, p.cs].filter(Boolean).join(" ")
   const from = route?.origin ? ` from ${route.origin.city} (${route.origin.iata})` : ""
@@ -214,7 +214,7 @@ export function alertEmail(sub: Subscriber, ap: Airport, p: Plane, route: Route,
   const lines = [
     `${who || p.hex.toUpperCase()}${from}`,
     `${name}${p.reg ? ` · ${p.reg}` : ""}`,
-    `ETA about ${eta} NZ time (~${etaMin} min)`,
+    `ETA about ${eta} ${ap.code} time (~${etaMin} min)`,
     `Now ${dist} nm out at ${p.alt.toLocaleString()} ft`,
     ...(rar ? [`Rarity ${rar.score}/100 (${rar.label})`] : []),
   ]
@@ -226,7 +226,7 @@ export function alertEmail(sub: Subscriber, ap: Airport, p: Plane, route: Route,
     html: wrap(`<h2 style="margin:0 0 4px">${esc(name)} inbound to ${esc(ap.name)}</h2>
       <p style="margin:0 0 14px;color:#555">${esc(who || p.hex.toUpperCase())}${esc(from)}</p>
       <table style="border-collapse:collapse;font-size:15px">
-        <tr><td style="color:#777;padding:3px 14px 3px 0">ETA</td><td><b>${eta}</b> NZ time (~${etaMin} min)</td></tr>
+        <tr><td style="color:#777;padding:3px 14px 3px 0">ETA</td><td><b>${eta}</b> ${esc(ap.code)} time (~${etaMin} min)</td></tr>
         <tr><td style="color:#777;padding:3px 14px 3px 0">Aircraft</td><td>${esc(name)}${p.reg ? ` · ${esc(p.reg)}` : ""}</td></tr>
         <tr><td style="color:#777;padding:3px 14px 3px 0">Right now</td><td>${dist} nm out, ${p.alt.toLocaleString()} ft, ${p.gs} kt</td></tr>
         ${rar ? `<tr><td style="color:#777;padding:3px 14px 3px 0">Rarity</td><td><b>${rar.score}/100</b> · ${esc(rar.label)}</td></tr>` : ""}
@@ -235,6 +235,41 @@ export function alertEmail(sub: Subscriber, ap: Airport, p: Plane, route: Route,
       <p style="color:#777;font-size:13px">Alerted because: ${esc(reason)}. ETA is an estimate from current speed.</p>${FOOTER(unsub)}`),
   }
 }
+
+// ETA as a clock time at the airport itself (it used to say NZ time even for Heathrow)
+const etaClock = (ap: Airport, etaMin: number) =>
+  new Date(Date.now() + etaMin * 60_000).toLocaleTimeString("en-NZ", { timeZone: ap.tz || "Pacific/Auckland", hour: "2-digit", minute: "2-digit", hour12: false })
+
+// ---------- round-up: several planes for one person at one airport in one email (7 Dec 2026) ----------
+type Item = { p: Plane; route: Route; etaMin: number; why: string; rar: { score: number; label: string } }
+export function roundupEmail(sub: Subscriber, ap: Airport, items: Item[]): Mail {
+  if (items.length === 1) { const i = items[0]; return alertEmail(sub, ap, i.p, i.route, i.etaMin, i.why, i.rar) }
+  items = [...items].sort((a, b) => a.etaMin - b.etaMin)
+  const unsub = `${SITE()}/api/alerts/unsubscribe?id=${sub.id}`
+  const watch = `${SITE()}/live#${ap.code.toLowerCase()}`
+  const top = items.reduce((a, b) => (b.rar.score > a.rar.score ? b : a))
+  const subject = `✈ ${items.length} of your planes inbound to ${ap.code}, first at ${etaClock(ap, items[0].etaMin)}`
+  const row = (i: Item) => {
+    const who = [i.route?.airline, i.p.cs].filter(Boolean).join(" ") || i.p.hex.toUpperCase()
+    const from = i.route?.origin ? ` from ${i.route.origin.iata}` : ""
+    return { eta: etaClock(ap, i.etaMin), name: typeName(i.p.type), reg: i.p.reg, who, from, rar: i.rar, hex: i.p.hex }
+  }
+  const rows = items.map(row)
+  return {
+    to: sub.email,
+    subject,
+    unsubUrl: unsub,
+    text: `${items.length} planes you asked about are heading for ${ap.name} (times are ${ap.code} time):\n\n${rows.map((r) => `${r.eta}  ${r.name}${r.reg ? ` · ${r.reg}` : ""}  ${r.who}${r.from}  (rarity ${r.rar.score})`).join("\n")}\n\nWatch live: ${watch}\n\nOne round-up per airport, at most about once an hour. Unsubscribe: ${unsub}\nRunway 24 Live · runway24.live`,
+    html: wrap(`<h2 style="margin:0 0 4px">${items.length} of your planes inbound to ${esc(ap.name)}</h2>
+      <p style="margin:0 0 14px;color:#555">Rarest: ${esc(typeName(top.p.type))}${top.p.reg ? ` · ${esc(top.p.reg)}` : ""} (${top.rar.score}/100). Times are ${esc(ap.code)} time, estimated from current speed.</p>
+      <table style="border-collapse:collapse;font-size:14px">
+        ${rows.map((r) => `<tr><td style="padding:4px 12px 4px 0"><b>${r.eta}</b></td><td style="padding:4px 12px 4px 0"><a href="${SITE()}/live?f=${r.hex}#${ap.code.toLowerCase()}" style="color:#011030">${esc(r.name)}</a>${r.reg ? ` · ${esc(r.reg)}` : ""}</td><td style="padding:4px 12px 4px 0;color:#555">${esc(r.who)}${esc(r.from)}</td><td style="color:#777">${r.rar.score}</td></tr>`).join("")}
+      </table>
+      <p><a href="${watch}" style="display:inline-block;background:#00e5f5;color:#011030;font-weight:700;padding:10px 16px;border-radius:6px;text-decoration:none;margin-top:10px">Watch ${esc(ap.code)} live</a></p>
+      <p style="color:#777;font-size:13px">One round-up per airport, at most about once an hour, so busy airports don't flood your inbox.</p>${FOOTER(unsub)}`),
+  }
+}
+const ROUNDUP_GAP_MS = 60 * 60_000
 
 // ---------- the inbound check (called from the collector every 5 minutes) ----------
 const PRIVACY_FLAGS = 4 | 8
@@ -266,7 +301,15 @@ export async function checkAlerts(statsByAirport: Record<string, any> = {}) {
       data = (await fetchNearby(ap.lat, ap.lon, ap.alertNm ?? 250)).data
     } catch { return }
 
-    const mails: Mail[] = []
+    // planes are gathered per person, then each person gets one round-up for this airport (at most once an hour).
+    // A plane counts as sent to someone only once it was in an email they got, so a plane spotted while their hour
+    // isn't up is picked up in the next round-up if it's still inbound.
+    const now = Date.now()
+    const cool: Record<string, boolean> = {}
+    await Promise.all(mine.map(async (s) => { const last = Number(await sent.get(`roundup/${s.id}/${ap.code}`)); cool[s.id] = !!last && now - last < ROUNDUP_GAP_MS }))
+    const ready = mine.filter((s) => !cool[s.id])
+    if (!ready.length) return
+    const per: Record<string, Item[]> = {}
     for (const a of data.ac ?? []) {
       if (a.lat == null || a.alt_baro === "ground" || ((a.dbFlags ?? 0) & PRIVACY_FLAGS)) continue
       const p: Plane = {
@@ -274,7 +317,7 @@ export async function checkAlerts(statsByAirport: Record<string, any> = {}) {
         lat: a.lat, lon: a.lon, alt: Math.round(Number(a.alt_baro ?? a.alt_geom ?? 0)), gs: Math.round(a.gs ?? 0), track: Math.round(a.track ?? 0),
       }
       const rar = rarity({ hex: p.hex, cs: p.cs, type: p.type, reg: p.reg, cat: p.cat, mil: p.mil }, statsByAirport[ap.code])
-      const hits = mine.map((s) => ({ s, why: matches(p, s.prefs, rar.score) })).filter((h) => h.why)
+      const hits = ready.map((s) => ({ s, why: matches(p, s.prefs, rar.score) })).filter((h) => h.why)
       if (!hits.length) continue
 
       const dist = distNm(p.lat, p.lon, ap.lat, ap.lon)
@@ -294,12 +337,20 @@ export async function checkAlerts(statsByAirport: Record<string, any> = {}) {
       const etaMin = Math.max(1, Math.round((dist / (p.gs * 0.8)) * 60 + 4))
       if (etaMin > MAX_ETA_MIN) continue
 
-      const key = `${ap.code}/${day}/${p.hex}`
-      if (await sent.get(key)) continue
-      await sent.set(key, String(Date.now()))
       // for an earlier leg, the published route is the next leg's: keep only the airline
       const shownRoute = routeHere ? route : route ? { airline: route.airline } : null
-      for (const h of hits) mails.push(alertEmail(h.s, ap, p, shownRoute, etaMin, h.why!, rar))
+      for (const h of hits) {
+        if (await sent.get(`${ap.code}/${day}/${p.hex}/${h.s.id}`)) continue
+        ;(per[h.s.id] ||= []).push({ p, route: shownRoute as Route, etaMin, why: h.why!, rar })
+      }
+    }
+    const mails: Mail[] = []
+    for (const s of ready) {
+      const items = per[s.id]
+      if (!items?.length) continue
+      mails.push(roundupEmail(s, ap, items))
+      await sent.set(`roundup/${s.id}/${ap.code}`, String(now))
+      for (const i of items) await sent.set(`${ap.code}/${day}/${i.p.hex}/${s.id}`, String(now))
     }
     if (mails.length) await sendMail(mails, { alert: true })
   }))
