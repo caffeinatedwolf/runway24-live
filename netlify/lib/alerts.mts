@@ -116,9 +116,41 @@ const FROM = () => Netlify.env.get("ALERTS_FROM") || "Runway 24 Live <alerts@run
 export const emailReady = () => !!Netlify.env.get("RESEND_API_KEY")
 
 type Mail = { to: string; subject: string; html: string; text: string; unsubUrl?: string }
-export async function sendMail(mails: Mail[]) {
+
+// ---------- daily email budget (6 Dec 2026) ----------
+// Resend's free plan allows EMAIL_DAILY_LIMIT (default 100) emails a day, and sign-in links, Plus welcomes and
+// your-own-Short emails share it. So alerts (rare aircraft, go-arounds) may only use the budget minus a reserve
+// kept for those, and each person gets at most ALERTS_PER_PERSON alert emails a day. Counted per UTC day.
+const DAILY_LIMIT = () => Number(Netlify.env.get("EMAIL_DAILY_LIMIT") || 100)
+const RESERVE = () => Number(Netlify.env.get("EMAIL_RESERVE") || 30)
+const ALERTS_PER_PERSON = () => Number(Netlify.env.get("ALERTS_PER_PERSON") || 6)
+const mailStore = () => getStore({ name: "mail", consistency: "strong" })
+async function budget(mails: Mail[], alerts: boolean) {
+  const day = new Date().toISOString().slice(0, 10)
+  const st = mailStore()
+  const c = ((await st.get(`count/${day}`, { type: "json" })) as { total: number; per: Record<string, number> } | null) || { total: 0, per: {} }
+  let ok = mails
+  if (alerts) {
+    const room = Math.max(0, DAILY_LIMIT() - RESERVE() - c.total)
+    ok = []
+    for (const m of mails) {
+      const k = m.to.toLowerCase()
+      if (ok.length >= room || (c.per[k] || 0) >= ALERTS_PER_PERSON()) continue
+      c.per[k] = (c.per[k] || 0) + 1
+      ok.push(m)
+    }
+    if (ok.length < mails.length) console.warn(`email budget: held back ${mails.length - ok.length} alert emails today (${c.total} sent so far)`)
+  } else if (c.total >= DAILY_LIMIT()) console.warn(`email budget: over the daily limit (${c.total}), sending anyway: not an alert`)
+  c.total += ok.length
+  if (ok.length) await st.setJSON(`count/${day}`, c)
+  return ok
+}
+
+export async function sendMail(mails: Mail[], opts: { alert?: boolean } = {}) {
   const key = Netlify.env.get("RESEND_API_KEY")
   if (!key || !mails.length) return false
+  mails = await budget(mails, !!opts.alert).catch(() => mails)
+  if (!mails.length) return false
   for (let i = 0; i < mails.length; i += 100) {
     const batch = mails.slice(i, i + 100).map((m) => ({
       from: FROM(), to: [m.to], subject: m.subject, html: m.html, text: m.text,
@@ -269,6 +301,6 @@ export async function checkAlerts(statsByAirport: Record<string, any> = {}) {
       const shownRoute = routeHere ? route : route ? { airline: route.airline } : null
       for (const h of hits) mails.push(alertEmail(h.s, ap, p, shownRoute, etaMin, h.why!, rar))
     }
-    if (mails.length) await sendMail(mails)
+    if (mails.length) await sendMail(mails, { alert: true })
   }))
 }

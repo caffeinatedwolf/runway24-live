@@ -45,7 +45,7 @@ export default async () => {
         <p style="color:#888;font-size:12px">Runway 24 Plus smart alerts. <a href="${SITE()}/hangar.html#smart-alerts" style="color:#888">Change them in My Hangar</a>.</p></div>`,
     }
   })
-  if (mails.length) await sendMail(mails).catch((e) => console.error("event mails", e))
+  if (mails.length) await sendMail(mails, { alert: true }).catch((e) => console.error("event mails", e))
 }
 
 export const config: Config = { schedule: "3-58/5 * * * *" }
