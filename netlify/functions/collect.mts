@@ -11,7 +11,8 @@ import { checkAlerts } from "../lib/alerts.mts"
 // Netlify bills by run time, so sleeping between extra samples would cost
 // ~10x more. The browser interpolates between the one-minute points.
 const SAMPLE_OFFSETS_MS = [0]
-const ITALY_FIRST = new Set(["AMS", "LHR", "MAN", "JFK", "DFW"])
+// Wellington is here because adsb.lol had almost nothing there on 7 Dec (0–1 aircraft at midday); it was on FlyItalyADSB first before
+const ITALY_FIRST = new Set(["WLG", "AMS", "LHR", "MAN", "JFK"])
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
