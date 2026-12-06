@@ -86,6 +86,10 @@ if (dayArg === "last24") {
   if (to - from < 22 * 3600) throw new Error(`only ${((to - from) / 3600).toFixed(1)} h recorded on ${day}`)
 }
 TH = pickTheme(to); C.bg = TH.bg; C.cyan = TH.accent
+// Christmas Eve look (24 Dec local, or R24_XMAS=1 to test): midnight-blue map with pine-green land,
+// frosty white accent, gold Santa, and a candy-cane border round the frame and the cards.
+const XMAS = process.env.R24_XMAS === "1" || localParts(to - 3600, ap.tz).day.endsWith("-12-24")
+if (XMAS) { TH = { name: "Christmas", accent: "#e8f6ff", tint: "#0b3d91", lift: "#04204a", bg: "#03102a", glow: "#16a35a" }; C.bg = TH.bg; C.cyan = TH.accent }
 console.log(`theme: ${TH.name}`)
 const frames = allFrames.filter((f) => f[0] >= from && f[0] <= to)
 
@@ -321,6 +325,26 @@ function stateAt(pts, T) {
 
 const tracksArr = [...tracks.entries()]
 const brandPill = (x, y, s = 1) => { g.drawImage(logo, x, y - 20 * s, 356 * 1.25 * s, 88 * 1.25 * s) }
+// candy-cane stripes round the edge of the frame (Christmas only); thin enough not to touch the panels' text
+function candyFrame(alpha = 1) {
+  if (!XMAS) return
+  const B = 26
+  g.save(); g.globalAlpha = alpha
+  g.beginPath(); g.rect(0, 0, W, H); g.rect(B, B, W - 2 * B, H - 2 * B); g.clip("evenodd")
+  g.fillStyle = "#fbfbf6"; g.fillRect(0, 0, W, H)
+  g.fillStyle = "#d61f2c"
+  for (let x = -H; x < W + H; x += 56) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 28, 0); g.lineTo(x + 28 + H, H); g.lineTo(x + H, H); g.closePath(); g.fill() }
+  g.restore()
+  g.save(); g.globalAlpha = alpha; g.strokeStyle = "#1f9e5a"; g.lineWidth = 5; g.strokeRect(B + 2, B + 2, W - 2 * B - 4, H - 2 * B - 4); g.restore()
+}
+// a few soft snowflakes drifting down (title card and end card)
+const FLAKES = Array.from({ length: 70 }, (_, i) => ({ x: (i * 397) % W, y: (i * 911) % H, r: 3 + (i % 5) * 1.6, v: 1.2 + (i % 7) * 0.35, w: (i % 3) - 1 }))
+function snow(k, alpha = 1) {
+  if (!XMAS) return
+  g.save(); g.fillStyle = "#ffffff"
+  for (const f of FLAKES) { const y = (f.y + k * f.v * 4) % H, x = (f.x + Math.sin((k + f.y) / 20) * 12 + W) % W; g.globalAlpha = alpha * (0.35 + f.r / 20); g.beginPath(); g.arc(x, y, f.r, 0, Math.PI * 2); g.fill() }
+  g.restore()
+}
 const fmtClock = (t) => { const p = localParts(t, ap.tz); return `${String(p.hour).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}` }
 
 function drawMain(T, k, speed = 1) {
@@ -432,12 +456,13 @@ function drawMain(T, k, speed = 1) {
   const nowH = localParts(T, ap.tz).hour
   for (let h = 0; h < 24; h++) {
     const bh = (hoursSoFar[h] / maxH) * 130
-    g.fillStyle = h === nowH ? C.cyan : hexA(TH.accent, 0.45)
+    g.fillStyle = h === nowH ? C.cyan : XMAS ? (h % 2 ? "#1f9e5a" : "#d61f2c") : hexA(TH.accent, 0.45)
     g.fillRect(60 + h * bw + 3, H - 90 - bh, bw - 6, bh)
   }
   g.fillStyle = C.muted; g.font = "500 24px 'DM Sans'"
   for (const [h, txt] of [[0, "midnight"], [6, "6am"], [12, "noon"], [18, "6pm"]]) { g.textAlign = "left"; g.fillText(txt, 60 + h * bw + 3, H - 52) }
   g.textAlign = "right"; g.fillText("runway24.live", W - 60, H - 52)
+  candyFrame()
 }
 
 function drawOutro(k) {
@@ -462,12 +487,14 @@ function drawOutro(k) {
   g.fillStyle = C.muted; g.font = "500 38px 'DM Sans'"; g.fillText("Play today's Squawk quiz: runway24.live/squawk", 60, 1720)
   g.fillStyle = C.muted; g.font = "500 26px 'DM Sans'"; g.fillText("Aircraft data: adsb.lol (ODbL) · Map © OpenStreetMap contributors, OpenFreeMap", 60, H - 70)
   g.globalAlpha = 1
+  snow(k, a); candyFrame(a)
 }
 
 // ---------- preview: one still frame (R24_STILL=fraction of the day) ----------
 if (process.env.R24_STILL) {
   const { writeFileSync: wf } = await import("node:fs")
-  drawMain(from + Number(process.env.R24_STILL) * (to - from), 999, 1)
+  if (process.env.R24_STILL === "outro") drawOutro(FPS * 2)
+  else drawMain(from + Number(process.env.R24_STILL) * (to - from), 999, 1)
   wf(out.replace(/\.mp4$/, ".png"), cv.toBuffer("image/png"))
   console.log("still", out.replace(/\.mp4$/, ".png")); process.exit(0)
 }
@@ -552,6 +579,7 @@ for (let k = 0; k < HOOK_N; k++) {
   const sub = record ? `${ap.name} Airport · of ${record.n} days we've recorded` : `${ap.name} Airport · ${label}`
   g.textAlign = "center"; g.fillStyle = C.muted; g.font = `500 ${fitFont(sub, 500, 40, W - 80)}px 'DM Sans'`; g.fillText(sub, W / 2, 540)
   brandPill(W / 2 - 222, H - 300)
+  snow(k); candyFrame()
   await frame()
 }
 
