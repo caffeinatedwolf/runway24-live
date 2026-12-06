@@ -941,7 +941,7 @@
         return;
       }
       if (r.ok) showNotice(`✈ Added to My Hangar${j.points ? `: +${j.points} points` : ""}. Rarity ${j.sighting.rarity} (${j.sighting.rarity_label}).`);
-      else if (r.status === 422 && state.mode === "live") showNotice("Our recorder hasn't logged this plane low enough yet. Try again in a minute.");
+      else if (r.status === 422 && state.mode === "live") showNotice("Our recorder hasn't caught this plane yet (it checks once a minute). Try again in a minute.");
       else showNotice(j.error || "Couldn't add it. Try again.");
     } catch { showNotice("Couldn't add it. Check your connection."); }
     btn.disabled = false;

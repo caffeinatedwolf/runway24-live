@@ -5,7 +5,8 @@ import { rarity, airlineOf, LIVERIES } from "../../public/rarity.mjs"
 
 // ---------- verifying a sighting against our recordings ----------
 const WINDOW_S = 15 * 60       // the aircraft must have been recorded within 15 min of the claimed time
-const VISIBLE_FT = 15000       // and low enough to see (or on the ground)
+// Any height counts: spotters log overflights too (a 787 at 38,000 ft overhead with its contrail is a real sighting).
+// It just has to be one we recorded in this airport's area (the circle on the map) close to that time.
 
 export type Verified = { hex: string; reg: string; type: string; cs: string; cat: string; mil: boolean; t: number; alt: number | null }
 
@@ -21,7 +22,6 @@ export async function verifySighting(airport: string, hex: string, t: number): P
       const r = rows.find((x) => x[0] === hex)
       if (!r) continue
       const alt = r[4]
-      if (alt != null && alt > VISIBLE_FT) continue
       const m = b.meta[hex] || ["", "", "", 0]
       const v = { hex, reg: m[1] || "", type: m[0] || "", cs: r[1], cat: m[2] || "", mil: !!m[3], t: ft, alt }
       if (!best || Math.abs(ft - t) < Math.abs(best.t - t)) best = v

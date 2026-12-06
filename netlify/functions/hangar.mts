@@ -69,7 +69,7 @@ export default async (req: Request, context: Context) => {
 
     const v = await verifySighting(airport, hex, t)
     if (v) v.cs = (v.cs || "").replace(/@/g, "").trim()
-    if (!v) return json({ error: `We didn't record that aircraft low enough to see at ${airport} around that time, so it can't be added.` }, 422)
+    if (!v) return json({ error: `We didn't record that aircraft near ${airport} around that time, so it can't be added.` }, 422)
 
     const [dupe] = await db().sql<any>`SELECT id FROM sightings WHERE user_id = ${user.id} AND hex = ${hex} AND airport = ${airport}
       AND seen_at > to_timestamp(${v.t - 3 * 3600}) AND seen_at < to_timestamp(${v.t + 3 * 3600})`
