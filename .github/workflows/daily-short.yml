@@ -52,7 +52,10 @@ jobs:
           cat video/jobs.txt
           if [ -s video/jobs.txt ]; then
             echo "job=yes" >> "$GITHUB_OUTPUT"
-            echo "key=short-$(awk '{print $3}' video/jobs.txt | paste -sd+ -)" >> "$GITHUB_OUTPUT"
+            # the weekly round-up guards itself through uploads.log, so it only names the key when it runs alone
+            keys=$(awk '$1 != "ROUNDUP" {print $3}' video/jobs.txt | paste -sd+ -)
+            [ -n "$keys" ] || keys=$(awk '{print $3}' video/jobs.txt | paste -sd+ -)
+            echo "key=short-$keys" >> "$GITHUB_OUTPUT"
           else echo "job=none" >> "$GITHUB_OUTPUT"; fi
       - name: Already made tonight?
         id: done
@@ -84,7 +87,11 @@ jobs:
             [ -n "$AIRPORT" ] || continue
             echo "::group::$AIRPORT $DAY"
             # one airport failing doesn't stop the others (Christmas morning)
-            if node video/backdrop.mjs "$AIRPORT" "video/out/$AIRPORT-map.png" && node --expose-gc video/render.mjs "$AIRPORT" "$DAY" "video/out/$AIRPORT.mp4"; then
+            if [ "$AIRPORT" = "ROUNDUP" ]; then make() { node video/roundup.mjs "video/out/ROUNDUP.mp4"; }
+            else make() { node video/backdrop.mjs "$AIRPORT" "video/out/$AIRPORT-map.png" && node --expose-gc video/render.mjs "$AIRPORT" "$DAY" "video/out/$AIRPORT.mp4"; }; fi
+            # a failed round-up only fails the run when it's alone (otherwise the daily Short's done-marker still saves)
+            fail() { if [ "$AIRPORT" != "ROUNDUP" ] || [ "$(grep -c . video/jobs.txt)" = 1 ]; then failed=1; else echo "::warning::round-up failed"; fi; }
+            if make; then
               if [ "$UPLOAD" = "true" ]; then
                 if PUBLISH_AT="$AT" node video/upload.mjs "video/out/$AIRPORT.mp4" | tee /tmp/upload.txt; then
                   id=$(grep -o 'shorts/[A-Za-z0-9_-]*' /tmp/upload.txt | head -1 | cut -d/ -f2)
@@ -97,9 +104,9 @@ jobs:
                       git reset -q --hard origin/main
                     done
                   fi
-                else failed=1; fi
+                else fail; fi
               fi
-            else failed=1; fi
+            else fail; fi
             echo "::endgroup::"
           done 3< video/jobs.txt
           exit $failed

@@ -20,6 +20,8 @@ const now = Date.now() / 1000
 const SWAPS = { "2026-12-07": "LHR" }
 
 const forced = process.argv[2]
+// a manual round-up: node video/pick.mjs ROUNDUP
+if (forced === "ROUNDUP") { console.log(`ROUNDUP last24 manual-${Date.now()}`); process.exit(0) }
 const utcDay = new Date(now * 1000).toISOString().slice(0, 10)
 
 // ---------- Christmas: every airport's Christmas Eve, made between 1 and 6:59 am local on the 25th ----------
@@ -48,9 +50,24 @@ if (!forced) {
 }
 // From UTC 8 Dec 2026 all 19 airports take turns, NZ/AU mixed with the newer US/UK/EU ones. It starts with
 // Brisbane, which the old rotation had due that day, so nothing repeats or gets skipped at the switch.
-const ROTATION2 = ["BNE", "DFW", "PER", "JFK", "AKL", "MAN", "PMR", "ATL", "SYD", "DEN", "LAX", "AMS", "WLG", "SAN", "MEL", "BUR", "SFO", "LHR", "CHC"]
+// The smaller airports (PMR, BUR, WLG, CHC: under ~210 flights a day) left on 8 Dec 2026; bigger airports get far
+// more views. They share a weekly round-up Short instead (video/roundup.mjs), below.
+const ROTATION2 = ["BNE", "DFW", "PER", "JFK", "AKL", "MAN", "ATL", "SYD", "DEN", "LAX", "AMS", "SAN", "MEL", "SFO", "LHR"]
 const EPOCH2 = Date.UTC(2026, 11, 8)
 const turn = (list, epoch) => list[((Math.floor((now * 1000 - epoch) / 86400000) % list.length) + list.length) % list.length]
+// ---------- weekly round-up of the smaller airports: made early Sunday NZ time, public 7 pm Sunday NZ (Auckland or Sydney often go up at 5 pm the same day) ----------
+// An extra Short on top of the daily one. uploads.log stops a later run the same night from making it twice.
+if (!forced) {
+  const nz = localParts(now, "Pacific/Auckland")
+  const sunday = new Date(`${nz.day}T12:00:00Z`).getUTCDay() === 0
+  let log = ""
+  try { log = readFileSync(new URL("./uploads.log", import.meta.url), "utf8") } catch {}
+  if (sunday && nz.hour >= 1 && nz.hour <= 6 && !log.includes(`${nz.day} ROUNDUP `)) {
+    let at = ""
+    for (let o = 11; o <= 14; o++) { const t = Date.parse(`${nz.day}T19:00:00Z`) / 1000 - o * 3600; const p = localParts(t, "Pacific/Auckland"); if (p.day === nz.day && p.hour === 19) { at = new Date(t * 1000).toISOString().replace(/\.\d+Z$/, "Z"); break } }
+    console.log(`ROUNDUP last24 ROUNDUP-${nz.day} ${at}`)
+  }
+}
 const code = forced || SWAPS[utcDay] || (now * 1000 >= EPOCH2 ? turn(ROTATION2, EPOCH2) : turn(ROTATION, EPOCH))
 const ap = airports[code]
 const local = localParts(now, ap.tz)
