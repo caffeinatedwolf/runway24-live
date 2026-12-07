@@ -60,4 +60,16 @@ if (!forced && (local.hour < 1 || local.hour > 6)) process.exit(0)
 // a manual run (airport given) uses the last 24 hours, so it works at any time of day
 // prints: airport, what to render, and a key for "already done" (manual runs never count as done)
 const day = localParts(now - 86400, ap.tz).day
-console.log(forced ? `${code} last24 manual-${Date.now()}` : `${code} ${day} ${code}-${day}`)
+// Scheduled Shorts go public at a set time, 5 pm local at the airport (made overnight, so always hours ahead).
+// The colour count isn't affected: uploads.log still gets its line as soon as the upload finishes.
+const PUBLISH_LOCAL_HOUR = 17
+const publishAt = () => {
+  const today = local.day
+  for (let o = -14; o <= 14; o++) {
+    const t = Date.parse(`${today}T${String(PUBLISH_LOCAL_HOUR).padStart(2, "0")}:00:00Z`) / 1000 - o * 3600
+    const p = localParts(t, ap.tz)
+    if (p.day === today && p.hour === PUBLISH_LOCAL_HOUR && p.minute === 0) return new Date(t * 1000).toISOString().replace(/\.\d+Z$/, "Z")
+  }
+  return ""
+}
+console.log(forced ? `${code} last24 manual-${Date.now()}` : `${code} ${day} ${code}-${day} ${publishAt()}`)

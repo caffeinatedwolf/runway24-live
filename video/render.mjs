@@ -56,7 +56,10 @@ const pickTheme = (t) => {
 const hexA = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`
 let TH = THEMES[0]
 const C = { bg: TH.bg, cyan: TH.accent, arr: "#3ddc84", dep: "#ff9a3c", oth: "#e9edf1", gnd: "#6c7580", text: "#eef4fb", muted: "#8a9bb5" }
-const FPS = 30, MAIN_S = 38, OUTRO_S = 5, FADE_S = 0.6
+// The whole Short is TOTAL_S long (cold open + main run + slow motion + end card), so "in 38 seconds" is true.
+// The last LOOP_S of the end card fades back into the first frame, so the Short loops seamlessly.
+const FPS = 30, TOTAL_S = 38, HOOK_S = 1.6, OUTRO_S = 3.4, LOOP_S = 0.5, FADE_S = 0.6
+const MAIN_S = TOTAL_S // what titles and cards call it
 const TRAIL_S = 25 * 60
 
 // ---------- data ----------
@@ -182,15 +185,20 @@ console.log(`${code} ${label}: ${arrivals} arrivals, ${departures} departures, $
 const zoom = zoomFor(ap)
 const P = projector(ap, zoom)
 
-// ---------- specials: one night in three ----------
+// ---------- specials: two nights in three ----------
 // Spot the plane (find a wide-body; revealed in slow motion), Airline battle (the day's top two airlines race),
 // Records (yesterday against every day we've recorded). If tonight's special can't be made (no wide-body,
 // no clear rival, no record), the next one in the list is tried; if none fits, it's a normal video.
 const SPECIAL_EPOCH = Date.UTC(2026, 10, 29)
 const dayN = Math.floor((to * 1000 - SPECIAL_EPOCH) / 86400000)
 const ORDER = ["spot", "battle", "records"]
-const wanted = santa || process.env.R24_SPECIAL === "none" ? null : process.env.R24_SPECIAL || (dayN % 3 === 2 ? ORDER[(Math.floor(dayN / 3) + 2) % 3] : null)
-const shortType = (type) => (R24.typeName(type) || type).split(/\s+/).slice(0, 2).join(" ").replace(/-.*$/, "")
+// two nights in three since 8 Dec 2026 (battles and challenges got the most views); before that, one in three
+const SPECIALS2 = Date.UTC(2026, 11, 8)
+const wanted = santa || process.env.R24_SPECIAL === "none" ? null : process.env.R24_SPECIAL || (
+  to * 1000 >= SPECIALS2 ? (dayN % 3 !== 0 ? ORDER[Math.floor((dayN * 2) / 3) % 3] : null)
+  : dayN % 3 === 2 ? ORDER[(Math.floor(dayN / 3) + 2) % 3] : null)
+// "Boeing 777-300ER" -> "Boeing 777", but keep military names whole: "Lockheed P-3", "Boeing C-17"
+const shortType = (type) => (R24.typeName(type) || type).split(/\s+/).slice(0, 2).join(" ").replace(/(\d{3})-\w+$/, "$1")
 const SLOW_SIM_S = 8 * 60, SLOW_VIDEO_S = 4
 // when is this aircraft best shown in slow motion: on screen, flying, close to the airport
 function findSlowAt(hex) {
@@ -240,6 +248,7 @@ console.log("special:", special || "none", spot ? shortType(spot.type) : battle 
 const SPECIAL_BADGE = { spot: "SPECIAL · SPOT THE PLANE", battle: "SPECIAL · AIRLINE BATTLE", records: "SPECIAL · RECORD CHECK", santa: "CHRISTMAS EVE SPECIAL" }
 const lum = (hex) => { const n = parseInt(String(hex || "#000").slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 }
 let inHook = false
+let chipFocus = null, chipUntilK = -1 // set once the slow-motion moment is known
 const colDist = (a, b) => { const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16); return Math.abs((x >> 16) - (y >> 16)) + Math.abs(((x >> 8) & 255) - ((y >> 8) & 255)) + Math.abs((x & 255) - (y & 255)) }
 const brandCol = (a) => (lum(a.bg) < 0.22 ? (lum(a.fg) > 0.5 ? a.fg : "#ffffff") : a.bg)
 function fitFont(text, weight, px, maxW) { g.font = `${weight} ${px}px 'DM Sans'`; while (g.measureText(text).width > maxW && px > 30) { px -= 4; g.font = `${weight} ${px}px 'DM Sans'` } return px }
@@ -439,6 +448,13 @@ function drawMain(T, k, speed = 1) {
   g.fillText("local time", 60, 430)
   if (FOR_NAME) { g.textAlign = "right"; g.fillStyle = "#ffd84d"; g.font = `700 ${fitFont(`for ${FOR_NAME}`, 700, 36, 460)}px 'DM Sans'`; g.fillText(`for ${FOR_NAME}`, W - 60, 120) }
 
+  if (!inHook && !battle && chipFocus && k < chipUntilK) {
+    const txt = chipFocus.santa ? "WATCH FOR: SANTA'S SLEIGH" : spot ? `FIND THE ${shortType(spot.type).toUpperCase()} · REVEAL COMING` : `WATCH FOR: RARE ${shortType(chipFocus.type).toUpperCase()}`
+    g.textAlign = "center"; g.font = `700 ${fitFont(txt, 700, 38, W - 160)}px 'DM Sans'`
+    const cw = g.measureText(txt).width + 56, a = 0.85 + 0.15 * Math.sin(k / 6)
+    g.globalAlpha = a; g.fillStyle = "#ffd84d"; g.fillRect(W / 2 - cw / 2, 480, cw, 64)
+    g.fillStyle = "#1a1300"; g.fillText(txt, W / 2, 526); g.globalAlpha = 1
+  }
   if (battle && !inHook) {
     // two airlines racing: bars grow with each one's landings + take-offs so far
     const sofar = (icao) => events.filter((e) => e.t <= T && R24.airline(e.cs)?.icao === icao).length
@@ -478,6 +494,7 @@ function drawMain(T, k, speed = 1) {
   candyFrame()
 }
 
+const QUESTION = battle ? "Who should we race next? Comment below" : santa ? "Where did you see Santa? Comment below" : "Which airport next? Comment below"
 function drawOutro(k) {
   const a = Math.min(1, k / (FPS * 0.5))
   g.fillStyle = hexA(TH.bg, a); g.fillRect(0, 0, W, H)
@@ -494,6 +511,7 @@ function drawOutro(k) {
   if (spot) { g.fillStyle = "#ffd84d"; g.font = "700 46px 'DM Sans'"; g.fillText("Did you spot it?", 60, 1280); g.fillStyle = C.text; g.font = "500 40px 'DM Sans'"; g.fillText("Tell us in the comments", 60, 1336) }
   else if (rarest) { g.fillStyle = "#ffd84d"; g.font = "700 46px 'DM Sans'"; g.fillText("Rarest visitor", 60, 1280); g.fillStyle = C.text; g.font = "500 40px 'DM Sans'"; g.fillText(describe(rarest), 60, 1336) }
   if (rarest?.santa && !spot) g.drawImage(SANTA_FACE, W - 60 - 170, 1190, 170, 170)
+  if (!FOR_NAME && !spot) { g.fillStyle = "#ffd84d"; g.font = `700 ${fitFont(QUESTION, 700, 44, W - 120)}px 'DM Sans'`; g.fillText(QUESTION, 60, 1450) }
   if (FOR_NAME) { const t = BIRTHDAY ? `Happy Birthday, ${FOR_NAME}!` : `Made for ${FOR_NAME}`; g.fillStyle = "#ffd84d"; g.font = `700 ${fitFont(t, 700, 46, W - 120)}px 'DM Sans'`; g.fillText(t, 60, 1450) }
   g.fillStyle = C.cyan; g.font = "700 56px 'DM Sans'"; g.fillText("Watch it live:", 60, 1560)
   g.fillStyle = C.text; g.font = "700 72px 'DM Sans'"; g.fillText("runway24.live", 60, 1645)
@@ -521,7 +539,7 @@ const write = (buf) => new Promise((res) => (ff.stdin.write(buf) ? res() : ff.st
 const pixels = () => (typeof cv.data === "function" ? Buffer.from(cv.data()) : g.getImageData(0, 0, W, H).data)
 let written = 0
 const frame = async () => { await write(pixels()); if (++written % 30 === 0) globalThis.gc?.() }
-const nOut = OUTRO_S * FPS
+const nOut = Math.round(OUTRO_S * FPS), nLoop = Math.round(LOOP_S * FPS)
 const span = to - from
 
 // Slow motion for the focus aircraft (the one to spot, or the rarest visitor): 8 minutes around its best
@@ -543,7 +561,7 @@ const t_at = (w) => { let i = 0; while (i < nB - 1 && cum[i + 1] < w) i++; retur
 const warp = (t0, t1, f) => t_at(W_at(t0) + f * (W_at(t1) - W_at(t0)))
 
 const times = []
-const normalFrames = MAIN_S * FPS
+const normalFrames = Math.round((TOTAL_S - HOOK_S - OUTRO_S - (slowAt == null ? 0 : SLOW_VIDEO_S)) * FPS)
 if (slowAt == null) {
   for (let k = 0; k < normalFrames; k++) times.push(warp(from, to, k / (normalFrames - 1)))
 } else {
@@ -558,11 +576,13 @@ if (slowAt == null) {
 }
 const slowVideo = slowAt == null ? null : (() => { const k0 = times.findIndex((t) => t >= slowAt - SLOW_SIM_S / 2); return { start: k0 / FPS, end: (k0 + SLOW_VIDEO_S * FPS) / FPS } })()
 const slowStartK = slowAt == null ? -1 : times.findIndex((t) => t >= slowAt - SLOW_SIM_S / 2)
+if (slowStartK >= 0) { chipFocus = focus; chipUntilK = slowStartK }
 const slowness = (k) => (slowStartK >= 0 && k >= slowStartK && k < slowStartK + SLOW_VIDEO_S * FPS ? Math.min(1, 0.15 + 2 * Math.abs((k - slowStartK) / (SLOW_VIDEO_S * FPS) - 0.5) ** 2) : 1)
 // ---------- cold open: 1.6 s of the busiest hour with the headline, so the first frame stops the scroll ----------
-const HOOK_N = Math.round(1.6 * FPS)
+const HOOK_N = Math.round(HOOK_S * FPS)
 const busyEvent = events.find((e) => localParts(e.t, ap.tz).hour === busiest) || events[0]
 const hookFrom = santa ? to - 22 * 60 + 180 : busyEvent ? busyEvent.t - 300 : from + span / 2 // on Christmas Eve, open on the sleigh
+const firstFrame = createCanvas(W, H)
 inHook = true
 for (let k = 0; k < HOOK_N; k++) {
   drawMain(hookFrom + (k / HOOK_N) * (santa ? 600 : 1800), k, 1)
@@ -584,15 +604,20 @@ for (let k = 0; k < HOOK_N; k++) {
     : spot ? ["Can you spot", `the ${shortType(spot.type)}?`]
     : battle ? [`${battle.A.name}`, `vs ${battle.B.name}`]
     : record ? [record.rank === 1 ? "Record day!" : `#${record.rank} busiest day`, `${record.total} flights`]
+    : rarest ? ["Spot the rare", shortType(rarest.type)]
     : [`${arrivals + departures} flights`, `in ${MAIN_S} seconds`]
   g.save(); g.translate(W / 2, 330); g.scale(0.85 + 0.15 * pop, 0.85 + 0.15 * pop)
-  g.textAlign = "center"; g.fillStyle = C.cyan; g.font = `700 ${fitFont(line1, 700, special ? 128 : 168, W - 100)}px 'DM Sans'`; g.fillText(line1, 0, 0)
-  g.fillStyle = C.text; g.font = `700 ${fitFont(line2, 700, special ? 92 : 74, W - 100)}px 'DM Sans'`; g.fillText(line2, 0, 104)
+  const big = special || (rarest && !BIRTHDAY) // two-line headlines get the bigger second line
+  g.textAlign = "center"; g.fillStyle = C.cyan; g.font = `700 ${fitFont(line1, 700, big ? 128 : 168, W - 100)}px 'DM Sans'`; g.fillText(line1, 0, 0)
+  g.fillStyle = C.text; g.font = `700 ${fitFont(line2, 700, big ? 92 : 74, W - 100)}px 'DM Sans'`; g.fillText(line2, 0, 104)
   g.restore()
-  const sub = record ? `${ap.name} Airport · of ${record.n} days we've recorded` : `${ap.name} Airport · ${label}`
+  const sub = record ? `${ap.name} Airport · of ${record.n} days we've recorded`
+    : !special && !BIRTHDAY && !FOR_NAME && rarest ? `${arrivals + departures} flights · ${ap.name} Airport · 24 hours in ${MAIN_S} seconds`
+    : `${ap.name} Airport · ${label}`
   g.textAlign = "center"; g.fillStyle = C.muted; g.font = `500 ${fitFont(sub, 500, 40, W - 80)}px 'DM Sans'`; g.fillText(sub, W / 2, 540)
   brandPill(W / 2 - 222, H - 300)
   snow(k); candyFrame()
+  if (k === 0) firstFrame.getContext("2d").drawImage(cv, 0, 0)
   await frame()
 }
 
@@ -612,6 +637,9 @@ const lastFrame = createCanvas(W, H); lastFrame.getContext("2d").drawImage(cv, 0
 for (let k = 0; k < nOut; k++) {
   g.drawImage(lastFrame, 0, 0)
   drawOutro(k)
+  // loop: the last half second fades into the opening frame
+  const into = k - (nOut - nLoop)
+  if (into >= 0) { g.globalAlpha = Math.min(1, (into + 1) / nLoop); g.drawImage(firstFrame, 0, 0); g.globalAlpha = 1 }
   await frame()
 }
 ff.stdin.end()
@@ -623,12 +651,12 @@ await new Promise((res, rej) => spawn("ffmpeg", ["-y", "-loglevel", "error", "-i
   .on("close", (c) => (c ? rej(new Error("ffmpeg mux " + c)) : res())))
 unlinkSync(silentOut); unlinkSync(wavOut)
 
-const shortDate = label.replace(/^[A-Za-z]+day,? /, "")
 const title = santa ? `Santa spotted over ${ap.name} Airport! 🎅 Christmas Eve, 24 hours in ${MAIN_S} seconds`
-  : spot ? `Can you spot the ${shortType(spot.type)}? ✈️ ${ap.name} Airport, ${shortDate}, 24 hours in ${MAIN_S} seconds`
-  : battle ? `${battle.A.name} vs ${battle.B.name} at ${ap.name} Airport: who flew more? ✈️ ${shortDate}`
-  : record ? `${record.rank === 1 ? "Record day" : "#" + record.rank + " busiest day"} at ${ap.name} Airport: ${record.total} flights ✈️ ${shortDate}`
-  : `${ap.name} Airport, ${shortDate}: 24 hours in ${MAIN_S} seconds ✈️ ${arrivals + departures} flights${rarest ? " + a rare " + (R24.typeName(rarest.type) || "visitor") : ""}`
+  : spot ? `Can you spot the ${shortType(spot.type)}? ✈️ ${arrivals + departures} flights at ${ap.name} Airport in ${MAIN_S} seconds`
+  : battle ? `${battle.A.name} vs ${battle.B.name} at ${ap.name} Airport: who flew more? ✈️ 24 hours in ${MAIN_S} seconds`
+  : record ? `${record.rank === 1 ? "Record day" : "#" + record.rank + " busiest day"} at ${ap.name} Airport: ${record.total} flights in ${MAIN_S} seconds ✈️`
+  : rarest ? `Rare ${R24.typeName(rarest.type) || "visitor"} at ${ap.name} Airport 👀 ${arrivals + departures} flights in ${MAIN_S} seconds`
+  : `${arrivals + departures} flights at ${ap.name} Airport in ${MAIN_S} seconds ✈️`
 // hashtags: the spotting niche, the airport, what we do, plus the day's busiest airline and the rare visitor
 const tagify = (t) => "#" + String(t).replace(/[^\p{L}\d]/gu, "")
 const airlineCount = {}
@@ -672,6 +700,7 @@ const description = [
   spot ? `👀 Did you spot the ${shortType(spot.type)} before the slow-motion reveal? Tell us in the comments.` : null,
   battle ? `🏁 Airline battle: ${battle.A.name} ${battle.nA} – ${battle.nB} ${battle.B.name}. Who should we race next?` : null,
   record ? `🏆 ${record.rank === 1 ? "The busiest day we've recorded here" : "The #" + record.rank + " busiest day we've recorded"} (${record.n} days so far).` : null,
+  !spot && !battle && !santa ? `💬 Which airport should we do next? Tell us in the comments.` : null,
   ``,
   `🎮 Play today's Squawk aviation quiz: https://runway24.live/squawk`,
   ``,
