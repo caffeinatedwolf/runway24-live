@@ -99,8 +99,8 @@ const XMAS_SCHEMES = [
   { name: "Christmas: Frost", accent: "#ffffff", tint: "#3d7fb0", lift: "#16405e", bg: "#06182a", glow: "#9fdcff" },
 ]
 if (XMAS) {
-  const { XMAS_ORDER } = await import("./christmas.mjs")
-  const i = process.env.R24_XMAS_SCHEME != null ? Number(process.env.R24_XMAS_SCHEME) : Math.max(0, XMAS_ORDER.indexOf(code))
+  const { XMAS_SCHEME } = await import("./christmas.mjs")
+  const i = process.env.R24_XMAS_SCHEME != null ? Number(process.env.R24_XMAS_SCHEME) : (XMAS_SCHEME[code] ?? 0)
   TH = XMAS_SCHEMES[i % XMAS_SCHEMES.length]; C.bg = TH.bg; C.cyan = TH.accent
 }
 console.log(`theme: ${TH.name}`)
