@@ -168,3 +168,9 @@
 .fa-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
 .fa-grid input, .fa-grid select { font: inherit; color: inherit; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.15); border-radius: 8px; padding: 8px 10px; }
 .fa-grid .fa-mil { flex-direction: row; align-items: center; gap: 8px; color: inherit; }
+/* buttons on the callsign and manual-add cards (they were showing as plain white with unreadable text) */
+#cs-save, #fa-save { background: var(--cyan, #00e5f5); color: #011030; font-weight: 700; border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+#fa-save { background: #f2c94c; color: #1a1400; }
+#cs-save:hover, #fa-save:hover { filter: brightness(1.08); }
+.callsign-card .bd-row select { font: inherit; color: inherit; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.15); border-radius: 8px; padding: 8px 10px; }
+.callsign-card .link { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; }
