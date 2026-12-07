@@ -3,6 +3,7 @@ import { getStore } from "@netlify/blobs"
 import { currentUser, db } from "../lib/auth.mts"
 import { AIRPORTS } from "../lib/airports.mts"
 import { airlineOf, buildHangar, scoreAt, verifySighting } from "../lib/hangar.mts"
+import { WORDS, NUMBERS, makeCallsign } from "../lib/callsign.mts"
 
 // GET    /api/hangar                    -> your sightings, collections, badges, level
 // POST   /api/hangar/sightings          {airport, hex, t?}  -> log a sighting (checked against our recordings)
@@ -10,6 +11,9 @@ import { airlineOf, buildHangar, scoreAt, verifySighting } from "../lib/hangar.m
 // PUT    /api/hangar/photo/:id          (image body, max 5 MB) -> attach a private photo
 // GET    /api/hangar/photo/:id          -> your photo (only you can see it)
 // POST   /api/hangar/santa              {airport} -> "I saw SANTA1!" (only during his Christmas Eve pass)
+// GET    /api/hangar/callsign           -> your callsign + the approved words and numbers
+// POST   /api/hangar/callsign           {word, num} | {clear: true} -> pick or remove your callsign
+// POST   /api/hangar/manual             (founder only) {airport, reg, type, callsign?, t, note?} -> add a sighting by hand
 const photos = () => getStore({ name: "photos" })
 const santaStore = () => getStore({ name: "santa", consistency: "strong" })
 // SANTA1 passes each airport from 23:45 on 24 Dec to 00:15 on 25 Dec, local time (public/santa.js);
@@ -40,7 +44,27 @@ export default async (req: Request, context: Context) => {
     const santa = ((await santaStore().get(`u/${user.id}`, { type: "json" })) as { years: number[] } | null) || { years: [] }
     // the founder's account (FOUNDER_EMAILS, else ADMIN_EMAILS) shows "★ Founder" instead of a rank
     const founders = (Netlify.env.get("FOUNDER_EMAILS") || Netlify.env.get("ADMIN_EMAILS") || "").toLowerCase().split(",").map((x) => x.trim())
-    return json({ user: { name: user.name || user.email.split("@")[0], email: user.email, founder: founders.includes(user.email.toLowerCase()) }, sightings, santa, ...(await buildHangar(sightings, { santaYears: santa.years })) })
+    const [cs] = await db().sql<any>`SELECT callsign FROM users WHERE id = ${user.id}`
+    return json({ user: { name: user.name || user.email.split("@")[0], email: user.email, founder: founders.includes(user.email.toLowerCase()), callsign: cs?.callsign || null }, sightings, santa, ...(await buildHangar(sightings, { santaYears: santa.years })) })
+  }
+
+  if (section === "callsign") {
+    if (req.method === "GET") {
+      const [cs] = await db().sql<any>`SELECT callsign FROM users WHERE id = ${user.id}`
+      return json({ callsign: cs?.callsign || null, words: WORDS, numbers: NUMBERS })
+    }
+    if (req.method === "POST") {
+      let body: any = {}
+      try { body = await req.json() } catch {}
+      if (body.clear) { await db().sql`UPDATE users SET callsign = NULL WHERE id = ${user.id}`; return json({ ok: true, callsign: null }) }
+      const cs = makeCallsign(body.word, body.num)
+      if (!cs) return json({ error: "Pick a word and a number from the lists." }, 400)
+      const [taken] = await db().sql<any>`SELECT id FROM users WHERE callsign = ${cs} AND id <> ${user.id}`
+      if (taken) return json({ error: `${cs} is taken. Try another number.`, taken: true }, 409)
+      try { await db().sql`UPDATE users SET callsign = ${cs} WHERE id = ${user.id}` }
+      catch { return json({ error: `${cs} was just taken. Try another number.`, taken: true }, 409) }
+      return json({ ok: true, callsign: cs })
+    }
   }
 
   if (section === "santa" && req.method === "POST") {
@@ -83,6 +107,32 @@ export default async (req: Request, context: Context) => {
               to_timestamp(${v.t}), ${r.score}, ${r.label})
       RETURNING id, airport, hex, reg, type, callsign, rarity, rarity_label, seen_at`
     return json({ ok: true, sighting: row, points: isNew.n === 0 ? 10 + r.score : 0, firstTime: isNew.n === 0 })
+  }
+
+  // Founder only: add a sighting by hand, for something seen but missed by our recorder (e.g. a military jet with its
+  // position switched off). Nobody else can use this; their sightings must match our recordings.
+  if (section === "manual" && req.method === "POST") {
+    const founders = (Netlify.env.get("FOUNDER_EMAILS") || Netlify.env.get("ADMIN_EMAILS") || "").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean)
+    if (!founders.includes(user.email.toLowerCase())) return json({ error: "not found" }, 404)
+    let body: any = {}
+    try { body = await req.json() } catch {}
+    const airport = String(body.airport || "").toUpperCase()
+    if (!AIRPORTS[airport]) return json({ error: "Pick one of our airports (the nearest one)." }, 400)
+    const reg = String(body.reg || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 12)
+    const type = String(body.type || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4)
+    const cs = String(body.callsign || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8)
+    const t = Math.floor(Date.parse(String(body.t || "")) / 1000)
+    if (!reg && !cs) return json({ error: "Add a registration (or at least a callsign)." }, 400)
+    if (!Number.isFinite(t) || t > Date.now() / 1000 + 600) return json({ error: "Add the date and time you saw it." }, 400)
+    const hex = /^[0-9a-f]{6}$/i.test(String(body.hex || "")) ? String(body.hex).toLowerCase() : `~${(reg || cs).toLowerCase()}`
+    const mil = !!body.military
+    const r = await scoreAt(airport, { hex, cs, type, reg, mil, t } as any).catch(() => ({ score: 50, label: "Added by hand" }))
+    const [row] = await db().sql<any>`
+      INSERT INTO sightings (user_id, airport, hex, reg, type, callsign, airline, military, seen_at, rarity, rarity_label)
+      VALUES (${user.id}, ${airport}, ${hex}, ${reg || null}, ${type || null}, ${cs || null}, ${airlineOf(cs) || null}, ${mil},
+              to_timestamp(${t}), ${r.score}, ${r.label})
+      RETURNING id, airport, hex, reg, type, callsign, rarity, rarity_label, seen_at`
+    return json({ ok: true, sighting: row })
   }
 
   if (section === "sightings" && req.method === "DELETE" && Number.isInteger(sid)) {

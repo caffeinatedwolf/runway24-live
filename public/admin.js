@@ -93,7 +93,7 @@ function membersSection(list) {
     <div class="m-top"><div class="m-chips">${chips.map((c) => `<button class="m-chip${mFilter === c[0] ? " on" : ""}" data-f="${c[0]}">${c[1]} <b>${c[2]}</b></button>`).join("")}</div>
       <button class="m-csv" id="m-csv">Download CSV</button></div>
     ${rows.length ? `<div class="m-wrap"><table class="m-table"><thead><tr><th>Member</th><th>Status</th><th>Plan</th><th>Joined</th><th>Trial ends</th><th>Renews / ends</th><th>Last seen</th><th>Sightings</th></tr></thead><tbody>
-      ${rows.map((m) => `<tr><td><b>${esc(m.name || m.email.split("@")[0])}</b><small>${esc(m.email)} · ${esc(m.via)}</small></td>
+      ${rows.map((m) => `<tr><td><b>${esc(m.name || m.email.split("@")[0])}</b>${m.callsign ? ` <span class="m-cs">${esc(m.callsign)} <button class="m-cs-reset" data-email="${esc(m.email)}" title="Reset this callsign">✕</button></span>` : ""}<small>${esc(m.email)} · ${esc(m.via)}</small></td>
         <td><span class="m-st ${m.status}">${M_LABEL[m.status] || m.status}</span></td><td>${esc(m.plan || "—")}</td><td>${d8(m.joined)}</td>
         <td>${d8(m.trialEnds) || "—"}</td><td>${m.ends ? `ends ${d8(m.ends)}` : d8(m.renews) || "—"}</td><td>${d8(m.lastLogin) || "—"}</td><td>${m.sightings}</td></tr>`).join("")}
       </tbody></table></div>` : `<p class="empty">Nobody here yet.</p>`}
@@ -101,9 +101,14 @@ function membersSection(list) {
 }
 function wireMembers(list) {
   document.querySelectorAll(".m-chip").forEach((b) => (b.onclick = () => { mFilter = b.dataset.f; $("members").innerHTML = membersSection(list); wireMembers(list); }));
+  document.querySelectorAll(".m-cs-reset").forEach((b) => (b.onclick = async () => {
+    if (!confirm(`Reset the callsign for ${b.dataset.email}? They can pick a new one.`)) return;
+    const r = await fetch("/api/admin/stats", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "reset-callsign", email: b.dataset.email }) });
+    if (r.ok) { const m = list.find((x) => x.email === b.dataset.email); if (m) m.callsign = null; $("members").innerHTML = membersSection(list); wireMembers(list); }
+  }));
   const csv = $("m-csv");
   if (csv) csv.onclick = () => {
-    const cols = ["email", "name", "via", "status", "plan", "joined", "trialEnds", "renews", "ends", "lastLogin", "sightings"];
+    const cols = ["email", "name", "callsign", "via", "status", "plan", "joined", "trialEnds", "renews", "ends", "lastLogin", "sightings"];
     const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const text = [cols.join(","), ...list.map((m) => cols.map((c) => q(m[c])).join(","))].join("\n");
     const a = document.createElement("a");

@@ -74,7 +74,7 @@ async function money(days: number) {
 async function members(subs: any[] | null) {
   const rows = await db().sql<any>`
     SELECT u.id, u.email, u.name, u.provider, u.created_at, u.last_login, u.plus_kind, u.plus_until, u.founding_no,
-           u.trial_used, u.stripe_subscription,
+           u.trial_used, u.stripe_subscription, u.callsign,
            (SELECT COUNT(*) FROM sightings s WHERE s.user_id = u.id)::int AS sightings
     FROM users u ORDER BY u.created_at DESC LIMIT 1000`
   const byId = new Map((subs || []).map((x: any) => [x.id, x]))
@@ -92,7 +92,7 @@ async function members(subs: any[] | null) {
     else if (comp.has(String(u.email).toLowerCase()) || u.plus_kind === "comp") { status = "comp"; plan = "Free Plus (comp)" }
     else if (sub && sub.status === "canceled") { status = "cancelled"; plan = interval === "year" ? "Yearly" : "Monthly" }
     return {
-      email: u.email, name: u.name, via: u.provider, joined: u.created_at, lastLogin: u.last_login, sightings: u.sightings,
+      email: u.email, name: u.name, callsign: u.callsign || null, via: u.provider, joined: u.created_at, lastLogin: u.last_login, sightings: u.sightings,
       status, plan, trialEnds: sub?.status === "trialing" ? ts(sub.trial_end) : null,
       renews: sub && ["active", "trialing", "past_due"].includes(sub.status) && !sub.cancel_at_period_end ? ts(periodEnd) : null,
       ends: sub?.cancel_at_period_end ? ts(sub.cancel_at || periodEnd) : null,
@@ -105,6 +105,16 @@ export default async (req: Request) => {
   const user = await currentUser(req)
   if (!user) return json({ error: "sign in" }, 401)
   if (!admins().includes(user.email.toLowerCase())) return json({ error: "forbidden" }, 403)
+  // reset a member's callsign (e.g. if one ever reads badly in combination)
+  if (req.method === "POST") {
+    let body: any = {}
+    try { body = await req.json() } catch {}
+    if (body.action === "reset-callsign" && body.email) {
+      const r = await db().sql<any>`UPDATE users SET callsign = NULL WHERE lower(email) = ${String(body.email).toLowerCase()} RETURNING id`
+      return json({ ok: r.length > 0 })
+    }
+    return json({ error: "unknown action" }, 400)
+  }
   await rollupVisits().catch(() => 0) // bring in the latest parked visits first
   const days = Math.max(1, Math.min(365, Number(new URL(req.url).searchParams.get("days")) || 30))
   const sql = db().sql

@@ -80,3 +80,5 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: v
 .p-pick select { background: var(--bg, #010c24); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 14px; }
 .p-copy { background: var(--acc); color: #011030; border-color: transparent; font-weight: 700; }
 .p-text { width: 100%; box-sizing: border-box; background: #010c24; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 12px; font: 14px/1.5 Inter, system-ui, sans-serif; resize: vertical; }
+.m-cs { font: 600 11px "B612 Mono", ui-monospace, monospace; color: #00e5f5; margin-left: 6px; }
+.m-cs-reset { background: none; border: 0; color: #888; cursor: pointer; padding: 0 2px; }

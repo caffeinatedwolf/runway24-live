@@ -70,6 +70,25 @@
 
       <div class="rarest-card" id="rarest" hidden></div>
 
+      <section class="callsign-card" id="callsign-card">
+        <header><h2>Your callsign</h2><small>Shown on the Squawk leaderboard instead of your first name</small></header>
+        <p class="cs-now" id="cs-now">You don't have one yet. Pick a word and a number.</p>
+        <div class="bd-row"><select id="cs-word" aria-label="Word"></select><select id="cs-num" aria-label="Number"></select><button type="button" id="cs-save">Save</button><button type="button" id="cs-clear" class="link" hidden>Remove</button></div>
+      </section>
+
+      <section class="callsign-card founder-add" id="founder-add" hidden>
+        <header><h2>Add a sighting by hand <span class="plus-pill">FOUNDER</span></h2><small>Only you see this. For planes our recorder missed.</small></header>
+        <div class="fa-grid">
+          <label>Registration<input id="fa-reg" placeholder="e.g. 05-5150 or ZK-MVA" maxlength="12"></label>
+          <label>Type code<input id="fa-type" placeholder="e.g. C17, AT76" maxlength="4"></label>
+          <label>Callsign (optional)<input id="fa-cs" placeholder="e.g. LAVA74" maxlength="8"></label>
+          <label>Nearest airport<select id="fa-airport"></select></label>
+          <label>When<input id="fa-when" type="datetime-local"></label>
+          <label class="fa-mil"><input id="fa-mil" type="checkbox"> Military</label>
+        </div>
+        <button type="button" id="fa-save">Add to my hangar</button>
+      </section>
+
       <section class="myshort" id="my-shorts" hidden>
         <header><h2>Your own Short <span class="plus-pill">PLUS</span></h2><span class="ms-right"><small id="ms-usage"></small><button type="button" class="plan-btn" id="plan-btn" hidden>Get Plus ✨</button></span></header>
         <p class="ms-lede">24 hours at any of our airports in 45 seconds, with your name on the title card. Download it, share it, post it.</p>

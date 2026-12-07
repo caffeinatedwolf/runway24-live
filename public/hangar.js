@@ -119,6 +119,8 @@ async function render() {
   });
   $("level-n").textContent = h.level;
   $("level-title").textContent = h.user.founder ? "★ Founder" : h.title;
+  renderCallsign(h);
+  renderFounderAdd(h);
   rememberMe({ name: String(h.user.name || "").trim().split(/\s+/)[0], rank: h.title, founder: !!h.user.founder });
   const span = h.nextLevelAt - h.levelFrom;
   $("xp-bar").style.width = `${Math.min(100, ((h.points - h.levelFrom) / span) * 100)}%`;
@@ -292,6 +294,49 @@ $("photo-input").addEventListener("change", async (e) => {
   const j = await r.json().catch(() => ({}));
   if (r.ok) { toast("📸 Photo added (+5 points)"); render(); } else toast(j.error || "Upload failed.", true);
 });
+
+// ---------- callsign: an approved word + a number, shown on the Squawk leaderboard ----------
+async function renderCallsign(h) {
+  const showNow = (cs) => {
+    $("cs-now").innerHTML = cs ? `Your callsign is <b>${esc(cs)}</b>.` : "You don't have one yet. Pick a word and a number.";
+    $("cs-clear").hidden = !cs;
+  };
+  showNow(h.user.callsign);
+  if ($("cs-word").options.length) return;
+  const r = await api("/api/hangar/callsign");
+  if (!r.ok) return;
+  $("cs-word").innerHTML = r.data.words.map((w) => `<option>${w}</option>`).join("");
+  $("cs-num").innerHTML = r.data.numbers.map((n) => `<option value="${n}">${String(n).padStart(2, "0")}</option>`).join("");
+  const m = /^([A-Z]+)(\d\d)$/.exec(r.data.callsign || "");
+  if (m) { $("cs-word").value = m[1]; $("cs-num").value = String(Number(m[2])); }
+  else { $("cs-word").selectedIndex = Math.floor(Math.random() * r.data.words.length); $("cs-num").selectedIndex = Math.floor(Math.random() * r.data.numbers.length); }
+  $("cs-save").onclick = async () => {
+    const s = await api("/api/hangar/callsign", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ word: $("cs-word").value, num: $("cs-num").value }) });
+    if (s.ok) { showNow(s.data.callsign); toast(`✈ You're now ${s.data.callsign}`); } else toast(s.data.error || "Couldn't save.", true);
+  };
+  $("cs-clear").onclick = async () => {
+    const s = await api("/api/hangar/callsign", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ clear: true }) });
+    if (s.ok) { showNow(null); toast("Callsign removed."); }
+  };
+}
+
+// ---------- founder only: add a sighting by hand ----------
+function renderFounderAdd(h) {
+  $("founder-add").hidden = !h.user.founder;
+  if (!h.user.founder || $("fa-airport").options.length) return;
+  const codes = ["AKL", "WLG", "PMR", "CHC", "SYD", "MEL", "BNE", "PER", "LAX", "SFO", "SAN", "BUR", "DEN", "DFW", "JFK", "ATL", "LHR", "MAN", "AMS"];
+  $("fa-airport").innerHTML = codes.map((c) => `<option>${c}</option>`).join("");
+  try { const last = localStorage.getItem("r24-last-airport"); if (last) $("fa-airport").value = last.toUpperCase(); } catch {}
+  const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000);
+  $("fa-when").value = d.toISOString().slice(0, 16);
+  $("fa-save").onclick = async () => {
+    const when = $("fa-when").value ? new Date($("fa-when").value).toISOString() : "";
+    const r = await api("/api/hangar/manual", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({
+      airport: $("fa-airport").value, reg: $("fa-reg").value, type: $("fa-type").value, callsign: $("fa-cs").value, t: when, military: $("fa-mil").checked }) });
+    if (r.ok) { toast("✈ Added to your hangar."); $("fa-reg").value = $("fa-type").value = $("fa-cs").value = ""; render(); }
+    else toast(r.data.error || "Couldn't add it.", true);
+  };
+}
 
 // ---------- start ----------
 (async () => {
