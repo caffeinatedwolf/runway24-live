@@ -54,7 +54,7 @@ async function deepWrapped(sightings: any[], start: string, end: string, userId:
   // you vs every other spotter this year
   const [cmp] = await db().sql<any>`
     WITH t AS (SELECT user_id, COUNT(DISTINCT type) AS types, COUNT(DISTINCT airport) AS airports, MAX(rarity) AS rare, COUNT(DISTINCT seen_at::date) AS days
-               FROM sightings WHERE seen_at >= ${start} AND seen_at < ${end} GROUP BY user_id),
+               FROM sightings WHERE NOT manual AND seen_at >= ${start} AND seen_at < ${end} GROUP BY user_id),
          me AS (SELECT * FROM t WHERE user_id = ${userId})
     SELECT (SELECT COUNT(*) FROM t) AS n,
            (SELECT COUNT(*) FROM t, me WHERE t.types > me.types) AS types_ahead,
@@ -119,7 +119,7 @@ export default async (req: Request, context: Context) => {
     const start = `${year}-01-01T00:00:00Z`, end = `${year + 1}-01-01T00:00:00Z`
     const sightings = await db().sql<any>`
       SELECT id, airport, hex, reg, type, callsign, airline, military, seen_at, rarity, rarity_label, has_photo
-      FROM sightings WHERE user_id = ${user.id} AND seen_at >= ${start} AND seen_at < ${end} ORDER BY seen_at`
+      FROM sightings WHERE NOT manual AND user_id = ${user.id} AND seen_at >= ${start} AND seen_at < ${end} ORDER BY seen_at`
     const h = await buildHangar(sightings)
     const count = (key: string) => {
       const m: Record<string, Set<string>> = {}
@@ -131,7 +131,7 @@ export default async (req: Request, context: Context) => {
     const bestDay = Object.entries(byDay).sort((a, b) => b[1] - a[1])[0]
     // how you rank against everyone else, by distinct aircraft this year
     const [rank] = await db().sql<any>`
-      WITH t AS (SELECT user_id, COUNT(DISTINCT hex) AS n FROM sightings WHERE seen_at >= ${start} AND seen_at < ${end} GROUP BY user_id)
+      WITH t AS (SELECT user_id, COUNT(DISTINCT hex) AS n FROM sightings WHERE NOT manual AND seen_at >= ${start} AND seen_at < ${end} GROUP BY user_id)
       SELECT (SELECT COUNT(*) FROM t) AS spotters, (SELECT COUNT(*) FROM t WHERE n > ${h.totals.aircraft}) AS ahead`
     const spotters = Number(rank?.spotters || 0), ahead = Number(rank?.ahead || 0)
     const result = {

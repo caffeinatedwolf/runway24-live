@@ -149,9 +149,9 @@ async function render() {
   $("empty").hidden = !!h.sightings.length;
   $("sightings").innerHTML = h.sightings.map((s) => `
     <div class="s-row" data-id="${s.id}">
-      <span class="rpill t${tier(s.rarity)}">${s.rarity}</span>
+      <span class="rpill t${tier(s.rarity)}">${s.manual ? "✍" : s.rarity}</span>
       <div><b>${esc(s.callsign || s.reg || s.hex.toUpperCase())}</b> ${esc(s.type || "")} <a class="dna" href="/aircraft/${encodeURIComponent(s.reg || s.hex)}">${esc(s.reg || "DNA")}</a>
-        <small>${esc(s.airport)} · ${fmt.format(new Date(s.seen_at))} · ${esc(s.rarity_label || "")}${s.military ? " · military" : ""}</small></div>
+        <small>${esc(s.airport)} · ${fmt.format(new Date(s.seen_at))} · ${esc(s.rarity_label || "")}${s.military ? " · military" : ""}${s.manual ? ' · <span class="s-manual" title="Logged by hand: not checked against our recordings, no points">✍ logged by hand</span>' : ""}</small></div>
       <div class="s-actions">
         ${s.has_photo ? `<img src="/api/hangar/photo/${s.id}" alt="Your photo" loading="lazy" data-zoom>` : `<button data-photo>📷 Add photo</button>`}
         <button data-del title="Remove">✕</button>
@@ -302,6 +302,8 @@ async function renderCallsign(h) {
     $("cs-clear").hidden = !cs;
   };
   showNow(h.user.callsign);
+  // the founder's callsign is fixed (MAVERICK): no picker
+  if (h.user.founder) { document.querySelector("#callsign-card .bd-row").hidden = true; $("cs-now").innerHTML = `Your callsign is <b>${esc(h.user.callsign || "MAVERICK")}</b>. Yours alone.`; return; }
   if ($("cs-word").options.length) return;
   const r = await api("/api/hangar/callsign");
   if (!r.ok) return;
@@ -322,8 +324,15 @@ async function renderCallsign(h) {
 
 // ---------- founder only: add a sighting by hand ----------
 function renderFounderAdd(h) {
-  $("founder-add").hidden = !h.user.founder;
-  if (!h.user.founder || $("fa-airport").options.length) return;
+  // the founder, and Plus members (marked "logged by hand", no points, a few a month)
+  const can = h.user.founder || h.plusActive;
+  $("founder-add").hidden = !can;
+  if (!can) return;
+  $("fa-pill").textContent = h.user.founder ? "FOUNDER" : "PLUS";
+  $("fa-note").textContent = h.user.founder ? "Only you see this. For planes our recorder missed."
+    : `For planes our recorder missed. Marked ✍ "logged by hand": no points, and they don't count towards badges or collections. ${h.manualLeft} of ${h.manualPerMonth} left this month.`;
+  $("fa-save").disabled = !h.user.founder && h.manualLeft <= 0;
+  if ($("fa-airport").options.length) return;
   const codes = ["AKL", "WLG", "PMR", "CHC", "SYD", "MEL", "BNE", "PER", "LAX", "SFO", "SAN", "BUR", "DEN", "DFW", "JFK", "ATL", "LHR", "MAN", "AMS"];
   $("fa-airport").innerHTML = codes.map((c) => `<option>${c}</option>`).join("");
   try { const last = localStorage.getItem("r24-last-airport"); if (last) $("fa-airport").value = last.toUpperCase(); } catch {}

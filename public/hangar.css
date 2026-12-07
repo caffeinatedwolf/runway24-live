@@ -174,3 +174,5 @@
 #cs-save:hover, #fa-save:hover { filter: brightness(1.08); }
 .callsign-card .bd-row select { font: inherit; color: inherit; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.15); border-radius: 8px; padding: 8px 10px; }
 .callsign-card .link { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.s-manual { color: #f2c94c; }
+#fa-save:disabled { opacity: .5; cursor: default; }

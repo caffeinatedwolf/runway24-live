@@ -3,7 +3,8 @@ import { getStore } from "@netlify/blobs"
 import { currentUser, db } from "../lib/auth.mts"
 import { AIRPORTS } from "../lib/airports.mts"
 import { airlineOf, buildHangar, scoreAt, verifySighting } from "../lib/hangar.mts"
-import { WORDS, NUMBERS, makeCallsign } from "../lib/callsign.mts"
+import { WORDS, NUMBERS, makeCallsign, FOUNDER_CALLSIGN } from "../lib/callsign.mts"
+import { plusOf } from "../lib/plus.mts"
 
 // GET    /api/hangar                    -> your sightings, collections, badges, level
 // POST   /api/hangar/sightings          {airport, hex, t?}  -> log a sighting (checked against our recordings)
@@ -13,7 +14,7 @@ import { WORDS, NUMBERS, makeCallsign } from "../lib/callsign.mts"
 // POST   /api/hangar/santa              {airport} -> "I saw SANTA1!" (only during his Christmas Eve pass)
 // GET    /api/hangar/callsign           -> your callsign + the approved words and numbers
 // POST   /api/hangar/callsign           {word, num} | {clear: true} -> pick or remove your callsign
-// POST   /api/hangar/manual             (founder only) {airport, reg, type, callsign?, t, note?} -> add a sighting by hand
+// POST   /api/hangar/manual             (Plus and founder) {airport, reg, type, callsign?, t, military?} -> log a sighting by hand
 const photos = () => getStore({ name: "photos" })
 const santaStore = () => getStore({ name: "santa", consistency: "strong" })
 // SANTA1 passes each airport from 23:45 on 24 Dec to 00:15 on 25 Dec, local time (public/santa.js);
@@ -27,6 +28,14 @@ function santaOpen(tz: string) {
 }
 const MAX_PHOTO = 5 * 1024 * 1024
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]
+const MANUAL_PER_MONTH = 10
+const isFounderEmail = (email: string) =>
+  (Netlify.env.get("FOUNDER_EMAILS") || Netlify.env.get("ADMIN_EMAILS") || "").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean).includes(email.toLowerCase())
+async function manualThisMonth(userId: number) {
+  const [r] = await db().sql<any>`SELECT COUNT(*)::int AS n FROM sightings WHERE user_id = ${userId} AND manual
+    AND created_at >= date_trunc('month', NOW() AT TIME ZONE 'Pacific/Auckland') AT TIME ZONE 'Pacific/Auckland'`
+  return r.n as number
+}
 const json = (d: unknown, status = 200) => Response.json(d, { status, headers: { "cache-control": "no-store" } })
 
 export default async (req: Request, context: Context) => {
@@ -37,23 +46,30 @@ export default async (req: Request, context: Context) => {
 
   if (!section && req.method === "GET") {
     const sightings = await db().sql<any>`
-      SELECT id, airport, hex, reg, type, callsign, airline, military, seen_at, rarity, rarity_label, has_photo
+      SELECT id, airport, hex, reg, type, callsign, airline, military, seen_at, rarity, rarity_label, has_photo, manual
       FROM sightings WHERE user_id = ${user.id} ORDER BY seen_at DESC LIMIT 2000`
     // A blank callsign reached us as "@@@@@@@@" before 3 Dec 2026: show those by registration instead
     for (const s of sightings) if (s.callsign && !s.callsign.replace(/@/g, "").trim()) s.callsign = null
     const santa = ((await santaStore().get(`u/${user.id}`, { type: "json" })) as { years: number[] } | null) || { years: [] }
     // the founder's account (FOUNDER_EMAILS, else ADMIN_EMAILS) shows "★ Founder" instead of a rank
     const founders = (Netlify.env.get("FOUNDER_EMAILS") || Netlify.env.get("ADMIN_EMAILS") || "").toLowerCase().split(",").map((x) => x.trim())
+    const isFounder = founders.includes(user.email.toLowerCase())
     const [cs] = await db().sql<any>`SELECT callsign FROM users WHERE id = ${user.id}`
-    return json({ user: { name: user.name || user.email.split("@")[0], email: user.email, founder: founders.includes(user.email.toLowerCase()), callsign: cs?.callsign || null }, sightings, santa, ...(await buildHangar(sightings, { santaYears: santa.years })) })
+    // hand-logged sightings are shown but never scored (points, badges, collections, level)
+    const scored = sightings.filter((x: any) => !x.manual)
+    const plus = await plusOf(user)
+    const manualLeft = plus.active && !isFounder ? Math.max(0, MANUAL_PER_MONTH - (await manualThisMonth(user.id))) : null
+    return json({ user: { name: user.name || user.email.split("@")[0], email: user.email, founder: isFounder, callsign: isFounder ? FOUNDER_CALLSIGN : cs?.callsign || null },
+      plusActive: plus.active, manualLeft, manualPerMonth: MANUAL_PER_MONTH, sightings, santa, ...(await buildHangar(scored, { santaYears: santa.years })) })
   }
 
   if (section === "callsign") {
     if (req.method === "GET") {
       const [cs] = await db().sql<any>`SELECT callsign FROM users WHERE id = ${user.id}`
-      return json({ callsign: cs?.callsign || null, words: WORDS, numbers: NUMBERS })
+      return json({ callsign: isFounderEmail(user.email) ? FOUNDER_CALLSIGN : cs?.callsign || null, fixed: isFounderEmail(user.email), words: WORDS, numbers: NUMBERS })
     }
     if (req.method === "POST") {
+      if (isFounderEmail(user.email)) return json({ error: `You're ${FOUNDER_CALLSIGN}. That one's yours for good.` }, 400)
       let body: any = {}
       try { body = await req.json() } catch {}
       if (body.clear) { await db().sql`UPDATE users SET callsign = NULL WHERE id = ${user.id}`; return json({ ok: true, callsign: null }) }
@@ -112,8 +128,10 @@ export default async (req: Request, context: Context) => {
   // Founder only: add a sighting by hand, for something seen but missed by our recorder (e.g. a military jet with its
   // position switched off). Nobody else can use this; their sightings must match our recordings.
   if (section === "manual" && req.method === "POST") {
-    const founders = (Netlify.env.get("FOUNDER_EMAILS") || Netlify.env.get("ADMIN_EMAILS") || "").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean)
-    if (!founders.includes(user.email.toLowerCase())) return json({ error: "not found" }, 404)
+    // Founder: counts like any other sighting. Plus members: marked "logged by hand", no points, 10 a month.
+    const founder = isFounderEmail(user.email)
+    if (!founder && !(await plusOf(user)).active) return json({ error: "Logging sightings by hand is part of Runway 24 Plus.", plus: false }, 402)
+    if (!founder && (await manualThisMonth(user.id)) >= MANUAL_PER_MONTH) return json({ error: `You've logged ${MANUAL_PER_MONTH} by hand this month. More next month.` }, 429)
     let body: any = {}
     try { body = await req.json() } catch {}
     const airport = String(body.airport || "").toUpperCase()
@@ -126,12 +144,12 @@ export default async (req: Request, context: Context) => {
     if (!Number.isFinite(t) || t > Date.now() / 1000 + 600) return json({ error: "Add the date and time you saw it." }, 400)
     const hex = /^[0-9a-f]{6}$/i.test(String(body.hex || "")) ? String(body.hex).toLowerCase() : `~${(reg || cs).toLowerCase()}`
     const mil = !!body.military
-    const r = await scoreAt(airport, { hex, cs, type, reg, mil, t } as any).catch(() => ({ score: 50, label: "Added by hand" }))
+    const r = founder ? await scoreAt(airport, { hex, cs, type, reg, mil, t } as any).catch(() => ({ score: 50, label: "Added by hand" })) : { score: 0, label: "Logged by hand" }
     const [row] = await db().sql<any>`
-      INSERT INTO sightings (user_id, airport, hex, reg, type, callsign, airline, military, seen_at, rarity, rarity_label)
+      INSERT INTO sightings (user_id, airport, hex, reg, type, callsign, airline, military, seen_at, rarity, rarity_label, manual)
       VALUES (${user.id}, ${airport}, ${hex}, ${reg || null}, ${type || null}, ${cs || null}, ${airlineOf(cs) || null}, ${mil},
-              to_timestamp(${t}), ${r.score}, ${r.label})
-      RETURNING id, airport, hex, reg, type, callsign, rarity, rarity_label, seen_at`
+              to_timestamp(${t}), ${r.score}, ${r.label}, ${!founder})
+      RETURNING id, airport, hex, reg, type, callsign, rarity, rarity_label, seen_at, manual`
     return json({ ok: true, sighting: row })
   }
 

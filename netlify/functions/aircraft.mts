@@ -73,7 +73,7 @@ export default async (req: Request, context: Context) => {
     for (const c of String(r.callsigns || "").split(",").filter(Boolean)) callsigns[c] = (callsigns[c] || 0) + 1
   }
   const collectors = hex
-    ? Number((await db().sql<any>`SELECT COUNT(DISTINCT user_id) AS n FROM sightings WHERE hex = ${hex}`)[0]?.n || 0)
+    ? Number((await db().sql<any>`SELECT COUNT(DISTINCT user_id) AS n FROM sightings WHERE hex = ${hex} AND NOT manual`)[0]?.n || 0)
     : 0
   const times = rows.flatMap((r: any) => [r.first_seen, r.last_seen]).map((t: any) => new Date(t).getTime()).filter(Boolean)
 

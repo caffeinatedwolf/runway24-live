@@ -39,3 +39,6 @@ export function makeCallsign(word: unknown, num: unknown): string | null {
   if (!WORDS.includes(w) || !Number.isInteger(n) || !NUMBERS.includes(n)) return null
   return `${w}${fmtNum(n)}`
 }
+
+// The founder is MAVERICK: no number, and nobody else can have it (it isn't in the word list).
+export const FOUNDER_CALLSIGN = "MAVERICK"
