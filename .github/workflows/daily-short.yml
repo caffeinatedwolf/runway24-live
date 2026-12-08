@@ -90,8 +90,6 @@ jobs:
             # records, guess). Guess the airport gets a map without place names.
             SPECIAL=""; TAG=""; LABELS=""
             if [ "$AIRPORT" = "STORY" ]; then
-              # a manual run ("auto") looks at the last 24 hours, so it works at any time of day
-              if [ "$DAY" = "auto" ]; then export R24_STORY_DAY=last24; else unset R24_STORY_DAY; fi
               if read -r AIRPORT DAY SPECIAL < <(node video/story.mjs | tail -1) && [ -n "$AIRPORT" ]; then
                 TAG=" story:$SPECIAL"; [ "$SPECIAL" = "guess" ] && LABELS=1
               else echo "story picker failed"; failed=1; echo "::endgroup::"; continue; fi

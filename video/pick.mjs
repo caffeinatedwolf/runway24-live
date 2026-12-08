@@ -49,7 +49,7 @@ if (!forced) {
 // ---------- two Shorts a day (from 9 Dec 2026, NZ) ----------
 // NZ slot: Auckland, Wellington, Christchurch and Palmerston North take turns. Made 1-7 am NZ, public 7 pm NZ.
 // Story slot: whichever international airport had the best story yesterday (video/story.mjs picks it).
-//   Made 9-12 UTC, once every international airport's yesterday has finished; public 22:00 UTC
+//   Made 9-12 UTC from each airport's last 24 hours; public 22:00 UTC
 //   (2 pm Los Angeles, 5 pm New York, 10 pm London, 11 am NZ next day).
 const NZ_ROTATION = ["WLG", "CHC", "AKL", "PMR"]
 const NZ_EPOCH = "2026-12-09" // first NZ-slot day (NZ date of the run)
@@ -69,7 +69,7 @@ if (nzN >= 0 && nz.hour >= 1 && nz.hour <= 6) {
 }
 const utcHour = new Date(now * 1000).getUTCHours()
 if (utcDay >= "2026-12-09" && utcHour >= 9 && utcHour <= 11) {
-  console.log(`STORY yesterday STORY-${utcDay} ${utcDay}T22:00:00Z`)
+  console.log(`STORY last24 STORY-${utcDay} ${utcDay}T22:00:00Z`)
 }
 // Before 9 Dec 2026 (and the night before NZ's first slot): the old one-airport-a-day rotation
 if (utcDay < "2026-12-09" && !(nzN >= 0)) {

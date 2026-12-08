@@ -1,11 +1,11 @@
 // Story of the day: which international airport had the best story yesterday?
-// Scores every airport's last complete local day with render.mjs in score mode (no video drawn):
+// Scores every airport's last 24 hours with render.mjs in score mode (no video drawn):
 //   go-around (100+) · first-ever or locally rare visitor (rarity score + bonus) · record day (90) · guess the airport (35)
 // then adds a freshness bonus so the channel isn't LAX every day, and a big penalty for airports shown in the
 // last 3 days, and rotates the series (see variety).
 // usage: node video/story.mjs            -> prints "CODE DAY KIND" (KIND: goaround | none | records | guess)
-// Run between 9 and 12 UTC, when every international airport's yesterday has finished (the recorder keeps
-// 48 hours, enough to still have Sydney's whole day then).
+// Uses each airport's last 24 hours (the recorder keeps 32 h, so a calendar "yesterday" isn't available
+// everywhere at once; a rolling 24 h is, and needs no website change).
 import { spawnSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { loadAirports, localParts } from "./lib.mjs"
@@ -34,7 +34,7 @@ const daysSince = (c) => (last[c] ? Math.round((Date.parse(today) - Date.parse(l
 const results = []
 for (const code of STORY_AIRPORTS) {
   if (!airports[code]) continue
-  const day = process.env.R24_STORY_DAY || localParts(now - 86400, airports[code].tz).day // R24_STORY_DAY=last24 to test any time
+  const day = process.env.R24_STORY_DAY || "last24"
   const r = spawnSync("node", [`${root}video/render.mjs`, code, day, "/dev/null"], { encoding: "utf8", env: { ...process.env, R24_SCORE: "1" }, timeout: 240000 })
   const line = (r.stdout || "").split("\n").find((l) => l.startsWith("SCORE "))
   if (!line) { console.error(`story: ${code} ${day} could not be scored`); continue }

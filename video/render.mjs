@@ -510,7 +510,7 @@ function drawMain(T, k, speed = 1) {
     g.fillStyle = C.text; g.font = "700 46px 'DM Sans'"
     const who = focus.santa ? "SANTA1 · North Pole" : R24.operator(focus.cs, focus.reg, focus.mil), what = focus.santa ? "R9 reindeer sleigh" : R24.typeName(focus.type) || focus.type
     g.fillText(what, 80, 1316 + dy)
-    const sub = goAround ? [who, goAround.cs, `runway ${goAround.rwy}`, `down to ${goAround.low} ft, then climbs away`].filter(Boolean).join(" · ")
+    const sub = goAround ? [who, goAround.cs, goAround.landed ? `went around at ${goAround.low} ft · landed ${fmtClock(goAround.landed)}` : `down to ${goAround.low} ft, then climbs away`].filter(Boolean).join(" · ")
       : [who, focus.reg, spot ? "" : whyRare(focus)].filter(Boolean).join(" · ")
     g.fillStyle = C.muted; g.font = `500 ${fitFont(sub, 500, 36, W - 160)}px 'DM Sans'`; g.fillText(sub, 80, 1370 + dy)
     g.globalAlpha = 1
@@ -637,8 +637,32 @@ const span = to - from
 // Slow motion for the focus aircraft (the one to spot, or the rarest visitor): 8 minutes around its best
 // on-screen moment over 4 seconds, then speed back up.
 const slowAt = focus && !SEGMENT_S ? (spot ? spot.at : goAround ? Math.min(to - SLOW_SIM_S - 60, Math.max(from + SLOW_SIM_S + 60, goAround.t)) : findSlowAt(focus.hex)) : null
+// The slow-motion window. Normally 8 minutes around the moment, in 4 s of video. A go-around stays in slow motion
+// from 2 minutes before it until the same flight lands again (up to 9 s of video), so you see the whole circuit.
+let SLOW_A = null, SLOW_B = null, SLOW_V = SLOW_VIDEO_S
+if (slowAt != null) {
+  SLOW_A = slowAt - SLOW_SIM_S / 2; SLOW_B = slowAt + SLOW_SIM_S / 2
+  if (goAround) {
+    const cs = (goAround.cs || "").trim()
+    const land = events.find((e) => e.kind === "arr" && (e.cs || "").trim() === cs && e.t > goAround.t + 120 && e.t < goAround.t + 45 * 60)
+    goAround.landed = land ? land.t : null
+    SLOW_A = Math.max(from + 60, goAround.t - 120)
+    SLOW_B = Math.min(to - 60, land ? land.t + 45 : goAround.t + 6 * 60)
+    SLOW_V = Math.min(9, Math.max(4, Math.round((SLOW_B - SLOW_A) / 120)))
+  }
+}
 console.log("slow motion at", slowAt ? fmtClock(slowAt) : "none")
-if (slowAt) { const st = stateAt(tracks.get(focus.hex), slowAt); if (st && P(st.lat, st.lon)[1] > 1000) panelY = 520 }
+// put the slow-motion panel low (y 1180) or high (y 520), wherever the aircraft spends less of the slow motion
+if (slowAt) {
+  let low = 0, high = 0
+  for (let t = SLOW_A; t <= SLOW_B; t += 20) {
+    const st = stateAt(tracks.get(focus.hex), t); if (!st) continue
+    const y = P(st.lat, st.lon)[1]
+    if (y > 1140 && y < 1450) low++
+    if (y > 480 && y < 790) high++
+  }
+  if (low > high) panelY = 520
+}
 // Busy hours play slower and quiet hours (night curfews) race past: the clock speed follows how many
 // aircraft are in view, in 10-minute buckets. "weight" is how much screen time each bucket earns.
 const BUCKET = 600
@@ -655,23 +679,23 @@ const t_at = (w) => { let i = 0; while (i < nB - 1 && cum[i + 1] < w) i++; retur
 const warp = (t0, t1, f) => t_at(W_at(t0) + f * (W_at(t1) - W_at(t0)))
 
 const times = []
-const normalFrames = Math.round((TOTAL_S - HOOK_S - OUTRO_S - (slowAt == null ? 0 : SLOW_VIDEO_S)) * FPS)
+const normalFrames = Math.round((TOTAL_S - HOOK_S - OUTRO_S - (slowAt == null ? 0 : SLOW_V)) * FPS)
 if (slowAt == null) {
   for (let k = 0; k < normalFrames; k++) times.push(warp(from, to, k / (normalFrames - 1)))
 } else {
-  const a = slowAt - SLOW_SIM_S / 2, b = slowAt + SLOW_SIM_S / 2
-  const nSlow = SLOW_VIDEO_S * FPS
+  const a = SLOW_A, b = SLOW_B
+  const nSlow = SLOW_V * FPS
   const wBefore = W_at(a) - W_at(from), wAfter = W_at(to) - W_at(b)
   const n1 = Math.round((normalFrames * wBefore) / (wBefore + wAfter)), n2 = normalFrames - n1
   for (let k = 0; k < n1; k++) times.push(warp(from, a, k / n1))
   // ease in and out of the slow part so it doesn't jolt
-  for (let k = 0; k < nSlow; k++) { const u = k / nSlow; times.push(a + SLOW_SIM_S * (u - Math.sin(2 * Math.PI * u) / (2 * Math.PI) * 0.6)) }
+  for (let k = 0; k < nSlow; k++) { const u = k / nSlow; times.push(a + (b - a) * (u - Math.sin(2 * Math.PI * u) / (2 * Math.PI) * 0.6)) }
   for (let k = 0; k < n2; k++) times.push(warp(b, to, k / (n2 - 1)))
 }
-const slowVideo = slowAt == null ? null : (() => { const k0 = times.findIndex((t) => t >= slowAt - SLOW_SIM_S / 2); return { start: k0 / FPS, end: (k0 + SLOW_VIDEO_S * FPS) / FPS } })()
-const slowStartK = slowAt == null ? -1 : times.findIndex((t) => t >= slowAt - SLOW_SIM_S / 2)
+const slowVideo = slowAt == null ? null : (() => { const k0 = times.findIndex((t) => t >= SLOW_A); return { start: k0 / FPS, end: (k0 + SLOW_V * FPS) / FPS } })()
+const slowStartK = slowAt == null ? -1 : times.findIndex((t) => t >= SLOW_A)
 if (slowStartK >= 0) { chipFocus = focus; chipUntilK = slowStartK }
-const slowness = (k) => (slowStartK >= 0 && k >= slowStartK && k < slowStartK + SLOW_VIDEO_S * FPS ? Math.min(1, 0.15 + 2 * Math.abs((k - slowStartK) / (SLOW_VIDEO_S * FPS) - 0.5) ** 2) : 1)
+const slowness = (k) => (slowStartK >= 0 && k >= slowStartK && k < slowStartK + SLOW_V * FPS ? Math.min(1, 0.15 + 2 * Math.abs((k - slowStartK) / (SLOW_V * FPS) - 0.5) ** 2) : 1)
 // ---------- cold open: 1.6 s of the busiest hour with the headline, so the first frame stops the scroll ----------
 const HOOK_N = Math.round(HOOK_S * FPS)
 const busyEvent = events.find((e) => localParts(e.t, ap.tz).hour === busiest) || events[0]
@@ -794,7 +818,7 @@ const description = [
   ``,
   `🛬 ${arrivals} landings  🛫 ${departures} take-offs`,
   `⏰ Busiest hour: ${hourName(busiest)}–${hourName((busiest + 1) % 24)} (${perHour[busiest]} movements)`,
-  goAround ? `🔁 Go-around: ${describe(goAround)} (${goAround.cs}) on runway ${goAround.rwy} at ${fmtClock(goAround.t)}. It came down to about ${goAround.low} ft, then climbed away to try again. Go-arounds are a normal, safe part of flying.${goAround.n > 1 ? ` ${goAround.n} go-arounds here that day.` : ""}` : null,
+  goAround ? `🔁 Go-around: ${describe(goAround)} (${goAround.cs}) on runway ${goAround.rwy} at ${fmtClock(goAround.t)}. It came down to about ${goAround.low} ft, then climbed away to try again${goAround.landed ? ` and landed safely at ${fmtClock(goAround.landed)}` : ""}. Go-arounds are a normal, safe part of flying.${goAround.n > 1 ? ` ${goAround.n} go-arounds here that day.` : ""}` : null,
   guess ? null : rarest ? `⭐ Rarest visitor: ${describe(rarest)}${rarest.reg ? " (" + rarest.reg + ")" : ""}${whyRare(rarest) ? ". " + whyRare(rarest) + "." : ""}` : null,
   !guess && star && star !== rarest ? `👀 The one we followed: ${describe(star)}${star.reg ? " (" + star.reg + ")" : ""}${whyRare(star) ? ". " + whyRare(star) + "." : ""}` : null,
   !guess && (goAround || star || rarest)?.reg && !(goAround || star || rarest).santa ? `🔎 Its full history: https://runway24.live/aircraft/${encodeURIComponent((goAround || star || rarest).reg)}` : null,
