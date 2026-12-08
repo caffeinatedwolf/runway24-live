@@ -9,8 +9,9 @@ export type HourBlob = {
   frames: [number, Row[]][]
 }
 
-// 32 h, so the daily YouTube Short can still read all of yesterday if GitHub starts its job a few hours late
-export const RETAIN_HOURS = 32
+// 48 h (was 32 until Dec 2026): the "story of the day" Short compares yesterday at every international airport
+// at once, 9-12 UTC, and Sydney's whole yesterday is up to ~47 hours old by then
+export const RETAIN_HOURS = 48
 
 export function tracksStore() {
   return getStore({ name: "tracks", consistency: "strong" })

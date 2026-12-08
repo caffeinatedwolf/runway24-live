@@ -1,7 +1,8 @@
 name: Daily YouTube Short
 
-# One airport a day, in rotation (video/pick.mjs), made between 1 am and 7 am local time
-# (GitHub often starts scheduled jobs late, so there is a window rather than one moment).
+# Two Shorts a day (video/pick.mjs): an NZ airport in rotation, made 1-7 am NZ, and the international
+# "story of the day" (video/story.mjs), made 9-12 UTC. GitHub often starts scheduled jobs late, so each has a
+# window rather than one moment.
 # Several cron lines fall in that window at every airport through daylight saving changes;
 # the first one to run makes the video, and the rest see it's done and stop after a few seconds.
 on:
@@ -10,7 +11,9 @@ on:
     - cron: "40 1 * * *"   # London 1:40 am in winter (GMT), Amsterdam 1:40 am in summer
     - cron: "40 3 * * *"   # London/Amsterdam, in case the earlier runs start very late
     - cron: "40 8 * * *"   # LAX/SFO 1:40 am in summer (PDT)
-    - cron: "40 9 * * *"   # LAX/SFO 1:40 am in winter (PST)
+    - cron: "40 9 * * *"   # story of the day (9-12 UTC); LAX/SFO 1:40 am in winter (PST)
+    - cron: "40 10 * * *"  # story of the day, in case the 9:40 run starts very late
+    - cron: "40 11 * * *"  # story of the day, last chance
     - cron: "40 12 * * *"  # NZ 1:40 am in summer (NZDT)
     - cron: "40 13 * * *"  # NZ 1:40 am in winter (NZST)
     - cron: "40 14 * * *"  # Sydney/Melbourne summer (AEDT)
@@ -20,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       airport:
-        description: "Make a Short for this airport now (e.g. AKL)"
+        description: "Make a Short for this airport now (e.g. AKL), or STORY for the story of the day"
         required: true
         default: "AKL"
       upload:
@@ -52,10 +55,7 @@ jobs:
           cat video/jobs.txt
           if [ -s video/jobs.txt ]; then
             echo "job=yes" >> "$GITHUB_OUTPUT"
-            # the weekly round-up guards itself through uploads.log, so it only names the key when it runs alone
-            keys=$(awk '$1 != "ROUNDUP" {print $3}' video/jobs.txt | paste -sd+ -)
-            [ -n "$keys" ] || keys=$(awk '{print $3}' video/jobs.txt | paste -sd+ -)
-            echo "key=short-$keys" >> "$GITHUB_OUTPUT"
+            echo "key=short-$(awk '{print $3}' video/jobs.txt | paste -sd+ -)" >> "$GITHUB_OUTPUT"
           else echo "job=none" >> "$GITHUB_OUTPUT"; fi
       - name: Already made tonight?
         id: done
@@ -86,12 +86,18 @@ jobs:
           while read -r AIRPORT DAY KEY AT <&3; do
             [ -n "$AIRPORT" ] || continue
             echo "::group::$AIRPORT $DAY"
+            # story of the day: work out which airport and which series first (KIND: goaround, none = rare visitor,
+            # records, guess). Guess the airport gets a map without place names.
+            SPECIAL=""; TAG=""; LABELS=""
+            if [ "$AIRPORT" = "STORY" ]; then
+              # a manual run ("auto") looks at the last 24 hours, so it works at any time of day
+              if [ "$DAY" = "auto" ]; then export R24_STORY_DAY=last24; else unset R24_STORY_DAY; fi
+              if read -r AIRPORT DAY SPECIAL < <(node video/story.mjs | tail -1) && [ -n "$AIRPORT" ]; then
+                TAG=" story:$SPECIAL"; [ "$SPECIAL" = "guess" ] && LABELS=1
+              else echo "story picker failed"; failed=1; echo "::endgroup::"; continue; fi
+            fi
             # one airport failing doesn't stop the others (Christmas morning)
-            if [ "$AIRPORT" = "ROUNDUP" ]; then make() { node video/roundup.mjs "video/out/ROUNDUP.mp4"; }
-            else make() { node video/backdrop.mjs "$AIRPORT" "video/out/$AIRPORT-map.png" && node --expose-gc video/render.mjs "$AIRPORT" "$DAY" "video/out/$AIRPORT.mp4"; }; fi
-            # a failed round-up only fails the run when it's alone (otherwise the daily Short's done-marker still saves)
-            fail() { if [ "$AIRPORT" != "ROUNDUP" ] || [ "$(grep -c . video/jobs.txt)" = 1 ]; then failed=1; else echo "::warning::round-up failed"; fi; }
-            if make; then
+            if R24_NO_LABELS="$LABELS" node video/backdrop.mjs "$AIRPORT" "video/out/$AIRPORT-map.png" && R24_SPECIAL="$SPECIAL" node --expose-gc video/render.mjs "$AIRPORT" "$DAY" "video/out/$AIRPORT.mp4"; then
               if [ "$UPLOAD" = "true" ]; then
                 if PUBLISH_AT="$AT" node video/upload.mjs "video/out/$AIRPORT.mp4" | tee /tmp/upload.txt; then
                   id=$(grep -o 'shorts/[A-Za-z0-9_-]*' /tmp/upload.txt | head -1 | cut -d/ -f2)
@@ -99,14 +105,14 @@ jobs:
                   if [ -n "$id" ]; then
                     for i in 1 2 3; do
                       git pull -q --rebase origin main
-                      echo "$(TZ=Pacific/Auckland date +%F) $AIRPORT $id" >> video/uploads.log
+                      echo "$(TZ=Pacific/Auckland date +%F) $AIRPORT $id$TAG" >> video/uploads.log
                       git commit -qam "Short uploaded: $AIRPORT $id [skip netlify]" && git push -q origin HEAD:main && break
                       git reset -q --hard origin/main
                     done
                   fi
-                else fail; fi
+                else failed=1; fi
               fi
-            else fail; fi
+            else failed=1; fi
             echo "::endgroup::"
           done 3< video/jobs.txt
           exit $failed

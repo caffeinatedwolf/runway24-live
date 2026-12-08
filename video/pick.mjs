@@ -1,9 +1,9 @@
-// Which airport's Short is due right now?
-// One airport a day, in rotation. Its video is made at about 1:40 am local time,
-// once the previous local day is complete (the recorder keeps 26 hours).
-// Prints the airport code and the local date to render, or nothing.
-// usage: node video/pick.mjs            -> "AKL 2026-12-01" or ""
-//        node video/pick.mjs AKL        -> force that airport (yesterday, local)
+// Which Shorts are due right now? Prints one line per Short: CODE DAY KEY [PUBLISH_AT], or nothing.
+// Two a day from 9 Dec 2026: an NZ airport (rotation) and the international "story of the day" (CODE = STORY,
+// resolved by video/story.mjs in the workflow). Christmas has its own block below.
+// usage: node video/pick.mjs            -> due lines, or ""
+//        node video/pick.mjs AKL        -> that airport now, last 24 hours
+//        node video/pick.mjs STORY      -> the story of the day now
 import { readFileSync } from "node:fs"
 import { loadAirports, localParts } from "./lib.mjs"
 import { XMAS_ORDER, XMAS_YEAR, PUBLISH_FROM_HOUR, PUBLISH_GAP_MIN } from "./christmas.mjs"
@@ -20,8 +20,6 @@ const now = Date.now() / 1000
 const SWAPS = { "2026-12-07": "LHR" }
 
 const forced = process.argv[2]
-// a manual round-up: node video/pick.mjs ROUNDUP
-if (forced === "ROUNDUP") { console.log(`ROUNDUP last24 manual-${Date.now()}`); process.exit(0) }
 const utcDay = new Date(now * 1000).toISOString().slice(0, 10)
 
 // ---------- Christmas: every airport's Christmas Eve, made between 1 and 6:59 am local on the 25th ----------
@@ -48,45 +46,35 @@ if (!forced) {
   }
   if (due.length || utcDay === `${XMAS_YEAR}-12-25` || utcDay === `${XMAS_YEAR}-12-26`) process.exit(0)
 }
-// From UTC 8 Dec 2026 all 19 airports take turns, NZ/AU mixed with the newer US/UK/EU ones. It starts with
-// Brisbane, which the old rotation had due that day, so nothing repeats or gets skipped at the switch.
-// The smaller airports (PMR, BUR, WLG, CHC: under ~210 flights a day) left on 8 Dec 2026; bigger airports get far
-// more views. They share a weekly round-up Short instead (video/roundup.mjs), below.
-const ROTATION2 = ["BNE", "DFW", "PER", "JFK", "AKL", "MAN", "ATL", "SYD", "DEN", "LAX", "AMS", "SAN", "MEL", "SFO", "LHR"]
-const EPOCH2 = Date.UTC(2026, 11, 8)
-const turn = (list, epoch) => list[((Math.floor((now * 1000 - epoch) / 86400000) % list.length) + list.length) % list.length]
-// ---------- weekly round-up of the smaller airports: made early Sunday NZ time, public 7 pm Sunday NZ (Auckland or Sydney often go up at 5 pm the same day) ----------
-// An extra Short on top of the daily one. uploads.log stops a later run the same night from making it twice.
-if (!forced) {
-  const nz = localParts(now, "Pacific/Auckland")
-  const sunday = new Date(`${nz.day}T12:00:00Z`).getUTCDay() === 0
-  let log = ""
-  try { log = readFileSync(new URL("./uploads.log", import.meta.url), "utf8") } catch {}
-  if (sunday && nz.hour >= 1 && nz.hour <= 6 && !log.includes(`${nz.day} ROUNDUP `)) {
-    let at = ""
-    for (let o = 11; o <= 14; o++) { const t = Date.parse(`${nz.day}T19:00:00Z`) / 1000 - o * 3600; const p = localParts(t, "Pacific/Auckland"); if (p.day === nz.day && p.hour === 19) { at = new Date(t * 1000).toISOString().replace(/\.\d+Z$/, "Z"); break } }
-    console.log(`ROUNDUP last24 ROUNDUP-${nz.day} ${at}`)
-  }
-}
-const code = forced || SWAPS[utcDay] || (now * 1000 >= EPOCH2 ? turn(ROTATION2, EPOCH2) : turn(ROTATION, EPOCH))
-const ap = airports[code]
-const local = localParts(now, ap.tz)
-// due from 1 am to 6:59 am local: GitHub often starts scheduled jobs late, so allow a few hours.
-// The workflow remembers which days are done, so a later run the same night doesn't upload twice.
-if (!forced && (local.hour < 1 || local.hour > 6)) process.exit(0)
-// a manual run (airport given) uses the last 24 hours, so it works at any time of day
-// prints: airport, what to render, and a key for "already done" (manual runs never count as done)
-const day = localParts(now - 86400, ap.tz).day
-// Scheduled Shorts go public at a set time, 5 pm local at the airport (made overnight, so always hours ahead).
-// The colour count isn't affected: uploads.log still gets its line as soon as the upload finishes.
-const PUBLISH_LOCAL_HOUR = 17
-const publishAt = () => {
-  const today = local.day
-  for (let o = -14; o <= 14; o++) {
-    const t = Date.parse(`${today}T${String(PUBLISH_LOCAL_HOUR).padStart(2, "0")}:00:00Z`) / 1000 - o * 3600
-    const p = localParts(t, ap.tz)
-    if (p.day === today && p.hour === PUBLISH_LOCAL_HOUR && p.minute === 0) return new Date(t * 1000).toISOString().replace(/\.\d+Z$/, "Z")
-  }
+// ---------- two Shorts a day (from 9 Dec 2026, NZ) ----------
+// NZ slot: Auckland, Wellington, Christchurch and Palmerston North take turns. Made 1-7 am NZ, public 7 pm NZ.
+// Story slot: whichever international airport had the best story yesterday (video/story.mjs picks it).
+//   Made 9-12 UTC, once every international airport's yesterday has finished; public 22:00 UTC
+//   (2 pm Los Angeles, 5 pm New York, 10 pm London, 11 am NZ next day).
+const NZ_ROTATION = ["WLG", "CHC", "AKL", "PMR"]
+const NZ_EPOCH = "2026-12-09" // first NZ-slot day (NZ date of the run)
+const at = (day, hour, tz) => { // the unix time it's hour:00 on day in tz, as ISO
+  for (let o = -14; o <= 14; o++) { const t = Date.parse(`${day}T${String(hour).padStart(2, "0")}:00:00Z`) / 1000 - o * 3600; const p = localParts(t, tz); if (p.day === day && p.hour === hour && p.minute === 0) return new Date(t * 1000).toISOString().replace(/\.\d+Z$/, "Z") }
   return ""
 }
-console.log(forced ? `${code} last24 manual-${Date.now()}` : `${code} ${day} ${code}-${day} ${publishAt()}`)
+if (forced === "STORY") { console.log(`STORY auto manual-${Date.now()}`); process.exit(0) }
+if (forced) { console.log(`${forced} last24 manual-${Date.now()}`); process.exit(0) }
+
+const nz = localParts(now, "Pacific/Auckland")
+const nzN = Math.round((Date.parse(nz.day) - Date.parse(NZ_EPOCH)) / 86400000)
+if (nzN >= 0 && nz.hour >= 1 && nz.hour <= 6) {
+  const code = NZ_ROTATION[nzN % NZ_ROTATION.length]
+  const day = localParts(now - 86400, "Pacific/Auckland").day
+  console.log(`${code} ${day} ${code}-${day} ${at(nz.day, 19, "Pacific/Auckland")}`)
+}
+const utcHour = new Date(now * 1000).getUTCHours()
+if (utcDay >= "2026-12-09" && utcHour >= 9 && utcHour <= 11) {
+  console.log(`STORY yesterday STORY-${utcDay} ${utcDay}T22:00:00Z`)
+}
+// Before 9 Dec 2026 (and the night before NZ's first slot): the old one-airport-a-day rotation
+if (utcDay < "2026-12-09" && !(nzN >= 0)) {
+  const ROTATION2 = ["BNE", "DFW", "PER", "JFK", "AKL", "MAN", "PMR", "ATL", "SYD", "DEN", "LAX", "AMS", "WLG", "SAN", "MEL", "BUR", "SFO", "LHR", "CHC"]
+  const code = SWAPS[utcDay] || ROTATION2[((Math.floor((now * 1000 - Date.UTC(2026, 11, 8)) / 86400000) % 19) + 19) % 19]
+  const local = localParts(now, airports[code].tz)
+  if (local.hour >= 1 && local.hour <= 6) { const day = localParts(now - 86400, airports[code].tz).day; console.log(`${code} ${day} ${code}-${day}`) }
+}

@@ -174,6 +174,9 @@ const rarest = santa || scored[0] || null
 const arrivals = events.filter((e) => e.kind === "arr").length
 const departures = events.length - arrivals
 const busiest = perHour.indexOf(Math.max(...perHour))
+const airlineCount = {}
+for (const e of events) { const a = R24.airline(e.cs); if (a) airlineCount[a.name] = (airlineCount[a.name] || 0) + 1 }
+const topAirline = Object.entries(airlineCount).sort((x, y) => y[1] - x[1])[0]?.[0]
 const hourName = (h) => `${((h + 11) % 12) + 1}${h < 12 ? "am" : "pm"}`
 const describe = (p) => {
   if (p.santa) return "Santa's sleigh (SANTA1)"
@@ -229,12 +232,43 @@ function findSlowAt(hex) {
   }
   return at
 }
+// Go-arounds the site detected on this day (netlify/lib/events.mts), with a proper track to show
+let goArounds = []
+try {
+  const ev = await getJSON(`/api/events/${code}`)
+  goArounds = (ev.goarounds || []).filter((g) => g.t >= from && g.t <= to && (tracks.get(g.hex) || []).length >= 4)
+    // a recognisable airline first (worth ~300 ft), then the lowest, most dramatic one
+    .sort((a, b) => (a.low - (R24.airline(a.cs) ? 300 : 0)) - (b.low - (R24.airline(b.cs) ? 300 : 0)))
+} catch (e) { console.warn("events unavailable:", String(e)) }
 // The rare aircraft the video follows: the rarest one with a proper track on screen (at least 6 one-minute
 // positions and a good slow-motion moment). A one-blip fly-over can still be the day's rarest in the description.
 const star = santa || scored.find((p) => (tracks.get(p.hex) || []).length >= 6 && findSlowAt(p.hex) != null) || null
+if (process.env.R24_SCORE) {
+  const st = stats.types?.[star?.type]?.v, sinceD = stats.since ? (to - stats.since) / 86400 : 0
+  let rec = null
+  try {
+    const { days } = await getJSON(`/api/history/${code}`)
+    const thisDay = localParts(to - 3600, ap.tz).day, past = days.filter((d) => d.day !== thisDay && d.hours >= 20)
+    if (past.length >= 5) rec = 1 + past.filter((d) => d.arrivals + d.departures > arrivals + departures).length
+  } catch {}
+  const options = [{ kind: "guess", score: 35 }]
+  if (goArounds.length) options.push({ kind: "goaround", score: 100 + 10 * Math.min(goArounds.length - 1, 4) + (goArounds[0].low <= 300 ? 10 : 0) })
+  if (star && !star.santa) options.push({ kind: "none", score: star.score + (st && st <= 1 ? 40 : st && st < sinceD ? 20 : 0) })
+  if (rec === 1) options.push({ kind: "records", score: 90 })
+  options.sort((a, b) => b.score - a.score)
+  console.log("SCORE " + JSON.stringify({ code, options, flights: arrivals + departures, goArounds: goArounds.length, star: star ? describe(star) : null }))
+  process.exit(0)
+}
 const BIG = ["A388", "B748", "B744", "B77W", "B773", "B772", "B77L", "B78X", "B789", "B788", "A35K", "A359", "A339", "A333", "A332", "B764", "B763"]
-let special = null, spot = null, battle = null, record = null
-for (const kind of wanted ? [...ORDER.slice(ORDER.indexOf(wanted)), ...ORDER.slice(0, ORDER.indexOf(wanted))] : []) {
+let special = null, spot = null, battle = null, record = null, goAround = null, guess = false
+// A go-around makes the night's Short whenever there was one (unless a special was asked for by name)
+const want = !santa && !process.env.R24_SPECIAL && goArounds.length ? "goaround" : wanted
+if (want === "goaround" && goArounds.length) {
+  const ga = goArounds[0], m = meta[ga.hex] || []
+  goAround = { ...ga, n: goArounds.length, type: ga.type || m[0] || "", reg: ga.reg || m[1] || "", mil: !!m[3] }
+  special = "goaround"
+} else if (want === "guess") { guess = true; special = "guess" }
+for (const kind of !special && ORDER.includes(want) ? [...ORDER.slice(ORDER.indexOf(want)), ...ORDER.slice(0, ORDER.indexOf(want))] : []) {
   if (kind === "spot") {
     for (const t of BIG) {
       for (const [hex, pts] of tracks) {
@@ -264,9 +298,9 @@ for (const kind of wanted ? [...ORDER.slice(ORDER.indexOf(wanted)), ...ORDER.sli
 }
 if (santa) special = "santa"
 // the aircraft shown in slow motion: the one to spot, or the rarest visitor
-const focus = spot || star
-console.log("special:", special || "none", spot ? shortType(spot.type) : battle ? `${battle.A.name} ${battle.nA} v ${battle.B.name} ${battle.nB}` : record ? `#${record.rank} of ${record.n}` : "")
-const SPECIAL_BADGE = { spot: "SPECIAL · SPOT THE PLANE", battle: "SPECIAL · AIRLINE BATTLE", records: "SPECIAL · RECORD CHECK", santa: "CHRISTMAS EVE SPECIAL" }
+const focus = guess ? null : spot || goAround || star
+console.log("special:", special || "none", goAround ? `go-around ${goAround.cs} rwy ${goAround.rwy} ${goAround.low} ft` : "", spot ? shortType(spot.type) : battle ? `${battle.A.name} ${battle.nA} v ${battle.B.name} ${battle.nB}` : record ? `#${record.rank} of ${record.n}` : "")
+const SPECIAL_BADGE = { goaround: "GO-AROUND OF THE DAY", guess: "GUESS THE AIRPORT", rare: "RARE VISITOR", spot: "SPECIAL · SPOT THE PLANE", battle: "SPECIAL · AIRLINE BATTLE", records: "SPECIAL · RECORD CHECK", santa: "CHRISTMAS EVE SPECIAL" }
 const lum = (hex) => { const n = parseInt(String(hex || "#000").slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 }
 let inHook = false
 let chipFocus = null, chipUntilK = -1, panelY = 1180 // set once the slow-motion moment is known
@@ -472,18 +506,19 @@ function drawMain(T, k, speed = 1) {
     const py = panelY, dy = py - 1180 // the panel sits low unless the aircraft is down there, then it moves to the top
     g.fillStyle = hexA(TH.bg, 0.88); g.fillRect(40, py, W - 80, 230)
     g.strokeStyle = "#ffd84d"; g.lineWidth = 4; g.strokeRect(40, py, W - 80, 230)
-    g.textAlign = "left"; g.fillStyle = "#ffd84d"; g.font = "700 40px 'DM Sans'"; g.fillText(spot ? "THERE IT IS! · SLOW MOTION" : focus.santa ? "SLOW MOTION · SUPER RARE" : "SLOW MOTION · RARE VISITOR", 80, 1250 + dy)
+    g.textAlign = "left"; g.fillStyle = "#ffd84d"; g.font = "700 40px 'DM Sans'"; g.fillText(spot ? "THERE IT IS! · SLOW MOTION" : goAround ? "SLOW MOTION · GO-AROUND" : focus.santa ? "SLOW MOTION · SUPER RARE" : "SLOW MOTION · RARE VISITOR", 80, 1250 + dy)
     g.fillStyle = C.text; g.font = "700 46px 'DM Sans'"
     const who = focus.santa ? "SANTA1 · North Pole" : R24.operator(focus.cs, focus.reg, focus.mil), what = focus.santa ? "R9 reindeer sleigh" : R24.typeName(focus.type) || focus.type
     g.fillText(what, 80, 1316 + dy)
-    const sub = [who, focus.reg, spot ? "" : whyRare(focus)].filter(Boolean).join(" · ")
+    const sub = goAround ? [who, goAround.cs, `runway ${goAround.rwy}`, `down to ${goAround.low} ft, then climbs away`].filter(Boolean).join(" · ")
+      : [who, focus.reg, spot ? "" : whyRare(focus)].filter(Boolean).join(" · ")
     g.fillStyle = C.muted; g.font = `500 ${fitFont(sub, 500, 36, W - 160)}px 'DM Sans'`; g.fillText(sub, 80, 1370 + dy)
     g.globalAlpha = 1
   }
   // top panel
   brandPill(60, 70)
   g.textAlign = "left"; g.fillStyle = C.text; g.font = "700 76px 'DM Sans'"
-  g.fillText(`${ap.name} Airport`, 60, 250)
+  g.fillText(guess ? "Guess the airport" : `${ap.name} Airport`, 60, 250)
   g.fillStyle = C.muted; g.font = "500 38px 'DM Sans'"
   g.fillText(label, 60, 306)
   g.textAlign = "right"; g.fillStyle = C.cyan; g.font = "700 96px 'DM Sans'"
@@ -492,8 +527,17 @@ function drawMain(T, k, speed = 1) {
   g.fillText("local time", 60, 430)
   if (FOR_NAME) { g.textAlign = "right"; g.fillStyle = "#ffd84d"; g.font = `700 ${fitFont(`for ${FOR_NAME}`, 700, 36, 460)}px 'DM Sans'`; g.fillText(`for ${FOR_NAME}`, W - 60, 120) }
 
+  if (!inHook && guess) {
+    const third = Math.min(2, Math.floor((k / normalFrames) * 3))
+    const clues = [`CLUE 1: ${(arrivals + departures).toLocaleString("en-NZ")} FLIGHTS A DAY`, `CLUE 2: BUSIEST HOUR ${hourName(busiest).toUpperCase()}–${hourName((busiest + 1) % 24).toUpperCase()}`,
+      topAirline ? `CLUE 3: TOP AIRLINE ${topAirline.toUpperCase()}` : `CLUE 3: ${ap.code[0]}_ _`]
+    const txt = clues[third]
+    g.textAlign = "center"; g.font = `700 ${fitFont(txt, 700, 38, W - 160)}px 'DM Sans'`
+    const cw = g.measureText(txt).width + 56
+    g.fillStyle = "#ffd84d"; g.fillRect(W / 2 - cw / 2, 480, cw, 64); g.fillStyle = "#1a1300"; g.fillText(txt, W / 2, 526)
+  }
   if (!inHook && !battle && chipFocus && k < chipUntilK) {
-    const txt = chipFocus.santa ? "WATCH FOR: SANTA'S SLEIGH" : spot ? `FIND THE ${shortType(spot.type).toUpperCase()} · REVEAL COMING` : `WATCH FOR: RARE ${shortType(chipFocus.type).toUpperCase()}`
+    const txt = goAround ? `WATCH FOR: GO-AROUND AT ${fmtClock(goAround.t)} · RWY ${goAround.rwy}` : chipFocus.santa ? "WATCH FOR: SANTA'S SLEIGH" : spot ? `FIND THE ${shortType(spot.type).toUpperCase()} · REVEAL COMING` : `WATCH FOR: RARE ${shortType(chipFocus.type).toUpperCase()}`
     g.textAlign = "center"; g.font = `700 ${fitFont(txt, 700, 38, W - 160)}px 'DM Sans'`
     const cw = g.measureText(txt).width + 56, a = 0.85 + 0.15 * Math.sin(k / 6)
     g.globalAlpha = a; g.fillStyle = "#ffd84d"; g.fillRect(W / 2 - cw / 2, 480, cw, 64)
@@ -538,21 +582,24 @@ function drawMain(T, k, speed = 1) {
   candyFrame()
 }
 
-const QUESTION = battle ? "Who should we race next? Comment below" : santa ? "Where did you see Santa? Comment below" : "Which airport next? Comment below"
+const QUESTION = guess ? "Did you get it? Comment below" : goAround ? "Ever been on a go-around? Comment below" : battle ? "Who should we race next? Comment below" : santa ? "Where did you see Santa? Comment below" : "Which airport next? Comment below"
 function drawOutro(k) {
   const a = Math.min(1, k / (FPS * 0.5))
   g.fillStyle = hexA(TH.bg, a); g.fillRect(0, 0, W, H)
   g.globalAlpha = a
   brandPill(50, 300, 1.6)
   g.textAlign = "left"; g.fillStyle = C.text; g.font = "700 72px 'DM Sans'"
-  g.fillText(`${ap.name} Airport`, 60, 500); g.fillStyle = C.muted; g.font = "500 40px 'DM Sans'"; g.fillText(label, 60, 560)
+  if (guess) { g.fillStyle = "#ffd84d"; g.font = "700 40px 'DM Sans'"; g.fillText("The answer:", 60, 495); g.fillStyle = C.text; g.font = `700 ${fitFont(`${ap.name} Airport`, 700, 72, W - 120)}px 'DM Sans'`; g.fillText(`${ap.name} Airport`, 60, 570); g.fillStyle = C.muted; g.font = "500 36px 'DM Sans'"; g.fillText(label, 60, 620) }
+  else { g.fillText(`${ap.name} Airport`, 60, 500); g.fillStyle = C.muted; g.font = "500 40px 'DM Sans'"; g.fillText(label, 60, 560) }
   const row = (y, big, col, small) => { g.fillStyle = col; g.font = "700 88px 'DM Sans'"; g.fillText(big, 60, y); g.fillStyle = C.text; g.font = "500 38px 'DM Sans'"; g.fillText(small, 60, y + 50) }
   row(740, String(arrivals), C.arr, "landings")
   row(920, String(departures), C.dep, "take-offs")
   if (battle) row(1100, `${battle.nA}–${battle.nB}`, C.cyan, `${battle.A.name} beat ${battle.B.name}`)
+  else if (goAround) row(1100, "Go-around", C.cyan, `${fmtClock(goAround.t)} · runway ${goAround.rwy}${goAround.n > 1 ? ` · ${goAround.n} go-arounds that day` : ""}`)
   else if (record) row(1100, record.rank === 1 ? "New record" : `#${record.rank} of ${record.n}`, C.cyan, record.rank === 1 ? `busiest day we've recorded (was ${record.best})` : `busiest days we've recorded (record ${record.best})`)
   else row(1100, hourName(busiest) + "–" + hourName((busiest + 1) % 24), C.cyan, `busiest hour (${perHour[busiest]} movements)`)
   if (spot) { g.fillStyle = "#ffd84d"; g.font = "700 46px 'DM Sans'"; g.fillText("Did you spot it?", 60, 1280); g.fillStyle = C.text; g.font = "500 40px 'DM Sans'"; g.fillText("Tell us in the comments", 60, 1336) }
+  else if (goAround) { g.fillStyle = "#ffd84d"; g.font = "700 46px 'DM Sans'"; g.fillText("Went around:", 60, 1280); g.fillStyle = C.text; const d = `${describe(goAround)} · ${goAround.cs}`; g.font = `500 ${fitFont(d, 500, 40, W - 120)}px 'DM Sans'`; g.fillText(d, 60, 1336) }
   else if (star && star !== rarest) { const rv = "Rare visitor" + (whyRare(star) ? " · " + whyRare(star).replace(/^First one/, "first one").replace(/^Only/, "only") : ""); g.fillStyle = "#ffd84d"; g.font = `700 ${fitFont(rv, 700, 46, W - 120)}px 'DM Sans'`; g.fillText(rv, 60, 1280); g.fillStyle = C.text; g.font = "500 40px 'DM Sans'"; g.fillText(describe(star), 60, 1336) }
   else if (rarest) { const rv = "Rarest visitor" + (whyRare(rarest) ? " · " + whyRare(rarest).replace(/^First one/, "first one").replace(/^Only/, "only") : ""); g.fillStyle = "#ffd84d"; g.font = `700 ${fitFont(rv, 700, 46, W - 120)}px 'DM Sans'`; g.fillText(rv, 60, 1280); g.fillStyle = C.text; g.font = "500 40px 'DM Sans'"; g.fillText(describe(rarest), 60, 1336) }
   if (rarest?.santa && !spot) g.drawImage(SANTA_FACE, W - 60 - 170, 1190, 170, 170)
@@ -589,7 +636,7 @@ const span = to - from
 
 // Slow motion for the focus aircraft (the one to spot, or the rarest visitor): 8 minutes around its best
 // on-screen moment over 4 seconds, then speed back up.
-const slowAt = focus && !SEGMENT_S ? (spot ? spot.at : findSlowAt(focus.hex)) : null
+const slowAt = focus && !SEGMENT_S ? (spot ? spot.at : goAround ? Math.min(to - SLOW_SIM_S - 60, Math.max(from + SLOW_SIM_S + 60, goAround.t)) : findSlowAt(focus.hex)) : null
 console.log("slow motion at", slowAt ? fmtClock(slowAt) : "none")
 if (slowAt) { const st = stateAt(tracks.get(focus.hex), slowAt); if (st && P(st.lat, st.lon)[1] > 1000) panelY = 520 }
 // Busy hours play slower and quiet hours (night curfews) race past: the clock speed follows how many
@@ -600,7 +647,8 @@ const load = new Array(nB).fill(0), seen = new Array(nB).fill(0)
 for (const [t, rows] of frames) { const b = Math.floor((t - from) / BUCKET); load[b] += rows.filter((r) => r[4] != null).length; seen[b]++ }
 const avg = load.map((l, i) => (seen[i] ? l / seen[i] : 0))
 const peak = Math.max(1, ...avg)
-const weight = avg.map((a) => 0.25 + a / peak) // never fully stops, busiest hour about 5x the screen time of the quietest
+// 8 Dec 2026: quiet hours race past much faster (floor 0.06, was 0.25), so the night isn't dead air
+const weight = avg.map((a) => 0.06 + a / peak) // never fully stops; an empty hour gets ~1/16 the screen time of the busiest
 const cum = [0]; for (let i = 0; i < nB; i++) cum.push(cum[i] + weight[i])
 const W_at = (t) => { const x = (t - from) / BUCKET, i = Math.min(nB - 1, Math.max(0, Math.floor(x))); return cum[i] + (x - i) * weight[i] }
 const t_at = (w) => { let i = 0; while (i < nB - 1 && cum[i + 1] < w) i++; return from + (i + (w - cum[i]) / weight[i]) * BUCKET }
@@ -638,15 +686,17 @@ for (let k = 0; k < HOOK_N; k++) {
   g.fillStyle = gr; g.fillRect(0, 470, W, 250)
   g.fillStyle = C.bg; g.fillRect(0, H - 470, W, 470)
   const pop = Math.min(1, k / 6) // headline pops in over the first 0.2 s
-  if (special || FOR_NAME) {
+  if (special || FOR_NAME || (star && !BIRTHDAY)) {
     g.textAlign = "center"; g.font = "700 34px 'DM Sans'"
-    const badge = FOR_NAME && BIRTHDAY ? `🎂 FOR ${FOR_NAME.toUpperCase()}'S BIRTHDAY`.replace("🎂 ", "") : FOR_NAME ? [`MADE FOR ${FOR_NAME.toUpperCase()}`, special && SPECIAL_BADGE[special].replace("SPECIAL · ", "")].filter(Boolean).join(" · ") : SPECIAL_BADGE[special]
+    const badge = FOR_NAME && BIRTHDAY ? `🎂 FOR ${FOR_NAME.toUpperCase()}'S BIRTHDAY`.replace("🎂 ", "") : FOR_NAME ? [`MADE FOR ${FOR_NAME.toUpperCase()}`, special && SPECIAL_BADGE[special].replace("SPECIAL · ", "")].filter(Boolean).join(" · ") : SPECIAL_BADGE[special || "rare"]
     g.font = `700 ${fitFont(badge, 700, 34, W - 120)}px 'DM Sans'`
     const bwid = g.measureText(badge).width + 48
     g.fillStyle = "#ffd84d"; g.fillRect(W / 2 - bwid / 2, 96, bwid, 58); g.fillStyle = "#1a1300"; g.fillText(badge, W / 2, 137)
   }
   const [line1, line2] = BIRTHDAY ? ["Happy Birthday!", `${arrivals + departures} flights on your day`]
     : santa ? ["Santa's on", "our radar!"]
+    : goAround ? ["Go-around!", `at ${ap.name}`]
+    : guess ? ["Guess the", "airport?"]
     : spot ? ["Can you spot", `the ${shortType(spot.type)}?`]
     : battle ? [`${battle.A.name}`, `vs ${battle.B.name}`]
     : record ? [record.rank === 1 ? "Record day!" : `#${record.rank} busiest day`, `${record.total} flights`]
@@ -657,7 +707,9 @@ for (let k = 0; k < HOOK_N; k++) {
   g.textAlign = "center"; g.fillStyle = C.cyan; g.font = `700 ${fitFont(line1, 700, big ? 128 : 168, W - 100)}px 'DM Sans'`; g.fillText(line1, 0, 0)
   g.fillStyle = C.text; g.font = `700 ${fitFont(line2, 700, big ? 92 : 74, W - 100)}px 'DM Sans'`; g.fillText(line2, 0, 104)
   g.restore()
-  const sub = record ? `${ap.name} Airport · of ${record.n} days we've recorded`
+  const sub = goAround ? [R24.operator(goAround.cs, goAround.reg, goAround.mil), shortType(goAround.type), `runway ${goAround.rwy}`].filter(Boolean).join(" · ")
+    : guess ? `${(arrivals + departures).toLocaleString("en-NZ")} flights in 24 hours · answer at the end`
+    : record ? `${ap.name} Airport · of ${record.n} days we've recorded`
     : !special && !BIRTHDAY && !FOR_NAME && star ? `${arrivals + departures} flights · ${ap.name} Airport · 24 hours in ${MAIN_S} seconds`
     : `${ap.name} Airport · ${label}`
   g.textAlign = "center"; g.fillStyle = C.muted; g.font = `500 ${fitFont(sub, 500, 40, W - 80)}px 'DM Sans'`; g.fillText(sub, W / 2, 540)
@@ -698,6 +750,8 @@ await new Promise((res, rej) => spawn("ffmpeg", ["-y", "-loglevel", "error", "-i
 unlinkSync(silentOut); unlinkSync(wavOut)
 
 const title = santa ? `Santa spotted over ${ap.name} Airport! 🎅 Christmas Eve, 24 hours in ${MAIN_S} seconds`
+  : goAround ? `Go-around at ${ap.name} Airport! ✈️ ${[R24.operator(goAround.cs, goAround.reg, goAround.mil), shortType(goAround.type)].filter(Boolean).join(" ")} climbs away from runway ${goAround.rwy}`
+  : guess ? `Guess the airport ✈️ ${(arrivals + departures).toLocaleString("en-NZ")} flights in ${MAIN_S} seconds (answer at the end)`
   : spot ? `Can you spot the ${shortType(spot.type)}? ✈️ ${arrivals + departures} flights at ${ap.name} Airport in ${MAIN_S} seconds`
   : battle ? `${battle.A.name} vs ${battle.B.name} at ${ap.name} Airport: who flew more? ✈️ 24 hours in ${MAIN_S} seconds`
   : record ? `${record.rank === 1 ? "Record day" : "#" + record.rank + " busiest day"} at ${ap.name} Airport: ${record.total} flights in ${MAIN_S} seconds ✈️`
@@ -705,9 +759,6 @@ const title = santa ? `Santa spotted over ${ap.name} Airport! 🎅 Christmas Eve
   : `${arrivals + departures} flights at ${ap.name} Airport in ${MAIN_S} seconds ✈️`
 // hashtags: the spotting niche, the airport, what we do, plus the day's busiest airline and the rare visitor
 const tagify = (t) => "#" + String(t).replace(/[^\p{L}\d]/gu, "")
-const airlineCount = {}
-for (const e of events) { const a = R24.airline(e.cs); if (a) airlineCount[a.name] = (airlineCount[a.name] || 0) + 1 }
-const topAirline = Object.entries(airlineCount).sort((x, y) => y[1] - x[1])[0]?.[0]
 // rare visitor as a tag: a nickname when it has one (Hercules, Poseidon), else maker + model (Boeing747, AirbusA380)
 const rareWord = (() => {
   if (!rarest) return null
@@ -732,27 +783,31 @@ const AIRPORT_TAGS = {
   SAN: ["#SanDiegoAirport", "#KSAN", "#planespotting", "#SanDiego", "#avgeek", "#aviationlovers", "#planespotter", "#LindberghField"],
   BUR: ["#BurbankAirport", "#KBUR", "#planespotting", "#HollywoodBurbank", "#Burbank", "#avgeek", "#aviationlovers", "#planespotter"],
 }
-const hashtags = (AIRPORT_TAGS[ap.code]
+const hashtags = (guess ? ["#guesstheairport", "#planespotting", "#avgeek", "#aviationquiz", "#aviationlovers", "#flighttracking", "#shorts"]
+  : AIRPORT_TAGS[ap.code]
   ? [...AIRPORT_TAGS[ap.code], ...(santa ? ["#Christmas", "#SantaTracker"] : []), "#flighttracking", topAirline && tagify(topAirline), rareWord && tagify(rareWord), "#shorts"]
   : [...(santa ? ["#Christmas", "#SantaTracker"] : []), "#planespotting", "#avgeek", tagify(ap.name + "Airport"), "#aviationlovers", "#flighttracking", topAirline && tagify(topAirline), rareWord && tagify(rareWord), "#shorts"])
   .filter((t, i, a) => t && a.findIndex((x) => x && x.toLowerCase() === t.toLowerCase()) === i).join(" ")
 const description = [
-  `Every landing and take-off at ${ap.name} Airport (${ap.code}) on ${label}, sped up into ${MAIN_S} seconds.`,
+  guess ? `Can you name this airport from its traffic alone? Every landing and take-off on ${label}, sped up into ${MAIN_S} seconds. Answer at the end of the video.`
+    : `Every landing and take-off at ${ap.name} Airport (${ap.code}) on ${label}, sped up into ${MAIN_S} seconds.`,
   ``,
   `🛬 ${arrivals} landings  🛫 ${departures} take-offs`,
   `⏰ Busiest hour: ${hourName(busiest)}–${hourName((busiest + 1) % 24)} (${perHour[busiest]} movements)`,
-  rarest ? `⭐ Rarest visitor: ${describe(rarest)}${rarest.reg ? " (" + rarest.reg + ")" : ""}${whyRare(rarest) ? ". " + whyRare(rarest) + "." : ""}` : null,
-  star && star !== rarest ? `👀 The one we followed: ${describe(star)}${star.reg ? " (" + star.reg + ")" : ""}${whyRare(star) ? ". " + whyRare(star) + "." : ""}` : null,
-  (star || rarest)?.reg && !(star || rarest).santa ? `🔎 Its full history: https://runway24.live/aircraft/${encodeURIComponent((star || rarest).reg)}` : null,
+  goAround ? `🔁 Go-around: ${describe(goAround)} (${goAround.cs}) on runway ${goAround.rwy} at ${fmtClock(goAround.t)}. It came down to about ${goAround.low} ft, then climbed away to try again. Go-arounds are a normal, safe part of flying.${goAround.n > 1 ? ` ${goAround.n} go-arounds here that day.` : ""}` : null,
+  guess ? null : rarest ? `⭐ Rarest visitor: ${describe(rarest)}${rarest.reg ? " (" + rarest.reg + ")" : ""}${whyRare(rarest) ? ". " + whyRare(rarest) + "." : ""}` : null,
+  !guess && star && star !== rarest ? `👀 The one we followed: ${describe(star)}${star.reg ? " (" + star.reg + ")" : ""}${whyRare(star) ? ". " + whyRare(star) + "." : ""}` : null,
+  !guess && (goAround || star || rarest)?.reg && !(goAround || star || rarest).santa ? `🔎 Its full history: https://runway24.live/aircraft/${encodeURIComponent((goAround || star || rarest).reg)}` : null,
   santa ? `🎅 Merry Christmas from Runway 24 Live! SANTA1 is just for fun, not real flight data. The official Santa tracker is at https://www.noradsanta.org` : null,
   spot ? `👀 Did you spot the ${shortType(spot.type)} before the slow-motion reveal? Tell us in the comments.` : null,
   battle ? `🏁 Airline battle: ${battle.A.name} ${battle.nA} – ${battle.nB} ${battle.B.name}. Who should we race next?` : null,
   record ? `🏆 ${record.rank === 1 ? "The busiest day we've recorded here" : "The #" + record.rank + " busiest day we've recorded"} (${record.n} days so far).` : null,
-  !spot && !battle && !santa ? `💬 Which airport should we do next? Tell us in the comments.` : null,
+  guess ? `💬 Did you get it? Tell us in the comments (no spoilers!)` : goAround ? `💬 Ever been on a flight that went around? Tell us in the comments.`
+    : !spot && !battle && !santa ? `💬 Which airport should we do next? Tell us in the comments.` : null,
   ``,
   `🎮 Play today's Squawk aviation quiz: https://runway24.live/squawk`,
   ``,
-  `Watch ${ap.name} live, replay any hour and get rare-aircraft alerts: https://runway24.live/${ap.code.toLowerCase()}`,
+  `${guess ? `Answer: ${ap.name} Airport (${ap.code}). ` : ""}Watch ${ap.name} live, replay any hour and get rare-aircraft alerts: https://runway24.live/${ap.code.toLowerCase()}`,
   ``,
   `Green = arriving, orange = departing, white = passing through.`,
   `Aircraft data from adsb.lol (Open Database License). Map © OpenStreetMap contributors, OpenFreeMap.`,

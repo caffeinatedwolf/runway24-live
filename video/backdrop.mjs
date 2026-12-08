@@ -15,6 +15,8 @@ const html = `<!doctype html><html><head>
 <body><div id="m"></div><script>
 const map = new maplibregl.Map({ container: "m", style: "https://tiles.openfreemap.org/styles/dark",
   center: [${ap.lon}, ${ap.lat}], zoom: ${zoomFor(ap)}, interactive: false, attributionControl: false, fadeDuration: 0 });
+// R24_NO_LABELS=1 (Guess the airport): no place names on the map, so it doesn't give the answer away
+if (${!!process.env.R24_NO_LABELS}) map.once("load", () => { for (const l of map.getStyle().layers) if (l.type === "symbol") map.setLayoutProperty(l.id, "visibility", "none") });
 map.once("idle", () => { window.ready = true });
 </script></body></html>`
 
