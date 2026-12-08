@@ -8,6 +8,7 @@ import { emailReady, sendMail } from "../lib/alerts.mts"
 const SITE = () => Netlify.env.get("SITE_URL") || "https://runway24.live"
 
 export default async () => {
+  const t0 = Date.now()
   const found: Record<string, Events> = {}
   await Promise.all(Object.values(AIRPORTS).map(async (ap) => {
     try {
@@ -17,6 +18,7 @@ export default async () => {
       console.error(`events ${ap.code}:`, err)
     }
   }))
+  console.log(`timing ms: scan ${Date.now() - t0}`) // where the compute credits go
   const codes = Object.keys(found)
   if (!codes.length || !emailReady()) return
   const comp = (Netlify.env.get("PLUS_EMAILS") || "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean)

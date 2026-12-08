@@ -92,7 +92,10 @@ export default async () => {
     )
   }
 
+  const tFetch = Date.now()
   await Promise.all(codes.map((c) => saveSnapshots(c, snaps[c])))
+  const tSave = Date.now()
+  let tStats = tSave
 
   // A tiny "right now" summary for the airport board (/api/now): one blob for all airports.
   try {
@@ -118,6 +121,7 @@ export default async () => {
         console.error(`stats ${c} failed:`, e)
       }
     }))
+    tStats = Date.now()
     try {
       await checkAlerts(stats)
     } catch (e) {
@@ -132,6 +136,9 @@ export default async () => {
       console.error("tidy failed:", e)
     }
   }
+  // Where the run time (= compute credits) goes, to decide what to trim. One line a run, in the function log.
+  const end = Date.now()
+  console.log(`timing ms: fetch ${tFetch - start}, save ${tSave - tFetch}, stats ${tStats - tSave}, alerts+tidy ${end - tStats}, total ${end - start}`)
 }
 
 export const config: Config = {
