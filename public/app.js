@@ -324,7 +324,9 @@
 
   // ---------- map & base layers ----------
   const ap0 = AIRPORTS[state.airport];
-  const map = L.map("map", { zoomControl: false, attributionControl: true, preferCanvas: false, zoomSnap: 0.5 })
+  // "Reduce motion" in the device's settings: the map jumps instead of gliding when it zooms or pans
+  const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const map = L.map("map", { zoomControl: false, attributionControl: true, preferCanvas: false, zoomSnap: 0.5, zoomAnimation: !calm, fadeAnimation: !calm, markerZoomAnimation: !calm, inertia: !calm })
     .setView([ap0.lat, ap0.lon], ap0.zoom);
   window.R24MAP = map; // for seasonal extras (santa.js)
   L.control.zoom({ position: "topright" }).addTo(map);

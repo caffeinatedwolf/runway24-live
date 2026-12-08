@@ -3,24 +3,24 @@
 #fmap { position: fixed; inset: 56px 0 0 0; background: #010c24; }
 .fpanel { position: fixed; top: 72px; left: 16px; width: 320px; max-height: calc(100vh - 96px); overflow: auto; z-index: 500;
   background: rgba(1, 12, 36, .92); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
-.f-head h1 { margin: 0; font: 800 26px/1.1 var(--mono); display: flex; align-items: center; gap: 8px; }
-.f-head span { color: var(--muted); font-size: 13px; }
+.f-head h1 { margin: 0; font: 800 1.625rem/1.1 var(--mono); display: flex; align-items: center; gap: 8px; }
+.f-head span { color: var(--muted); font-size: 0.8125rem; }
 .f-btns { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
-.f-keep { font-size: 13px; color: var(--muted); }
+.f-keep { font-size: 0.8125rem; color: var(--muted); }
 .f-btns button { background: var(--sign); color: #00121a; border: 0; border-radius: 8px; padding: 7px 14px; font-weight: 700; cursor: pointer; }
-.fpanel .fine { font-size: 11px; color: var(--muted); margin: 10px 0 0; }
+.fpanel .fine { font-size: 0.6875rem; color: var(--muted); margin: 10px 0 0; }
 .fpanel .fine.warn { color: #f2c94c; }
 .f-plane svg { width: 30px; height: 30px; fill: #ffd84d; }
 .beacon { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 4px; pointer-events: none; }
 .beacon i { width: 9px; height: 9px; display: block; border: 2px solid #8fd3ff; transform: rotate(45deg); background: rgba(1, 12, 36, .8); }
 .beacon.ndb i { border-color: #c79bff; border-radius: 50%; transform: none; }
-.beacon span { font: 600 10px var(--mono); color: #cfe8ff; text-shadow: 0 0 3px #000; }
+.beacon span { font: 600 0.625rem var(--mono); color: #cfe8ff; text-shadow: 0 0 3px #000; }
 @media (max-width: 700px) {
   .fpanel { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-height: 46vh; border-radius: 12px 12px 0 0; }
 }
 .f-ap { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 4px; pointer-events: none; }
 .f-ap i { width: 10px; height: 10px; border-radius: 50%; background: #4dd0e1; border: 2px solid #010c24; display: block; }
-.f-ap span { font: 700 12px var(--mono); color: #eef4fb; text-shadow: 0 0 3px #000; }
-.f-af1 { margin: 10px 0 6px; font-size: 13px; line-height: 1.45; color: var(--text); text-align: left; }
+.f-ap span { font: 700 0.75rem var(--mono); color: #eef4fb; text-shadow: 0 0 3px #000; }
+.f-af1 { margin: 10px 0 6px; font-size: 0.8125rem; line-height: 1.45; color: var(--text); text-align: left; }
 .f-af1 a { color: var(--sign); white-space: nowrap; }
-.f-area { position: absolute; transform: translate(-50%, 18px); white-space: nowrap; font: 600 11px var(--mono); color: #ffd84d; text-shadow: 0 0 3px #000; }
+.f-area { position: absolute; transform: translate(-50%, 18px); white-space: nowrap; font: 600 0.6875rem var(--mono); color: #ffd84d; text-shadow: 0 0 3px #000; }

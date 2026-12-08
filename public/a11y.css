@@ -1,0 +1,19 @@
+/* Loaded last on every page (9 Dec 2026).
+   Type: B612, the font Airbus designed with pilots and legibility researchers for cockpit displays, for headings;
+   B612 Mono for flight data (times, registrations, callsigns, numbers); Inter for reading text.
+   Text sizes are in rem, so they follow the reader's own text-size setting. */
+:root {
+  --sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --head: "B612", Inter, system-ui, sans-serif;
+  --mono: "B612 Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+body { font-family: var(--sans); }
+h1, h2, h3 { font-family: var(--head); letter-spacing: -0.01em; }
+
+/* keyboard users can always see where they are */
+:focus-visible { outline: 3px solid #ffd84d; outline-offset: 2px; border-radius: 4px; }
+
+/* "Reduce motion" in the phone or computer's settings: stop animations and smooth scrolling */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}

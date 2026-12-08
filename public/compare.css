@@ -1,32 +1,32 @@
 .cmp-pick { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-top: 18px; }
 .cmp-pick label { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 220px; }
-.cmp-pick label span { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
+.cmp-pick label span { font-size: 0.6875rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
 .cmp-pick label.a span { color: var(--sign); } .cmp-pick label.b span { color: #f2c94c; }
-.cmp-pick select { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 9px 10px; font-size: 15px; }
+.cmp-pick select { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 9px 10px; font-size: 0.9375rem; }
 .cmp-pick label.a select { border-color: #00e5f580; } .cmp-pick label.b select { border-color: #f2c94c80; }
-.cmp-pick #swap { background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 6px; width: 42px; height: 40px; font-size: 18px; cursor: pointer; }
+.cmp-pick #swap { background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 6px; width: 42px; height: 40px; font-size: 1.125rem; cursor: pointer; }
 .cmp-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-.cmp-presets a { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 14px; padding: 4px 10px; text-decoration: none; }
+.cmp-presets a { font-size: 0.75rem; color: var(--muted); border: 1px solid var(--line); border-radius: 14px; padding: 4px 10px; text-decoration: none; }
 .cmp-presets a:hover { color: var(--text); border-color: var(--sign); }
-.hangar .cmp-title { margin: 26px 0 0; font-size: 22px; text-transform: none; letter-spacing: 0; color: var(--text); }
+.hangar .cmp-title { margin: 26px 0 0; font-size: 1.375rem; text-transform: none; letter-spacing: 0; color: var(--text); }
 .cmp-title .a { color: var(--sign); } .cmp-title .b { color: #f2c94c; } .cmp-title .vs { color: var(--muted); font-weight: 400; margin: 0 6px; }
 .cmp-views { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
 .cmp-views figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
 .cmp-views svg { width: 100%; height: auto; display: block; }
-.cmp-views figcaption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 6px; }
-.cmp-table { width: 100%; border-collapse: collapse; margin-top: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 14px; }
+.cmp-views figcaption { font-size: 0.75rem; color: var(--muted); text-align: center; margin-top: 6px; }
+.cmp-table { width: 100%; border-collapse: collapse; margin-top: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-size: 0.875rem; }
 .cmp-table th, .cmp-table td { padding: 9px 12px; border-top: 1px solid var(--line); text-align: left; }
 .cmp-table tr:first-child th, .cmp-table tr:first-child td { border-top: 0; }
 .cmp-table th { color: var(--muted); font-weight: 600; width: 30%; }
 .cmp-table thead td { font-weight: 800; }
 .cmp-table td.a { color: var(--sign); } .cmp-table td.b { color: #f2c94c; }
 .cmp-table td { font-family: var(--mono); }
-.cmp-table td.win::after { content: " ▲"; font-size: 10px; opacity: .8; }
+.cmp-table td.win::after { content: " ▲"; font-size: 0.625rem; opacity: .8; }
 .cmp-table td.text { font-family: var(--sans); }
 .cmp-notes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
-.cmp-notes div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.5; color: #c9d1d9; }
+.cmp-notes div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 0.875rem; line-height: 1.5; color: #c9d1d9; }
 .cmp-notes b.a { color: var(--sign); } .cmp-notes b.b { color: #f2c94c; }
 .cmp-acts { margin-top: 16px; }
 .cmp-acts button { background: var(--sign); color: var(--on-sign); border: 0; border-radius: 6px; padding: 10px 16px; font-weight: 700; cursor: pointer; }
-.compare .fine { font-size: 12px; color: var(--muted); margin-top: 14px; line-height: 1.6; }
+.compare .fine { font-size: 0.75rem; color: var(--muted); margin-top: 14px; line-height: 1.6; }
 @media (max-width: 760px) { .cmp-views, .cmp-notes { grid-template-columns: 1fr; } }

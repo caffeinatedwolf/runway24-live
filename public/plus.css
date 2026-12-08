@@ -1,35 +1,35 @@
 /* runway24.live/plus pricing page (on top of home.css) */
 .plus { padding: 40px 0 70px; }
-.plus-pill { display: inline-block; font: 800 12px "JetBrains Mono", monospace; letter-spacing: .14em; color: #1a1400; background: #f2c94c; padding: 4px 9px; border-radius: 6px; }
+.plus-pill { display: inline-block; font: 800 0.75rem var(--mono); letter-spacing: .14em; color: #1a1400; background: #f2c94c; padding: 4px 9px; border-radius: 6px; }
 .p-hero { max-width: 760px; }
-.p-hero h1 { font: 700 46px/1.08 "Space Grotesk", Inter, sans-serif; margin: 14px 0 12px; }
-.p-hero .lead { color: var(--soft, #b6c3d6); font-size: 17px; line-height: 1.55; }
+.p-hero h1 { font: 700 2.875rem/1.08 var(--head); margin: 14px 0 12px; }
+.p-hero .lead { color: var(--soft, #b6c3d6); font-size: 1.0625rem; line-height: 1.55; }
 .p-note { color: #f2c94c; font-weight: 600; min-height: 1em; }
 .p-plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 26px; }
 .plan { position: relative; background: var(--panel, #081734); border: 1px solid var(--line, #17294a); border-radius: 16px; padding: 24px 22px; display: flex; flex-direction: column; gap: 8px; }
 .plan.best { border-color: #00e5f5; box-shadow: 0 0 0 1px #00e5f544, 0 10px 40px -20px #00e5f5; }
 .plan.founding { background: linear-gradient(160deg, #2a2208, #081734 70%); border-color: #f2c94c88; }
-.plan h2 { margin: 0; font: 700 20px "Space Grotesk", Inter, sans-serif; }
-.plan .price b { font: 800 40px "Space Grotesk", Inter, sans-serif; }
+.plan h2 { margin: 0; font: 700 1.25rem var(--head); }
+.plan .price b { font: 800 2.5rem var(--head); }
 .plan .price span { color: var(--muted, #8a9bb5); }
-.plan .sub { color: var(--soft, #b6c3d6); font-size: 14px; flex: 1; margin: 0 0 8px; }
+.plan .sub { color: var(--soft, #b6c3d6); font-size: 0.875rem; flex: 1; margin: 0 0 8px; }
 .plan .btn { width: 100%; justify-content: center; }
-.plan .tag { position: absolute; top: -11px; left: 20px; font: 700 11px Inter, sans-serif; letter-spacing: .06em; text-transform: uppercase; background: #00e5f5; color: #011030; padding: 3px 9px; border-radius: 20px; }
+.plan .tag { position: absolute; top: -11px; left: 20px; font: 700 0.6875rem Inter, sans-serif; letter-spacing: .06em; text-transform: uppercase; background: #00e5f5; color: #011030; padding: 3px 9px; border-radius: 20px; }
 .plan .tag.gold { background: #f2c94c; color: #1a1400; }
 .btn.gold { background: #f2c94c; color: #1a1400; }
 .plan .btn[disabled] { opacity: .5; cursor: not-allowed; }
 .p-msg { margin: 14px 0 0; padding: 12px 14px; border-radius: 10px; background: #0b1a33; border: 1px solid var(--line, #17294a); color: var(--soft, #b6c3d6); }
 .p-msg.err { border-color: #ff8a8a66; color: #ffb3b3; }
 .p-feats { margin-top: 54px; }
-.p-feats h2, .p-faq h2 { font: 700 26px "Space Grotesk", Inter, sans-serif; margin: 0 0 16px; }
+.p-feats h2, .p-faq h2 { font: 700 1.625rem var(--head); margin: 0 0 16px; }
 .feats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .feats > div { background: var(--panel, #081734); border: 1px solid var(--line, #17294a); border-radius: 14px; padding: 18px; }
-.feats b { font-size: 16px; }
-.feats p { color: var(--soft, #b6c3d6); font-size: 14px; margin: 8px 0 10px; }
-.feats small { color: var(--muted, #8a9bb5); font-size: 12px; }
+.feats b { font-size: 1rem; }
+.feats p { color: var(--soft, #b6c3d6); font-size: 0.875rem; margin: 8px 0 10px; }
+.feats small { color: var(--muted, #8a9bb5); font-size: 0.75rem; }
 .feats small.now { color: #3ddc84; font-weight: 600; }
 .p-faq { margin-top: 48px; max-width: 760px; }
 .p-faq details { border-bottom: 1px solid var(--line, #17294a); padding: 12px 0; }
 .p-faq summary { cursor: pointer; font-weight: 600; }
 .p-faq p { color: var(--soft, #b6c3d6); margin: 8px 0 0; }
-@media (max-width: 860px) { .p-plans, .feats { grid-template-columns: 1fr; } .p-hero h1 { font-size: 34px; } }
+@media (max-width: 860px) { .p-plans, .feats { grid-template-columns: 1fr; } .p-hero h1 { font-size: 2.125rem; } }
