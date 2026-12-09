@@ -1200,13 +1200,12 @@
   let liveFails = 0, liveBusy = false;
   // ---------- Listen mode (#83): speaks landings and take-offs out loud ----------
   // For people with low vision, kids, or the site left running on a TV. Uses the browser's own speech; nothing is sent anywhere.
-  let listenOn = false;
+  let listenOn = false, listenAudio = null;
   const sayQueue = [];
   let saying = false;
   const DIGITS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "niner"];
   const rwySay = (end) => end ? "runway " + String(end).replace(/\d/g, (d) => DIGITS[d] + " ").replace(/L/, "left").replace(/R/, "right").replace(/C/, "centre").trim() : "";
   function say(text) {
-    if (!("speechSynthesis" in window)) return;
     if (sayQueue.length > 3) sayQueue.shift(); // busy airport: drop the oldest rather than fall behind
     sayQueue.push(text);
     if (!saying) next();
@@ -1214,13 +1213,30 @@
       const t = sayQueue.shift();
       if (!t) { saying = false; return; }
       saying = true;
+      const done = () => setTimeout(next, 600);
+      if (useSiteVoice()) {
+        // the same natural NZ voice on every device, made once on our server and cached; device voice if it fails
+        const b64 = btoa(unescape(encodeURIComponent(t))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        // one audio element, reused: phones only let a page play sound after a tap, and the Listen tap unlocks it
+        const a = listenAudio || (listenAudio = new Audio());
+        a.src = `/api/voice/${b64}.mp3`;
+        let fell = false;
+        const fallback = () => { if (fell) return; fell = true; deviceSay(t, done); };
+        a.onended = done; a.onerror = fallback;
+        a.play().catch(fallback);
+        return;
+      }
+      deviceSay(t, done);
+    }
+  }
+  function deviceSay(t, done) {
+      if (!("speechSynthesis" in window)) return done();
       const u = new SpeechSynthesisUtterance(t);
       const v = pickVoice();
       if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-NZ";
       u.rate = 0.95; u.pitch = 1;
-      u.onend = u.onerror = () => setTimeout(next, 600);
+      u.onend = u.onerror = done;
       speechSynthesis.speak(u);
-    }
   }
   // The browser's default voice is often the robotic one. Pick the most natural English voice this device has
   // (Edge "Natural", Google, Apple Siri/Enhanced/Premium voices), preferring NZ, Australian or British accents,
@@ -1240,22 +1256,23 @@
   function englishVoices() {
     return (speechSynthesis.getVoices?.() || []).filter((v) => voiceScore(v) >= 0).sort((a, b) => voiceScore(b) - voiceScore(a));
   }
+  const SITE_VOICE = "__r24";
+  function savedVoice() { try { return localStorage.getItem(VOICE_KEY); } catch { return null; } }
+  function useSiteVoice() { const w = savedVoice(); return !w || w === SITE_VOICE; }
   function pickVoice() {
-    const vs = englishVoices();
-    let want = null;
-    try { want = localStorage.getItem(VOICE_KEY); } catch {}
+    const vs = englishVoices(), want = savedVoice();
     return vs.find((v) => v.name === want) || vs[0] || null;
   }
   function fillVoices() {
     const sel = document.getElementById("listen-voice"); if (!sel) return;
-    const vs = englishVoices(), cur = pickVoice();
-    sel.innerHTML = vs.map((v) => `<option value="${esc(v.name)}"${cur && v.name === cur.name ? " selected" : ""}>${esc(v.name.replace(/^(Microsoft|Google)\s+/, "").replace(/\s*\(.*\)$/, "").replace(/ Online$/, ""))} (${esc(v.lang)})</option>`).join("");
-    sel.hidden = !listenOn || vs.length < 2;
+    const vs = englishVoices(), cur = useSiteVoice() ? null : pickVoice();
+    sel.innerHTML = `<option value="${SITE_VOICE}"${cur ? "" : " selected"}>Runway 24 voice (NZ)</option>` + vs.map((v) => `<option value="${esc(v.name)}"${cur && v.name === cur.name ? " selected" : ""}>${esc(v.name.replace(/^(Microsoft|Google)\s+/, "").replace(/\s*\(.*\)$/, "").replace(/ Online$/, ""))} (${esc(v.lang)})</option>`).join("");
+    sel.hidden = !listenOn;
   }
   if ("speechSynthesis" in window) { speechSynthesis.addEventListener?.("voiceschanged", fillVoices); setTimeout(fillVoices, 500); }
   document.getElementById("listen-voice")?.addEventListener("change", (e) => {
     try { localStorage.setItem(VOICE_KEY, e.target.value); } catch {}
-    sayQueue.length = 0; speechSynthesis.cancel(); say("This is how I'll sound.");
+    sayQueue.length = 0; speechSynthesis?.cancel(); say("This is how I'll sound.");
   });
 
   function spoken(meta, cs) {
@@ -1279,7 +1296,7 @@
     listenOn = e.target.checked;
     fillVoices();
     if (listenOn) say(`Listening at ${AIRPORTS[state.airport]?.name || "the airport"}. We'll tell you about every landing and take-off.`);
-    else { sayQueue.length = 0; speechSynthesis?.cancel(); }
+    else { sayQueue.length = 0; speechSynthesis?.cancel(); listenAudio?.pause(); }
   });
 
   async function pollLive() {
