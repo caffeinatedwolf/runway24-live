@@ -461,3 +461,4 @@ body.apb-open { overflow: hidden; }
 .new-news { margin-top: 2rem; padding: 1rem 1.2rem; border: 1px solid rgba(242,201,76,.45); border-radius: 1rem; background: rgba(242,201,76,.06); }
 .new-news h2 { margin: 0 0 0.35rem; font-size: 1.2rem; }
 .new-news a { color: #f2c94c; }
+.listen-voice { max-width: 11rem; font-size: 0.75rem; background: #010c24; color: var(--text, #e8f0ff); border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; }

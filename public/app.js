@@ -1215,11 +1215,49 @@
       if (!t) { saying = false; return; }
       saying = true;
       const u = new SpeechSynthesisUtterance(t);
-      u.lang = "en-NZ"; u.rate = 1;
+      const v = pickVoice();
+      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-NZ";
+      u.rate = 0.95; u.pitch = 1;
       u.onend = u.onerror = () => setTimeout(next, 600);
       speechSynthesis.speak(u);
     }
   }
+  // The browser's default voice is often the robotic one. Pick the most natural English voice this device has
+  // (Edge "Natural", Google, Apple Siri/Enhanced/Premium voices), preferring NZ, Australian or British accents,
+  // unless the listener has chosen one from the list.
+  const VOICE_KEY = "r24-voice";
+  const ROBOTIC = /espeak|zarvox|trinoids|whisper|bad news|bells|boing|bubbles|cellos|wobble|organ|jester|superstar|bahh|albert|fred|junior|ralph|kathy|good news|hysterical|deranged|pipe/i;
+  function voiceScore(v) {
+    if (!/^en/i.test(v.lang) || ROBOTIC.test(v.name)) return -1;
+    let sc = 0;
+    if (/natural|neural|premium|enhanced|siri/i.test(v.name)) sc += 50;
+    if (/google/i.test(v.name)) sc += 30;
+    if (/online/i.test(v.name)) sc += 10;
+    if (/en[-_]NZ/i.test(v.lang)) sc += 12; else if (/en[-_]AU/i.test(v.lang)) sc += 10; else if (/en[-_]GB/i.test(v.lang)) sc += 8; else if (/en[-_]US/i.test(v.lang)) sc += 4;
+    if (!v.localService) sc += 3; // cloud voices tend to sound better
+    return sc;
+  }
+  function englishVoices() {
+    return (speechSynthesis.getVoices?.() || []).filter((v) => voiceScore(v) >= 0).sort((a, b) => voiceScore(b) - voiceScore(a));
+  }
+  function pickVoice() {
+    const vs = englishVoices();
+    let want = null;
+    try { want = localStorage.getItem(VOICE_KEY); } catch {}
+    return vs.find((v) => v.name === want) || vs[0] || null;
+  }
+  function fillVoices() {
+    const sel = document.getElementById("listen-voice"); if (!sel) return;
+    const vs = englishVoices(), cur = pickVoice();
+    sel.innerHTML = vs.map((v) => `<option value="${esc(v.name)}"${cur && v.name === cur.name ? " selected" : ""}>${esc(v.name.replace(/^(Microsoft|Google)\s+/, "").replace(/\s*\(.*\)$/, "").replace(/ Online$/, ""))} (${esc(v.lang)})</option>`).join("");
+    sel.hidden = !listenOn || vs.length < 2;
+  }
+  if ("speechSynthesis" in window) { speechSynthesis.addEventListener?.("voiceschanged", fillVoices); setTimeout(fillVoices, 500); }
+  document.getElementById("listen-voice")?.addEventListener("change", (e) => {
+    try { localStorage.setItem(VOICE_KEY, e.target.value); } catch {}
+    sayQueue.length = 0; speechSynthesis.cancel(); say("This is how I'll sound.");
+  });
+
   function spoken(meta, cs) {
     const al = R24.airline(cs);
     const who = al?.name || R24.operator(cs, meta?.[1], meta?.[3]) || "";
@@ -1232,13 +1270,14 @@
       const o = before.get(hex);
       if (!o) continue;
       const wasAir = o.row[4] != null, isAir = n.row[4] != null;
-      if (wasAir && !isAir && o.row[4] < 3000) say(`${spoken(n.meta, n.row[1])} has landed${rwy ? ", " + rwy : ""}.`);
-      else if (!wasAir && isAir && n.row[7] > 0) say(`${spoken(n.meta, n.row[1])} is taking off${rwy ? ", " + rwy : ""}.`);
+      if (wasAir && !isAir && o.row[4] < 3000) say(`${spoken(n.meta, n.row[1])} just landed${rwy ? " on " + rwy : ""}.`);
+      else if (!wasAir && isAir && n.row[7] > 0) say(`${spoken(n.meta, n.row[1])} is taking off${rwy ? " from " + rwy : ""}.`);
     }
   }
   const lt = document.getElementById("listen-toggle");
   if (lt) lt.addEventListener("change", (e) => {
     listenOn = e.target.checked;
+    fillVoices();
     if (listenOn) say(`Listening at ${AIRPORTS[state.airport]?.name || "the airport"}. We'll tell you about every landing and take-off.`);
     else { sayQueue.length = 0; speechSynthesis?.cancel(); }
   });
