@@ -40,3 +40,4 @@
 .al-badge.plain { background: var(--line); color: var(--text); }
 .g-more { font-size: 0.875rem; }
 @media (max-width: 640px) { .g-card.two { grid-template-columns: 1fr; } .g-hero h1 { font-size: 1.625rem; } }
+.g-light { margin: .25rem 0 0; font-size: .9rem; }

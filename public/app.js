@@ -554,7 +554,7 @@
         return `<div class="pop spot"><h3>${esc(s.name)}</h3>
           ${s.official ? '<div class="badge">Official viewing area</div>' : ""}
           <p>${esc(s.sees)}</p>
-          <dl><dt>Runways</dt><dd>${s.ends.join(", ")}</dd><dt>Best light</dt><dd>${esc(s.best)}</dd></dl>
+          <dl><dt>Runways</dt><dd>${s.ends.join(", ")}</dd><dt>Spotter tip</dt><dd>${esc(s.best)}</dd>${window.R24_LIGHT ? (() => { const w = window.R24_LIGHT.windows(s, window.R24_LIGHT.target(ap, s.ends[0]), ap.tz); return `<dt>Sun behind you</dt><dd>${esc(w.text)} today, facing incoming planes</dd></dl><div class="light-now ${w.now}">${esc(w.nowText)}</div><dl hidden>`; })() : ""}</dl>
           <div class="${good ? "good-now" : "not-now"}">${state.activeEnd ? (good ? `Good right now: ${state.activeEnd} is in use` : `Less useful now: ${state.activeEnd} is in use`) : "Runway in use not known yet"}</div>
           <small>Locations via spotterguide.net. Follow airport rules and stay in public areas.</small></div>`;
       }, { maxWidth: 260 });
@@ -1198,6 +1198,51 @@
   // The free feed has the odd slow or failed request. Planes keep gliding on their last course meanwhile,
   // so retry quickly and only say something if it keeps failing for ~20 seconds.
   let liveFails = 0, liveBusy = false;
+  // ---------- Listen mode (#83): speaks landings and take-offs out loud ----------
+  // For people with low vision, kids, or the site left running on a TV. Uses the browser's own speech; nothing is sent anywhere.
+  let listenOn = false;
+  const sayQueue = [];
+  let saying = false;
+  const DIGITS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "niner"];
+  const rwySay = (end) => end ? "runway " + String(end).replace(/\d/g, (d) => DIGITS[d] + " ").replace(/L/, "left").replace(/R/, "right").replace(/C/, "centre").trim() : "";
+  function say(text) {
+    if (!("speechSynthesis" in window)) return;
+    if (sayQueue.length > 3) sayQueue.shift(); // busy airport: drop the oldest rather than fall behind
+    sayQueue.push(text);
+    if (!saying) next();
+    function next() {
+      const t = sayQueue.shift();
+      if (!t) { saying = false; return; }
+      saying = true;
+      const u = new SpeechSynthesisUtterance(t);
+      u.lang = "en-NZ"; u.rate = 1;
+      u.onend = u.onerror = () => setTimeout(next, 600);
+      speechSynthesis.speak(u);
+    }
+  }
+  function spoken(meta, cs) {
+    const al = R24.airline(cs);
+    const who = al?.name || R24.operator(cs, meta?.[1], meta?.[3]) || "";
+    const type = R24.typeName ? R24.typeName(meta?.[0]) : meta?.[0];
+    return [who, type].filter(Boolean).join(" ") || "An aircraft";
+  }
+  function announceChanges(before, after, ap) {
+    const rwy = rwySay(state.activeEnd);
+    for (const [hex, n] of after) {
+      const o = before.get(hex);
+      if (!o) continue;
+      const wasAir = o.row[4] != null, isAir = n.row[4] != null;
+      if (wasAir && !isAir && o.row[4] < 3000) say(`${spoken(n.meta, n.row[1])} has landed${rwy ? ", " + rwy : ""}.`);
+      else if (!wasAir && isAir && n.row[7] > 0) say(`${spoken(n.meta, n.row[1])} is taking off${rwy ? ", " + rwy : ""}.`);
+    }
+  }
+  const lt = document.getElementById("listen-toggle");
+  if (lt) lt.addEventListener("change", (e) => {
+    listenOn = e.target.checked;
+    if (listenOn) say(`Listening at ${AIRPORTS[state.airport]?.name || "the airport"}. We'll tell you about every landing and take-off.`);
+    else { sayQueue.length = 0; speechSynthesis?.cancel(); }
+  });
+
   async function pollLive() {
     if (liveBusy) return;
     liveBusy = true;
@@ -1225,6 +1270,7 @@
         while (tr.length && d.t - tr[0][0] > TRAIL_SECONDS) tr.shift();
         state.liveTrail.set(r[0], tr);
       }
+      if (listenOn) announceChanges(state.live, fresh, ap);
       state.live = fresh;
       $("n-air").textContent = d.rows.filter((r) => r[4] != null).length;
       liveFails = 0;

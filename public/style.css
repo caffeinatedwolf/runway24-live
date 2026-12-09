@@ -436,3 +436,14 @@ body.apb-open { overflow: hidden; }
 .me-gold { background: linear-gradient(90deg, #f2c94c, #ffe08a) !important; color: #1a1400 !important; border-color: #f2c94c !important; } /* gold button, dark text (gold on cyan was hard to read) */
 .me-plus { font-style: normal; font: 800 0.5625rem var(--mono); background: var(--sign); color: var(--on-sign); padding: 1px 4px; border-radius: 3px; margin-left: 4px; vertical-align: 1px; }
 .hangar-link .me-plus { background: #011030; color: #00e5f5; }
+.oh-link { color: #00e5f5; border-color: #00e5f5; }
+/* photo light on spotting spots (9 Dec 2026) */
+.pop.spot .light-now { margin: 6px 0; padding: 5px 8px; border-radius: 6px; font-size: 0.75rem; background: rgba(255,255,255,.06); }
+.pop.spot .light-now.good { background: rgba(242,201,76,.18); color: #f2c94c; }
+.pop.spot .light-now.into { background: rgba(255,92,122,.14); color: #ff8aa0; }
+/* ISS passes (9 Dec 2026) */
+.iss-pin { display: flex; align-items: center; gap: 3px; font-size: 1rem; filter: drop-shadow(0 0 4px rgba(0,0,0,.8)); }
+.iss-pin span { font: 700 0.625rem var(--mono); color: #fff; background: rgba(1,12,36,.75); padding: 1px 4px; border-radius: 3px; }
+.panel.iss .iss-sub { font-weight: 500; color: var(--muted); font-size: 0.75rem; }
+.panel.iss p { margin: 6px 0; font-size: 0.8125rem; }
+.iss-vis { color: #f2c94c; }

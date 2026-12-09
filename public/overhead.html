@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What just flew over me? – Runway 24 Live</title>
+  <meta name="description" content="Point your phone at the sky: see the plane flying over you right now, anywhere in the world. Type, airline, height, where it's going.">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/overhead.css">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#010c24">
+  <meta property="og:title" content="What just flew over me?">
+  <meta property="og:description" content="See the plane above you right now, anywhere in the world.">
+  <meta property="og:image" content="https://runway24.live/og-image.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/a11y.css">
+</head>
+<body class="overhead-page">
+  <header class="top">
+    <a class="brand" href="/" aria-label="runway24.live home"><img src="/logo.png" alt="runway24.live" width="146" height="36"></a>
+    <a class="nav-link" href="/live">Live map</a>
+  </header>
+  <main class="oh">
+    <h1>What just flew over me?</h1>
+    <p class="oh-lead">Tap the button and we'll show the plane closest to straight above you right now, anywhere in the world.</p>
+    <button type="button" id="oh-go" class="oh-go">✈ What's overhead?</button>
+    <p class="fine" id="oh-privacy">Uses your phone's location once, rounded to about 1 km. We never store it.</p>
+    <p class="oh-status" id="oh-status" role="status" aria-live="polite"></p>
+    <section id="oh-top" class="oh-top" hidden></section>
+    <h2 id="oh-more-h" hidden>Also nearby</h2>
+    <ul id="oh-more" class="oh-more"></ul>
+    <p class="fine" id="oh-note" hidden>Live positions from adsb.lol (ODbL), within 20 nm. Planes that have asked not to be tracked are hidden. Height is above sea level.</p>
+  </main>
+  <script src="/airlines.js"></script>
+  <script src="/me.js" defer></script>
+  <script src="/overhead.js"></script>
+</body>
+</html>

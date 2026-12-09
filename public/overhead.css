@@ -1,0 +1,25 @@
+.overhead-page { min-height: 100%; }
+.oh { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+.oh h1 { font-size: 2rem; margin: .5rem 0; }
+.oh-lead { font-size: 1.05rem; color: var(--text); opacity: .9; }
+.oh-go { display: block; width: 100%; margin: 1.25rem 0 .5rem; padding: 1.1rem; font: 700 1.25rem var(--head); color: #011030; background: var(--cyan, #00e5f5); border: 0; border-radius: .9rem; cursor: pointer; }
+.oh-go:disabled { opacity: .6; cursor: default; }
+.oh-status { min-height: 1.4em; color: var(--muted); }
+.oh-top { margin: 1rem 0; padding: 1.1rem 1.2rem; border: 1px solid rgba(0,229,245,.35); border-radius: 1rem; background: var(--panel, #081734); }
+.oh-top h2 { margin: 0 0 .25rem; font-size: 1.5rem; }
+.oh-top .oh-sub { color: var(--muted); margin: 0 0 .75rem; }
+.oh-dir { display: flex; align-items: center; gap: .9rem; margin: .5rem 0 1rem; }
+.oh-arrow { width: 3.4rem; height: 3.4rem; border-radius: 50%; border: 2px solid rgba(0,229,245,.5); display: grid; place-items: center; font-size: 1.6rem; color: var(--cyan, #00e5f5); flex: none; }
+.oh-arrow span { display: inline-block; }
+.oh-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; margin: .5rem 0 1rem; }
+.oh-stats div { background: rgba(255,255,255,.04); border-radius: .6rem; padding: .5rem .6rem; }
+.oh-stats dt { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.oh-stats dd { margin: .15rem 0 0; font: 700 1.05rem var(--mono); white-space: nowrap; }
+@media (max-width: 420px) { .oh-stats dd { font-size: 0.9rem; } }
+.oh-btns { display: flex; flex-wrap: wrap; gap: .6rem; }
+.oh-btns a, .oh-btns button { font: 600 .95rem var(--sans); padding: .6rem .9rem; border-radius: .6rem; border: 1px solid rgba(255,255,255,.18); color: var(--text); background: rgba(255,255,255,.05); text-decoration: none; cursor: pointer; }
+.oh-btns .primary { background: #f2c94c; color: #1a1400; border-color: #f2c94c; }
+.oh-more { list-style: none; padding: 0; margin: 0; }
+.oh-more li { display: flex; justify-content: space-between; gap: .75rem; padding: .7rem 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+.oh-more b { font-family: var(--mono); }
+.oh-more small { color: var(--muted); display: block; }

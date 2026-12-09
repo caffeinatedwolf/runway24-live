@@ -65,6 +65,7 @@
             <div><b>${esc(s.name)}</b>${s.official ? ' <span class="g-tag">official</span>' : ""} <span class="g-ends">${esc(s.ends.join(" · "))}</span></div>
             <p>${esc(s.sees)}</p>
             <p class="muted">Best time: ${esc(s.best)} · <a href="https://www.openstreetmap.org/?mlat=${s.lat}&mlon=${s.lon}#map=17/${s.lat}/${s.lon}" target="_blank" rel="noopener">Map</a></p>
+            ${window.R24_LIGHT ? (() => { const w = window.R24_LIGHT.windows(s, window.R24_LIGHT.target(ap, s.ends[0]), ap.tz); return `<p class="g-light">☀️ Sun behind you today (facing incoming planes): <b>${esc(w.text)}</b> <span class="muted">(${esc(w.nowText.toLowerCase())})</span></p>`; })() : ""}
           </li>`).join("")}</ul>
           <p class="g-note">Which spot works depends on the runway in use. The live map shows it, and the spots light up when they're the right ones. Respect fences, parking rules and the airport's own spotting rules.</p>`
           : `<p class="muted">We haven't mapped spotting spots here yet. The live map still shows which runway is in use right now.</p>`}
