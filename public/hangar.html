@@ -77,6 +77,12 @@
         <div class="bd-row"><select id="cs-word" aria-label="Word"></select><select id="cs-num" aria-label="Number"></select><button type="button" id="cs-save">Save</button><button type="button" id="cs-clear" class="link" hidden>Remove</button></div>
       </section>
 
+      <section class="callsign-card news-card" id="news">
+        <header><h2>Send me news</h2><small>Occasional emails when we add something good. A few times a year at most.</small></header>
+        <label class="news-tick"><input type="checkbox" id="news-on"> Yes, email me Runway 24 Live news</label>
+        <p class="fine">You can untick this any time, and every news email has a link to stop them. Aircraft alerts are separate. See <a href="/new">what's new</a>.</p>
+      </section>
+
       <section class="callsign-card founder-add" id="founder-add" hidden>
         <header><h2>Add a sighting by hand <span class="plus-pill" id="fa-pill">FOUNDER</span></h2><small id="fa-note">Only you see this. For planes our recorder missed.</small></header>
         <div class="fa-grid">
@@ -157,5 +163,6 @@
   <script type="module" src="/hangar.js"></script>
   <script src="/squawk-dot.js" defer></script>
   <script src="/track.js" defer></script>
+  <script src="/whatsnew.js" defer></script>
 </body>
 </html>

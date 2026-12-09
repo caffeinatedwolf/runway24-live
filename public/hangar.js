@@ -120,6 +120,7 @@ async function render() {
   $("level-n").textContent = h.level;
   $("level-title").textContent = h.user.founder ? "★ Founder" : h.title;
   renderCallsign(h);
+  renderNews(h);
   renderFounderAdd(h);
   rememberMe({ name: String(h.user.name || "").trim().split(/\s+/)[0], rank: h.title, founder: !!h.user.founder });
   const span = h.nextLevelAt - h.levelFrom;
@@ -356,3 +357,15 @@ function renderFounderAdd(h) {
   await render();
   renderMyShorts();
 })();
+
+// ---------- "Send me news": opt-in only, off by default ----------
+function renderNews(h) {
+  const box = $("news-on"); if (!box) return;
+  box.checked = !!h.user.news;
+  if (box.dataset.wired) return; box.dataset.wired = "1";
+  box.addEventListener("change", async () => {
+    const r = await api("/api/hangar/news", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ on: box.checked }) });
+    if (r.ok) toast(r.data.news ? "📬 You'll get our news. Untick any time." : "No news emails. You can tick it again any time.");
+    else { box.checked = !box.checked; toast(r.data.error || "Couldn't save that. Try again.", true); }
+  });
+}

@@ -1802,3 +1802,12 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden && state.mode === "live") pollLive(); });
   requestAnimationFrame(tick);
 })();
+
+// Keep the Satellite/Map switch just below the legend, however many lines the legend wraps to on a phone
+(() => {
+  const lg = document.querySelector(".legend"), bm = document.getElementById("basemap");
+  if (!lg || !bm) return;
+  const place = () => { bm.style.top = `${lg.offsetTop + lg.offsetHeight + 6}px`; };
+  place(); addEventListener("resize", place);
+  if (window.ResizeObserver) new ResizeObserver(place).observe(lg);
+})();

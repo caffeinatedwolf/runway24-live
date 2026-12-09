@@ -447,3 +447,17 @@ body.apb-open { overflow: hidden; }
 .panel.iss .iss-sub { font-weight: 500; color: var(--muted); font-size: 0.75rem; }
 .panel.iss p { margin: 6px 0; font-size: 0.8125rem; }
 .iss-vis { color: #f2c94c; }
+
+/* What's new (9 Dec 2026) */
+.whatsnew { position: relative; margin: 0.5rem 0.75rem; padding: 0.6rem 2.4rem 0.6rem 0.9rem; font-size: 0.875rem; line-height: 1.45; color: var(--text, #e8f0ff); background: rgba(0,229,245,.08); border: 1px solid rgba(0,229,245,.4); border-radius: 0.6rem; }
+.whatsnew a { color: #00e5f5; }
+.whatsnew .wn-more { font-weight: 700; white-space: nowrap; }
+.whatsnew .wn-x { position: absolute; top: 0.3rem; right: 0.4rem; width: 1.9rem; height: 1.9rem; border: 0; background: none; color: inherit; font-size: 1.25rem; cursor: pointer; }
+.new-page .new-date { margin: 2rem 0 0.5rem; font: 700 0.875rem var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.new-item { padding: 1rem 0; border-top: 1px solid rgba(255,255,255,.08); }
+.new-item h3 { margin: 0 0 0.35rem; font-size: 1.15rem; }
+.new-item p { margin: 0 0 0.5rem; }
+.new-go { color: #00e5f5; font-weight: 700; }
+.new-news { margin-top: 2rem; padding: 1rem 1.2rem; border: 1px solid rgba(242,201,76,.45); border-radius: 1rem; background: rgba(242,201,76,.06); }
+.new-news h2 { margin: 0 0 0.35rem; font-size: 1.2rem; }
+.new-news a { color: #f2c94c; }

@@ -54,12 +54,12 @@ export default async (req: Request, context: Context) => {
     // the founder's account (FOUNDER_EMAILS, else ADMIN_EMAILS) shows "★ Founder" instead of a rank
     const founders = (Netlify.env.get("FOUNDER_EMAILS") || Netlify.env.get("ADMIN_EMAILS") || "").toLowerCase().split(",").map((x) => x.trim())
     const isFounder = founders.includes(user.email.toLowerCase())
-    const [cs] = await db().sql<any>`SELECT callsign FROM users WHERE id = ${user.id}`
+    const [cs] = await db().sql<any>`SELECT callsign, news_opt_in FROM users WHERE id = ${user.id}`
     // hand-logged sightings are shown but never scored (points, badges, collections, level)
     const scored = sightings.filter((x: any) => !x.manual)
     const plus = await plusOf(user)
     const manualLeft = plus.active && !isFounder ? Math.max(0, MANUAL_PER_MONTH - (await manualThisMonth(user.id))) : null
-    return json({ user: { name: user.name || user.email.split("@")[0], email: user.email, founder: isFounder, callsign: isFounder ? FOUNDER_CALLSIGN : cs?.callsign || null },
+    return json({ user: { name: user.name || user.email.split("@")[0], email: user.email, founder: isFounder, callsign: isFounder ? FOUNDER_CALLSIGN : cs?.callsign || null, news: !!cs?.news_opt_in },
       plusActive: plus.active, manualLeft, manualPerMonth: MANUAL_PER_MONTH, sightings, santa, ...(await buildHangar(scored, { santaYears: santa.years })) })
   }
 
@@ -81,6 +81,15 @@ export default async (req: Request, context: Context) => {
       catch { return json({ error: `${cs} was just taken. Try another number.`, taken: true }, 409) }
       return json({ ok: true, callsign: cs })
     }
+  }
+
+  // "Send me news": the member's own choice, recorded with the time they made it
+  if (section === "news" && req.method === "POST") {
+    let body: any = {}
+    try { body = await req.json() } catch {}
+    const on = body.on === true
+    await db().sql`UPDATE users SET news_opt_in = ${on}, news_opt_at = NOW() WHERE id = ${user.id}`
+    return json({ ok: true, news: on })
   }
 
   if (section === "santa" && req.method === "POST") {

@@ -21,6 +21,11 @@
 
 # What just flew over me? runway24.live/overhead
 [[redirects]]
+  from = "/new"
+  to = "/new.html"
+  status = 200
+
+[[redirects]]
   from = "/overhead"
   to = "/overhead.html"
   status = 200
