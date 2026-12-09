@@ -488,3 +488,4 @@ body.apb-open { overflow: hidden; }
   .top .daily-link { overflow: visible; }
   .top .daily-link, .top .wrapped-link, .top .hangar-link { font-size: 0.8125rem !important; }
 }
+@media (max-width: 600px) { .top .me-rank { display: none; } } /* "★ Dave", not "★ Founder Dave", on phones; the rank shows in My Hangar */
