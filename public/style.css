@@ -467,8 +467,8 @@ body.apb-open { overflow: hidden; }
 .iss-saw:disabled { opacity: .7; }
 .iss-msg { font-size: 0.75rem; color: var(--muted); }
 .iss-msg a { color: #00e5f5; }
-/* Phone header, tidied 9 Dec 2026: logo + airport on row 1, Live/replay + Overhead on row 2,
-   Squawk + My Hangar as two equal buttons on row 3. No more ragged gaps. */
+/* Phone header, tidied 9 Dec 2026: logo + airport on row 1, Live / 24 h replay full width on row 2,
+   Overhead, Squawk and My Hangar as three equal buttons on row 3. */
 @media (max-width: 600px) {
   .top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; }
   .top > * { margin-left: 0 !important; }
@@ -477,9 +477,14 @@ body.apb-open { overflow: hidden; }
   .top .airports { order: 2; flex: 1 1 calc(100% - 140px); min-width: 0; display: flex; justify-content: flex-end; }
   .top .ap-current { max-width: 100%; min-width: 0; padding: 6px 10px; }
   .top .ap-current span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .top .modes { order: 3; flex: 0 0 auto; }
-  .top .oh-link { order: 4; margin-left: auto !important; }
+  .top .modes { order: 3; flex: 1 1 100%; display: flex; }
+  .top .modes .mode { flex: 1 1 0; }
   .top .clock { display: none; }
-  .top .daily-link:not(.oh-link), .top .wrapped-link, .top .hangar-link { order: 5; flex: 1 1 calc(50% - 4px); justify-content: center; text-align: center; }
-  .top .daily-link:not(.oh-link) small { display: none; }
+  .top .daily-link, .top .wrapped-link, .top .hangar-link { order: 5; flex: 1 1 0; min-width: 0; justify-content: center; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 4px; padding-right: 4px; font-size: 0.8125rem; }
+  .top .oh-link { order: 4; }
+  .top .daily-link small { display: none; }
+}
+@media (max-width: 600px) {
+  .top .daily-link { overflow: visible; }
+  .top .daily-link, .top .wrapped-link, .top .hangar-link { font-size: 0.8125rem !important; }
 }
