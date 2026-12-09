@@ -6,7 +6,8 @@
     "@netlify/blobs": "^10.0.0",
     "@netlify/database": "^2.0.4",
     "@netlify/functions": "^5.0.0",
-    "@netlify/identity": "^2.0.1"
+    "@netlify/identity": "^2.0.1",
+    "satellite.js": "^5.0.0"
   },
   "devDependencies": {
     "@netlify/database-dev": "^1.0.2"

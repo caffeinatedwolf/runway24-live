@@ -61,7 +61,7 @@ const FLEETS: { id: string; name: string; airline: string; regPrefix?: string }[
 export const rankFor = (level: number) =>
   level >= 18 ? "Legend" : level >= 12 ? "Chief Pilot" : level >= 8 ? "Senior Captain" : level >= 5 ? "Captain" : level >= 3 ? "First Officer" : "Cadet"
 
-export async function buildHangar(sightings: Sighting[], extra: { santaYears?: number[] } = {}) {
+export async function buildHangar(sightings: Sighting[], extra: { santaYears?: number[]; issAirports?: string[] } = {}) {
   const frames = new Set(sightings.map((s) => s.hex))
   const types = new Set(sightings.map((s) => s.type).filter(Boolean))
   const airlines = new Set(sightings.map((s) => s.airline).filter(Boolean))
@@ -122,6 +122,8 @@ export async function buildHangar(sightings: Sighting[], extra: { santaYears?: n
     { id: "owl", name: "Night owl", desc: "A sighting between 10 pm and 5 am", got: sightings.some((s) => { const h = nzHour(s.seen_at); return h >= 22 || h < 5 }) },
     // Christmas Eve only: tap "I saw him!" on SANTA1's card during his pass over one of our airports
     { id: "santa", name: "Santa spotter", desc: "Saw SANTA1 on Christmas Eve", got: (extra.santaYears || []).length > 0 },
+    // tap "I saw it" on the live map's Space Station card during a visible pass (checked against the orbit)
+    { id: "iss", name: "Space station spotter", desc: (extra.issAirports || []).length > 1 ? `Saw the ISS from ${extra.issAirports!.length} airports: ${extra.issAirports!.join(", ")}` : (extra.issAirports || []).length ? `Saw the ISS pass over ${extra.issAirports![0]}` : "See the ISS pass over an airport", got: (extra.issAirports || []).length > 0 },
   ]
 
   const rarest = [...bestByHex.values()].sort((a, b) => b.rarity - a.rarity)[0] || null

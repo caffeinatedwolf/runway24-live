@@ -1,5 +1,6 @@
 import type { Config, Context } from "@netlify/functions"
 import { getStore } from "@netlify/blobs"
+import { visiblePassNow } from "../lib/iss.mts"
 import { currentUser, db } from "../lib/auth.mts"
 import { AIRPORTS } from "../lib/airports.mts"
 import { airlineOf, buildHangar, scoreAt, verifySighting } from "../lib/hangar.mts"
@@ -17,6 +18,7 @@ import { plusOf } from "../lib/plus.mts"
 // POST   /api/hangar/manual             (Plus and founder) {airport, reg, type, callsign?, t, military?} -> log a sighting by hand
 const photos = () => getStore({ name: "photos" })
 const santaStore = () => getStore({ name: "santa", consistency: "strong" })
+const issStore = () => getStore({ name: "iss-seen", consistency: "strong" })
 // SANTA1 passes each airport from 23:45 on 24 Dec to 00:15 on 25 Dec, local time (public/santa.js);
 // sightings are open from 23:40 to 00:30 to allow for slow phones. SANTA_TEST=1 opens it any time.
 function santaOpen(tz: string) {
@@ -51,6 +53,7 @@ export default async (req: Request, context: Context) => {
     // A blank callsign reached us as "@@@@@@@@" before 3 Dec 2026: show those by registration instead
     for (const s of sightings) if (s.callsign && !s.callsign.replace(/@/g, "").trim()) s.callsign = null
     const santa = ((await santaStore().get(`u/${user.id}`, { type: "json" })) as { years: number[] } | null) || { years: [] }
+    const iss = ((await issStore().get(`u/${user.id}`, { type: "json" })) as { airports: Record<string, string> } | null) || { airports: {} }
     // the founder's account (FOUNDER_EMAILS, else ADMIN_EMAILS) shows "★ Founder" instead of a rank
     const founders = (Netlify.env.get("FOUNDER_EMAILS") || Netlify.env.get("ADMIN_EMAILS") || "").toLowerCase().split(",").map((x) => x.trim())
     const isFounder = founders.includes(user.email.toLowerCase())
@@ -60,7 +63,7 @@ export default async (req: Request, context: Context) => {
     const plus = await plusOf(user)
     const manualLeft = plus.active && !isFounder ? Math.max(0, MANUAL_PER_MONTH - (await manualThisMonth(user.id))) : null
     return json({ user: { name: user.name || user.email.split("@")[0], email: user.email, founder: isFounder, callsign: isFounder ? FOUNDER_CALLSIGN : cs?.callsign || null, news: !!cs?.news_opt_in },
-      plusActive: plus.active, manualLeft, manualPerMonth: MANUAL_PER_MONTH, sightings, santa, ...(await buildHangar(scored, { santaYears: santa.years })) })
+      plusActive: plus.active, manualLeft, manualPerMonth: MANUAL_PER_MONTH, sightings, santa, iss, ...(await buildHangar(scored, { santaYears: santa.years, issAirports: Object.keys(iss.airports) })) })
   }
 
   if (section === "callsign") {
@@ -90,6 +93,22 @@ export default async (req: Request, context: Context) => {
     const on = body.on === true
     await db().sql`UPDATE users SET news_opt_in = ${on}, news_opt_at = NOW() WHERE id = ${user.id}`
     return json({ ok: true, news: on })
+  }
+
+  // Space Station badge: only during a visible pass over that airport, worked out from the orbit, not the phone
+  if (section === "iss" && req.method === "POST") {
+    let body: any = {}
+    try { body = await req.json() } catch {}
+    const ap = AIRPORTS[String(body.airport || "").toUpperCase()]
+    if (!ap) return json({ error: "Unknown airport." }, 400)
+    let ok = false
+    try { ok = await visiblePassNow(ap) } catch { return json({ error: "Couldn't check the orbit just now. Try again in a minute." }, 503) }
+    if (!ok) return json({ error: `The Space Station isn't visibly passing over ${ap.name} right now. Check the card for the next pass you can see.` }, 422)
+    const key = `u/${user.id}`
+    const have = ((await issStore().get(key, { type: "json" })) as { airports: Record<string, string> } | null) || { airports: {} }
+    const already = !!have.airports[ap.code]
+    if (!already) { have.airports[ap.code] = new Date().toISOString(); await issStore().setJSON(key, have) }
+    return json({ ok: true, already, badge: "iss", airports: Object.keys(have.airports) })
   }
 
   if (section === "santa" && req.method === "POST") {

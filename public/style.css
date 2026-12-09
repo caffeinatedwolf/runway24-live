@@ -462,3 +462,8 @@ body.apb-open { overflow: hidden; }
 .new-news h2 { margin: 0 0 0.35rem; font-size: 1.2rem; }
 .new-news a { color: #f2c94c; }
 .listen-voice { max-width: 11rem; font-size: 0.75rem; background: #010c24; color: var(--text, #e8f0ff); border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; }
+.iss-act { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.iss-saw { background: #f2c94c; color: #011030; border: 0; border-radius: 6px; padding: 6px 12px; font-weight: 700; cursor: pointer; }
+.iss-saw:disabled { opacity: .7; }
+.iss-msg { font-size: 0.75rem; color: var(--muted); }
+.iss-msg a { color: #00e5f5; }

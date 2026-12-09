@@ -9,9 +9,10 @@ function rememberMe(part) {
   try { const old = JSON.parse(localStorage.getItem("r24-me") || "{}"); localStorage.setItem("r24-me", JSON.stringify({ ...old, ...part, at: Date.now() })); } catch {}
 }
 const BADGE_ART = Object.fromEntries(["first", "ten", "fifty", "hundred", "heavy", "rare", "vrare", "unicorn", "brass", "paint", "photo", "twocity", "owl"].map((id) => [id, `/badges/${id}.svg`]));
+BADGE_ART.iss = "/badges/iss.svg"; // Dave's drawing, 9 Dec 2026
 BADGE_ART.santa = "/santa/portrait.svg"; // Dave's drawings, 5 Dec 2026
 const badgeIcon = (id) => (BADGE_ART[id] ? `<img src="${BADGE_ART[id]}" alt="" width="32" height="32">` : BADGE_ICONS[id] || "🏅");
-const BADGE_ICONS = { santa: "🎅", first: "🛬", ten: "🔟", fifty: "🎯", hundred: "💯", heavy: "🐋", rare: "💎", vrare: "🔮", unicorn: "🦄", brass: "🎖️", paint: "🎨", photo: "📸", twocity: "🗺️", owl: "🦉" };
+const BADGE_ICONS = { iss: "🛰", santa: "🎅", first: "🛬", ten: "🔟", fifty: "🎯", hundred: "💯", heavy: "🐋", rare: "💎", vrare: "🔮", unicorn: "🦄", brass: "🎖️", paint: "🎨", photo: "📸", twocity: "🗺️", owl: "🦉" };
 
 function toast(msg, err = false) {
   const t = $("toast");

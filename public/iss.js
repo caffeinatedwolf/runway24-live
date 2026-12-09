@@ -61,7 +61,12 @@
       if (!marker) marker = L.marker([l.lat, l.lon], { interactive: false, icon: L.divIcon({ className: "", html: '<div class="iss-pin">🛰<span>ISS</span></div>', iconSize: [60, 24], iconAnchor: [12, 12] }) }).addTo(map);
       marker.setLatLng([l.lat, l.lon]);
     } else if (marker) { marker.remove(); marker = null; }
-    $("iss-now").innerHTML = l.el > 0
+    const sunEl = window.R24_LIGHT ? window.R24_LIGHT.sun(now, ap.lat, ap.lon).el : 0;
+    const seeNow = l.el >= 10 && sunEl < -6 && sunlit(l.pos, now);
+    const btn = $("iss-saw");
+    if (seeNow && !btn) $("iss").insertAdjacentHTML("beforeend", '<p class="iss-act"><button type="button" id="iss-saw" class="iss-saw">🛰 I saw it!</button> <span id="iss-msg" class="iss-msg"></span></p>');
+    else if (!seeNow && btn && !btn.dataset.done) btn.parentNode.remove();
+    $("iss-now").innerHTML = seeNow ? `<b class="iss-vis">Look up now! ✨</b> ${Math.round(l.el)}° up in the ${compass(l.az)}, moving fast and steady, no blinking lights.` : l.el > 0
       ? `<b>Above the horizon now</b>: ${Math.round(l.el)}° up in the ${compass(l.az)}, ${Math.round(l.km)} km high.`
       : `Now over ${l.lat >= 0 ? Math.round(l.lat) + "°N" : Math.round(-l.lat) + "°S"}, ${l.lon >= 0 ? Math.round(l.lon) + "°E" : Math.round(-l.lon) + "°W"}, ${Math.round(l.km)} km up, at about 27,600 km/h.`;
   }
@@ -86,7 +91,20 @@
       setInterval(plan, 5 * 60e3);
     } catch {}
   }
-  document.addEventListener("r24:airport", (e) => { ap = e.detail; if (marker) { marker.remove(); marker = null; } if (rec) { plan(); render(); } });
+  // the Space Station badge for My Hangar: the server checks the pass really is happening over this airport
+  document.addEventListener("click", async (e) => {
+    if (!e.target.closest || !e.target.closest("#iss-saw")) return;
+    const b = $("iss-saw"), m = $("iss-msg");
+    b.disabled = true;
+    try {
+      const r = await fetch("/api/hangar/iss", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ airport: ap.code }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) { b.dataset.done = "1"; b.textContent = "🛰 Seen!"; m.textContent = j.already ? `Already in your hangar from ${ap.code}.` : "Space station spotter badge added to My Hangar."; }
+      else if (r.status === 401) { m.innerHTML = 'Sign in to <a href="/hangar.html">My Hangar</a> to collect the badge.'; b.disabled = false; }
+      else { m.textContent = j.error || "Couldn't save that. Try again."; b.disabled = false; }
+    } catch { m.textContent = "Couldn't save that. Try again."; b.disabled = false; }
+  });
+  document.addEventListener("r24:airport", (e) => { ap = e.detail; $("iss-saw")?.parentNode.remove(); if (marker) { marker.remove(); marker = null; } if (rec) { plan(); render(); } });
   ap = window.R24AIRPORT || null;
   start();
 })();
