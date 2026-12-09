@@ -489,3 +489,10 @@ body.apb-open { overflow: hidden; }
   .top .daily-link, .top .wrapped-link, .top .hangar-link { font-size: 0.8125rem !important; }
 }
 @media (max-width: 600px) { .top .me-rank { display: none; } } /* "★ Dave", not "★ Founder Dave", on phones; the rank shows in My Hangar */
+
+/* Map key folds away on phones (9 Dec 2026): just "Key" and Listen until opened */
+.legend-key { display: none; background: none; border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 2px 8px; font: inherit; cursor: pointer; }
+@media (max-width: 600px) {
+  .legend-key { display: inline-flex; }
+  .legend.folded > :not(.legend-key):not(.listen-tog):not(.listen-voice) { display: none; }
+}

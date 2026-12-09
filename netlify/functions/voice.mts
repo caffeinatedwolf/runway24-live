@@ -14,12 +14,13 @@ const DAILY_NEW = () => Number(Netlify.env.get("VOICE_DAILY_NEW") || 250)
 const VOICE = () => Netlify.env.get("VOICE_NAME") || "en-NZ-MollyNeural"
 const REGION = () => Netlify.env.get("AZURE_SPEECH_REGION") || "australiaeast"
 
-const SAFE = /^[A-Za-z0-9 ,.'&()\/-]{3,140}$/
+const SAFE = /^[A-Za-z0-9 ,.'&()\/!-]{3,140}$/
 const SHAPES = [
   / just landed( on runway [a-z ]+)?\.$/,
   / is taking off( from runway [a-z ]+)?\.$/,
   /^Listening at [A-Za-z .'()\/-]+\. We'll tell you about every landing and take-off\.$/,
   /^This is how I'll sound\.$/,
+  /^The Space Station is passing over now\. Look up to the (north|north-east|east|south-east|south|south-west|west|north-west)!$/,
 ]
 const allowed = (t: string) => SAFE.test(t) && SHAPES.some((r) => r.test(t))
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/'/g, "&apos;")

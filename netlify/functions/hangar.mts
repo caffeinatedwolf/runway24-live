@@ -102,7 +102,10 @@ export default async (req: Request, context: Context) => {
     const ap = AIRPORTS[String(body.airport || "").toUpperCase()]
     if (!ap) return json({ error: "Unknown airport." }, 400)
     let ok = false
-    try { ok = await visiblePassNow(ap) } catch { return json({ error: "Couldn't check the orbit just now. Try again in a minute." }, 503) }
+    // "at": when a signed-out visitor tapped it (kept on their device, claimed after sign-in), up to 2 hours ago
+    const at = Number(body.at), now = Date.now()
+    const when = Number.isFinite(at) && at <= now && now - at <= 2 * 3600e3 ? new Date(at) : new Date(now)
+    try { ok = await visiblePassNow(ap, when) } catch { return json({ error: "Couldn't check the orbit just now. Try again in a minute." }, 503) }
     if (!ok) return json({ error: `The Space Station isn't visibly passing over ${ap.name} right now. Check the card for the next pass you can see.` }, 422)
     const key = `u/${user.id}`
     const have = ((await issStore().get(key, { type: "json" })) as { airports: Record<string, string> } | null) || { airports: {} }

@@ -1229,6 +1229,7 @@
       deviceSay(t, done);
     }
   }
+  window.R24_SAY = (t) => { if (listenOn) say(t); };
   function deviceSay(t, done) {
       if (!("speechSynthesis" in window)) return done();
       const u = new SpeechSynthesisUtterance(t);
@@ -1866,4 +1867,13 @@
   const place = () => { bm.style.top = `${lg.offsetTop + lg.offsetHeight + 6}px`; };
   place(); addEventListener("resize", place);
   if (window.ResizeObserver) new ResizeObserver(place).observe(lg);
+})();
+
+// Map key: folded on phones so the map gets the room; the Listen switch stays out
+(() => {
+  const lg = document.querySelector(".legend"), btn = lg && lg.querySelector(".legend-key");
+  if (!btn) return;
+  const set = (open) => { lg.classList.toggle("folded", !open); btn.setAttribute("aria-expanded", String(open)); btn.textContent = open ? "Key ▴" : "Key ▾"; };
+  set(!matchMedia("(max-width: 600px)").matches);
+  btn.addEventListener("click", () => set(lg.classList.contains("folded")));
 })();

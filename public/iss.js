@@ -4,7 +4,8 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const rad = Math.PI / 180, RE = 6371;
-  let rec = null, ap = null, marker = null, timer = null;
+  let rec = null, ap = null, marker = null, timer = null, wasSeen = false;
+  const WORDS = { N: "north", NE: "north-east", E: "east", SE: "south-east", S: "south", SW: "south-west", W: "west", NW: "north-west" };
   const compass = (b) => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(b / 45) % 8];
 
   // rough sun direction in the same frame as the satellite's position (good to a degree; enough for shadow)
@@ -63,6 +64,8 @@
     } else if (marker) { marker.remove(); marker = null; }
     const sunEl = window.R24_LIGHT ? window.R24_LIGHT.sun(now, ap.lat, ap.lon).el : 0;
     const seeNow = l.el >= 10 && sunEl < -6 && sunlit(l.pos, now);
+    if (seeNow && !wasSeen && window.R24_SAY) window.R24_SAY(`The Space Station is passing over now. Look up to the ${WORDS[compass(l.az)]}!`);
+    wasSeen = seeNow;
     const btn = $("iss-saw");
     if (seeNow && !btn) $("iss").insertAdjacentHTML("beforeend", '<p class="iss-act"><button type="button" id="iss-saw" class="iss-saw">🛰 I saw it!</button> <span id="iss-msg" class="iss-msg"></span></p>');
     else if (!seeNow && btn && !btn.dataset.done) btn.parentNode.remove();
@@ -100,11 +103,14 @@
       const r = await fetch("/api/hangar/iss", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ airport: ap.code }) });
       const j = await r.json().catch(() => ({}));
       if (r.ok) { b.dataset.done = "1"; b.textContent = "🛰 Seen!"; m.textContent = j.already ? `Already in your hangar from ${ap.code}.` : "Space station spotter badge added to My Hangar."; }
-      else if (r.status === 401) { m.innerHTML = 'Sign in to <a href="/hangar.html">My Hangar</a> to collect the badge.'; b.disabled = false; }
+      else if (r.status === 401) {
+        try { localStorage.setItem("r24-iss-claim", JSON.stringify({ airport: ap.code, at: Date.now() })); } catch {}
+        m.innerHTML = 'Saved! <a href="/hangar.html">Sign in to My Hangar</a> within 2 hours and the badge will be waiting.'; b.dataset.done = "1";
+      }
       else { m.textContent = j.error || "Couldn't save that. Try again."; b.disabled = false; }
     } catch { m.textContent = "Couldn't save that. Try again."; b.disabled = false; }
   });
-  document.addEventListener("r24:airport", (e) => { ap = e.detail; $("iss-saw")?.parentNode.remove(); if (marker) { marker.remove(); marker = null; } if (rec) { plan(); render(); } });
+  document.addEventListener("r24:airport", (e) => { ap = e.detail; wasSeen = false; $("iss-saw")?.parentNode.remove(); if (marker) { marker.remove(); marker = null; } if (rec) { plan(); render(); } });
   ap = window.R24AIRPORT || null;
   start();
 })();
