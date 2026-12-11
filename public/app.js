@@ -518,6 +518,7 @@
   try { spotsWanted = localStorage.getItem("r24-spots") === "1"; } catch {}
   if (spotsWanted) spotLayer.addTo(map);
   if ($("spots-toggle")) $("spots-toggle").checked = spotsWanted;
+  try { if ($("spots-hint") && localStorage.getItem("r24-spots") === null) $("spots-hint").hidden = false; } catch {}
   const trailLayer = L.layerGroup().addTo(map);
   const flightLayer = L.layerGroup().addTo(map);
   const planeLayer = L.layerGroup().addTo(map);
@@ -592,6 +593,7 @@
   $("spots-toggle").addEventListener("change", (e) => {
     e.target.checked ? map.addLayer(spotLayer) : map.removeLayer(spotLayer);
     try { localStorage.setItem("r24-spots", e.target.checked ? "1" : "0"); } catch {}
+    if ($("spots-hint")) $("spots-hint").hidden = true;
   });
 
   // ---------- plane markers ----------
@@ -704,6 +706,14 @@
     const p = fetch(`https://api.adsbdb.com/v0/callsign/${encodeURIComponent(cs)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => j?.response?.flightroute || null)
+      .then(async (fr) => {
+        // our own landing records can correct a wrong published destination (ANZ240 is listed SYD-WLG, lands CHC)
+        const d = fr?.destination?.iata_code;
+        if (!d || !AIRPORTS[d]) return fr;
+        const c = await fetch(`/api/route-check/${encodeURIComponent(cs)}?dest=${d}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        if (!c?.landsAt || !AIRPORTS[c.landsAt]) return fr;
+        return { ...fr, destination: { ...fr.destination, iata_code: c.landsAt, icao_code: null, municipality: AIRPORTS[c.landsAt].name, name: AIRPORTS[c.landsAt].name }, learned: d };
+      })
       .catch(() => null);
     routeCache.set(cs, p);
     return p;
@@ -925,8 +935,9 @@
         ${R24.SPECS?.[meta[0]] ? `<a href="/compare/${meta[0]}-vs-${R24.RIVAL[meta[0]] || "A320"}">Compare size</a>` : ""}
         ${meta[1] ? `<a href="https://www.jetphotos.com/registration/${encodeURIComponent(meta[1])}" target="_blank" rel="noopener">Photos of ${esc(meta[1])}</a>` : ""}
         <a href="https://globe.adsb.lol/?icao=${encodeURIComponent(sel.hex)}" target="_blank" rel="noopener">Full history</a>
+        <a href="#" id="fl-report" class="report-link">Report a problem</a>
       </div>
-      <p class="fine">${r?.inferred ? "No published route for this callsign, so we worked it out from where it took off and where it's descending to." : r?.corrected ? "This flight number covers more than one leg: departure taken from the flight's actual path." : "Route from adsbdb.com (scheduled route; may differ on the day)."}</p>`;
+      <p class="fine">${r?.inferred ? "No published route for this callsign, so we worked it out from where it took off and where it's descending to." : r?.learned ? `Destination from our own landing records (the published route says ${esc(r.learned)}).` : r?.corrected ? "This flight number covers more than one leg: departure taken from the flight's actual path." : "Route from adsbdb.com (scheduled route; may differ on the day)."}</p>`;
   }
   // "3.4 km from you, to the north-east" (straight-line, ground distance)
   function fromMe(d) {
@@ -954,6 +965,37 @@
 
   // "I saw it": add the selected plane to My Hangar (checked against our recordings server-side).
   $("flight").addEventListener("click", async (e) => {
+    // Share: a link that opens the map on this exact plane
+    if (e.target.closest("#flight-share")) {
+      const sel = state.selected; if (!sel) return;
+      const url = `${location.origin}/live?f=${encodeURIComponent(sel.hex)}#${state.airport.toLowerCase()}`;
+      const text = `${sel.cs || "This plane"} at ${AIRPORTS[state.airport]?.name || state.airport}, live on Runway 24 Live`;
+      window.r24t?.("feature", "share-flight");
+      try { if (navigator.share) { await navigator.share({ title: text, url }); return; } } catch { return; }
+      try { await navigator.clipboard.writeText(url); showNotice("Link copied: paste it anywhere to share this plane."); setTimeout(hideNotice, 3000); } catch { prompt("Copy this link:", url); }
+      return;
+    }
+    // Report a problem: an email to us with the flight's details already filled in
+    if (e.target.closest("#fl-report")) {
+      e.preventDefault();
+      const sel = state.selected; if (!sel) return;
+      const cur = state.live?.get?.(sel.hex);
+      const live = cur?.row, meta = cur?.meta || [];
+      const routeShown = $("flight").querySelector(".route")?.innerText.replace(/\s+/g, " ").trim() || "";
+      const lines = [
+        "What looks wrong?", "", "",
+        "---- details (please keep) ----",
+        `Flight: ${sel.cs || "?"}  ·  hex ${sel.hex}  ·  ${meta[0] || ""} ${meta[1] || ""}`,
+        `Airport: ${state.airport}  ·  ${new Date().toLocaleString("en-NZ", { timeZone: AIRPORTS[state.airport]?.tz })} local`,
+        routeShown ? `Route shown: ${routeShown}` : "",
+        live ? `Position: ${live[2]?.toFixed(3)}, ${live[3]?.toFixed(3)}  ·  ${live[4] ?? "ground"} ft  ·  ${live[5]} kt` : "",
+        `Page: ${location.href}`,
+        `Device: ${navigator.userAgent}`,
+      ].filter((l) => l !== null);
+      window.r24t?.("feature", "report-problem");
+      location.href = `mailto:runway24livehq@gmail.com?subject=${encodeURIComponent(`Problem with ${sel.cs || sel.hex} at ${state.airport}`)}&body=${encodeURIComponent(lines.join("\n"))}`;
+      return;
+    }
     // phones: the card starts compact; "More details" shows everything (and stays open for the next plane)
     if (e.target.closest("#fl-more")) {
       $("flight").classList.toggle("expanded");
@@ -1737,6 +1779,8 @@
     if (code !== state.airport) return;
     const a = radioData?.airports?.[code];
     $("radio").hidden = !a || !a.freqs.length;
+    // Live ATC button by the map key: hidden in New Zealand (LiveATC has no NZ feeds) and where we know no frequencies
+    if ($("atc-btn")) { $("atc-btn").hidden = !a?.icao || /^NZ/.test(a.icao) || !a.freqs?.length; if (a?.icao) $("atc-btn").href = `https://www.liveatc.net/search/?icao=${encodeURIComponent(a.icao)}`; }
     if (!a) return;
     const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
     $("radio-list").innerHTML = a.freqs.map((f) => `<li><span>${esc(f.role)}${f.name ? ` <i>· ${esc(f.name)}</i>` : ""}</span><b>${esc(f.mhz)}</b></li>`).join("");

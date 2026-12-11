@@ -503,3 +503,18 @@ body.apb-open { overflow: hidden; }
   .flight-tools { position: static; justify-content: flex-end; margin: -2px -4px 4px 0; }
   .flight-tools #flight-close { min-width: 44px; min-height: 36px; font-size: 1rem; color: var(--text); border-color: var(--text); }
 }
+
+/* Call-outs, Live ATC and the spots hint in the map key (12 Dec 2026) */
+.atc-btn { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid #00e5f5; border-radius: 6px; color: #00e5f5; font-size: 0.8125rem; text-decoration: none; white-space: nowrap; }
+.atc-btn[hidden] { display: none; }
+.spots-hint { font-size: 0.75rem; color: #f2c94c; }
+@media (max-width: 600px) { .legend.folded > .atc-btn:not([hidden]) { display: inline-flex !important; } }
+/* Phones: the flight card starts compact (route, height, speed, aircraft); "More details" opens the rest */
+@media (max-width: 860px) {
+  .flight:not(.expanded) .rarity, .flight:not(.expanded) .from-me,
+  .flight:not(.expanded) .stats-grid > div:nth-child(3), .flight:not(.expanded) .stats-grid > div:nth-child(4) { display: none; }
+  .flight:not(.expanded) .stats-grid { grid-template-columns: 1fr 1fr 2fr; }
+  .flight:not(.expanded) .stats-grid .wide { grid-column: auto; }
+  .flight:not(.expanded) .saw-it { display: inline-block; box-sizing: border-box; width: 56%; margin: 8px 2% 0 0; vertical-align: top; }
+  .flight:not(.expanded) .more-btn { display: inline-block !important; box-sizing: border-box; width: 40%; margin: 8px 0 0; vertical-align: top; padding-top: 10px; padding-bottom: 10px; }
+}

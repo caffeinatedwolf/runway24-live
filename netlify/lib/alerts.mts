@@ -1,4 +1,5 @@
 import { fetchNearby } from "./adsb.mts"
+import { landsInstead } from "./landed.mts"
 import { getStore } from "@netlify/blobs"
 import { AIRPORTS, type Airport } from "./airports.mts"
 // @ts-ignore plain JS module shared with the browser
@@ -323,7 +324,12 @@ export async function checkAlerts(statsByAirport: Record<string, any> = {}) {
       const dist = distNm(p.lat, p.lon, ap.lat, ap.lon)
       if (dist < 4 || p.gs < 80) continue
       // Is it coming here? Prefer the published route; otherwise it must be pointing at us and descending.
-      const route = await lookupRoute(p.cs)
+      let route = await lookupRoute(p.cs)
+      // our own landing records beat a wrong published route (ANZ240 "SYD-WLG" actually lands at CHC)
+      if (route?.dest?.iata) {
+        const instead = await landsInstead(p.cs, route.dest.iata).catch(() => null)
+        if (instead && AIRPORTS[instead]) route = { ...route, dest: { iata: instead, icao: AIRPORTS[instead].icao, city: AIRPORTS[instead].name } }
+      }
       const routeHere = route?.dest && (route.dest.iata === ap.code || route.dest.icao === ap.icao)
       // a flight number can cover several legs (NZ455 AKL-WLG-CHC); if the published route starts here,
       // this may be the earlier leg landing here, so don't rule it out: fall back to the pointing check

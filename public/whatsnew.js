@@ -6,7 +6,7 @@
   if (seen === NEW_ID) return;
   const box = document.createElement("aside");
   box.className = "whatsnew"; box.setAttribute("role", "status");
-  box.innerHTML = `<b>New:</b> 🛰 a Space Station spotter badge, 🔊 Listen in a Kiwi voice, <a href="/overhead">What flew over me?</a> and best light at spotting spots. <a class="wn-more" href="/new">See what's new →</a><button type="button" class="wn-x" aria-label="Close">×</button>`;
+  box.innerHTML = `<b>New:</b> 🛰 a Space Station spotter badge, 🗣 Call-outs in a Kiwi voice, 📻 Live ATC, <a href="/overhead">What flew over me?</a> and best light at spotting spots. <a class="wn-more" href="/new">See what's new →</a><button type="button" class="wn-x" aria-label="Close">×</button>`;
   const close = () => { box.remove(); try { localStorage.setItem(KEY, NEW_ID); } catch {} };
   box.querySelector(".wn-x").addEventListener("click", close);
   box.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => { try { localStorage.setItem(KEY, NEW_ID); } catch {} }));
