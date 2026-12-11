@@ -156,6 +156,29 @@
         { ends: ["05R", "23L"], a: [53.332001, -2.31066], b: [53.349098, -2.27499], hdg: 51 },
       ],
     },
+    SEA: {
+      code: "SEA", name: "Seattle", tz: "America/Los_Angeles", lat: 47.4479, lon: -122.3103, radiusNm: 10, zoom: 13,
+      runways: [
+        { ends: ["16L", "34R"], a: [47.463799, -122.307999], b: [47.431198, -122.307999], hdg: 180 },
+        { ends: ["16C", "34C"], a: [47.463799, -122.310997], b: [47.438, -122.310997], hdg: 180 },
+        { ends: ["16R", "34L"], a: [47.463799, -122.318001], b: [47.440498, -122.318001], hdg: 180 },
+      ],
+    },
+    LAS: {
+      code: "LAS", name: "Las Vegas", tz: "America/Los_Angeles", lat: 36.0834, lon: -115.1518, radiusNm: 10, zoom: 13,
+      runways: [
+        { ends: ["01L", "19R"], a: [36.075327, -115.170364], b: [36.099663, -115.156434], hdg: 25 },
+        { ends: ["01R", "19L"], a: [36.074167, -115.1675], b: [36.0985, -115.1535], hdg: 25 },
+        { ends: ["08L", "26R"], a: [36.076333, -115.171333], b: [36.076333, -115.121], hdg: 90 },
+        { ends: ["08R", "26L"], a: [36.073629, -115.161434], b: [36.0737, -115.125999], hdg: 90 },
+      ],
+    },
+    WSI: {
+      code: "WSI", name: "Western Sydney", tz: "Australia/Sydney", lat: -33.8835, lon: 150.7130, radiusNm: 10, zoom: 13,
+      runways: [
+        { ends: ["05", "23"], a: [-33.89057, 150.69862], b: [-33.87534, 150.72984], hdg: 60 },
+      ],
+    },
   };
 
   // Spotting locations live in spots.js (shared with the airport guides)

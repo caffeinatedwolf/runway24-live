@@ -335,7 +335,7 @@ function renderFounderAdd(h) {
     : `For planes our recorder missed. Marked ✍ "logged by hand": no points, and they don't count towards badges or collections. ${h.manualLeft} of ${h.manualPerMonth} left this month.`;
   $("fa-save").disabled = !h.user.founder && h.manualLeft <= 0;
   if ($("fa-airport").options.length) return;
-  const codes = ["AKL", "WLG", "PMR", "CHC", "SYD", "MEL", "BNE", "PER", "LAX", "SFO", "SAN", "BUR", "DEN", "DFW", "JFK", "ATL", "LHR", "MAN", "AMS"];
+  const codes = ["AKL", "WLG", "PMR", "CHC", "SYD", "MEL", "BNE", "PER", "LAX", "SFO", "SAN", "BUR", "DEN", "DFW", "JFK", "ATL", "LHR", "MAN", "AMS", "SEA", "LAS", "WSI"];
   $("fa-airport").innerHTML = codes.map((c) => `<option>${c}</option>`).join("");
   try { const last = localStorage.getItem("r24-last-airport"); if (last) $("fa-airport").value = last.toUpperCase(); } catch {}
   const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000);

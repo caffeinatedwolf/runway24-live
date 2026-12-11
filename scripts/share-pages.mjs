@@ -12,7 +12,7 @@ const start = src.indexOf("const AIRPORTS = {")
 const end = src.indexOf("\n  };", start)
 const AIRPORTS = vm.runInNewContext("(" + src.slice(start + "const AIRPORTS = ".length, end + 4).replace(/;\s*$/, "") + ")")
 
-const FULL = { LAX: "Los Angeles International", SFO: "San Francisco International", LHR: "London Heathrow Airport", AMS: "Amsterdam Airport Schiphol", SAN: "San Diego International Airport", BUR: "Hollywood Burbank Airport", DEN: "Denver International Airport", DFW: "Dallas Fort Worth International Airport", JFK: "New York JFK Airport", ATL: "Atlanta Hartsfield–Jackson Airport", MAN: "Manchester Airport" }
+const FULL = { LAX: "Los Angeles International", SFO: "San Francisco International", LHR: "London Heathrow Airport", AMS: "Amsterdam Airport Schiphol", SAN: "San Diego International Airport", BUR: "Hollywood Burbank Airport", DEN: "Denver International Airport", DFW: "Dallas Fort Worth International Airport", JFK: "New York JFK Airport", ATL: "Atlanta Hartsfield–Jackson Airport", MAN: "Manchester Airport", SEA: "Seattle–Tacoma International Airport", LAS: "Harry Reid International Airport, Las Vegas", WSI: "Western Sydney International (Nancy-Bird Walton) Airport" }
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")
 const index = readFileSync(`${root}public/live.html`, "utf8")
 

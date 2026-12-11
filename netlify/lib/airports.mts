@@ -142,6 +142,22 @@ export const AIRPORTS: Record<string, Airport> = {
     code: "MAN", elev: 257, icao: "EGCC", name: "Manchester", lat: 53.3494, lon: -2.2795, radiusNm: 15, tz: "Europe/London", zoom: 12,
     runways: [{ ends: ["05L", "23R"], bearing: 51 }, { ends: ["05R", "23L"], bearing: 51 }],
   },
+  SEA: {
+    code: "SEA", elev: 433, icao: "KSEA", name: "Seattle", lat: 47.4479, lon: -122.3103,
+    radiusNm: 10, // Boeing Field is 5 nm north, so its traffic shows too
+    tz: "America/Los_Angeles", zoom: 12,
+    runways: [{ ends: ["16L", "34R"], bearing: 180 }, { ends: ["16C", "34C"], bearing: 180 }, { ends: ["16R", "34L"], bearing: 180 }],
+  },
+  LAS: {
+    code: "LAS", elev: 2181, icao: "KLAS", name: "Las Vegas", lat: 36.0834, lon: -115.1518, radiusNm: 10, tz: "America/Los_Angeles", zoom: 12,
+    runways: [{ ends: ["01L", "19R"], bearing: 25 }, { ends: ["01R", "19L"], bearing: 25 }, { ends: ["08L", "26R"], bearing: 90 }, { ends: ["08R", "26L"], bearing: 90 }],
+  },
+  WSI: {
+    code: "WSI", elev: 262, icao: "YSWS", name: "Western Sydney", lat: -33.8835, lon: 150.7130,
+    radiusNm: 10, // Sydney (SYD) is 23 nm east and has its own page
+    tz: "Australia/Sydney", zoom: 12,
+    runways: [{ ends: ["05", "23"], bearing: 60 }],
+  },
 }
 
 export const ATTRIBUTION = "Flight data © adsb.lol contributors (ODbL)"

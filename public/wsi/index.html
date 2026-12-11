@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script>if(!location.hash)history.replaceState(null,"","/live"+location.search+"#wsi")</script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- share:start -->
+  <title>Western Sydney International (Nancy-Bird Walton) Airport live – every arrival and departure | Runway 24 Live</title>
+  <meta name="description" content="Watch planes at Western Sydney (WSI) live on the map, then replay the last 24 hours of arrivals and departures. Free to watch – built for plane spotters.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Runway 24 Live">
+  <meta property="og:title" content="Western Sydney International (Nancy-Bird Walton) Airport live – every arrival and departure | Runway 24 Live">
+  <meta property="og:description" content="Watch planes at Western Sydney (WSI) live on the map, then replay the last 24 hours of arrivals and departures. Free to watch – built for plane spotters.">
+  <meta property="og:url" content="https://runway24.live/wsi/">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- share:end -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" crossorigin="">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="theme-color" content="#010c24">
+  <meta property="og:image" content="https://runway24.live/og-image.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/a11y.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/" aria-label="runway24.live home"><img src="/logo.png" alt="runway24.live" width="146" height="36"></a>
+    <nav class="airports" id="airports" aria-label="Airport"></nav>
+    <div class="modes" role="tablist" aria-label="View">
+      <button class="mode on" data-mode="live" role="tab">Live</button>
+      <button class="mode" data-mode="replay" role="tab">24 h replay</button>
+    </div>
+    <div class="clock"><span id="clock-label">NZ time</span> <b id="clock">--:--</b></div>
+    <a class="daily-link oh-link" href="/overhead" title="What just flew over me?">✈ Overhead</a>
+    <a class="daily-link" href="/squawk" title="Squawk: the daily aviation quiz">Squawk <small>daily quiz</small></a>
+    <a class="wrapped-link" href="/wrapped.html">Wrapped</a>
+    <a class="hangar-link" href="/hangar.html" data-me>✈ My Hangar</a>
+  </header>
+
+  <main class="layout">
+    <section class="map-wrap">
+      <div id="map"></div>
+      <div class="legend">
+        <button type="button" class="legend-key" aria-expanded="false">Key ▾</button>
+        <span><i class="dot arr"></i>Arriving</span>
+        <span><i class="dot dep"></i>Departing</span>
+        <span><i class="dot oth"></i>Other / overflying</span>
+        <span><i class="dot gnd"></i>On the ground</span>
+        <label class="toggle"><input type="checkbox" id="labels" checked> Labels</label>
+        <label class="toggle"><input type="checkbox" id="spots-toggle" checked> Spotting spots</label>
+        <label class="toggle listen-tog" title="Speaks every landing and take-off out loud"><input type="checkbox" id="listen-toggle"> 🔊 Listen</label><select id="listen-voice" class="listen-voice" aria-label="Listen voice" hidden></select>
+        <label class="toggle lines-pick">Lines <select id="lines-pick" aria-label="Trail line thickness"><option value="thin">Thin</option><option value="normal">Normal</option><option value="bold">Bold</option></select></label>
+      </div>
+      <div class="basemap" id="basemap" role="group" aria-label="Map style">
+        <button data-base="sat">Satellite</button><button data-base="dark">Map</button><button data-then class="then-btn" title="Compare with historical aerial photos">Then &amp; Now</button>
+      </div>
+      <!-- Then & Now: historical LINZ aerial photo on the left of the divider, today on the right -->
+      <div class="then-years" id="then-years" hidden></div>
+      <div class="then-divider" id="then-divider" hidden><span class="then-lbl l" id="then-lbl"></span><span class="then-lbl r">Today</span><i aria-hidden="true">⟷</i></div>
+
+      <section class="flight" id="flight" hidden aria-live="polite">
+        <div class="flight-tools">
+          <button id="flight-fit" title="Show the whole flight">Whole flight</button>
+          <button id="flight-close" aria-label="Close">✕</button>
+        </div>
+        <div id="flight-body"></div>
+      </section>
+      <div class="notice" id="notice" hidden></div>
+
+      <div class="replay-bar" id="replay-bar" hidden>
+        <button class="play" id="play" aria-label="Play">▶</button>
+        <div class="timeline">
+          <canvas id="histo" height="34"></canvas>
+          <input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="Replay time">
+          <div class="ticks" id="ticks"></div>
+        </div>
+        <div class="replay-time"><b id="replay-time">--:--</b><span id="replay-day"></span></div>
+        <div class="speeds" id="speeds">
+          <button data-speed="60">60×</button>
+          <button data-speed="300" class="on">300×</button>
+          <button data-speed="900">900×</button>
+          <button data-speed="1800">1800×</button>
+          <button id="light-toggle" class="light on" title="Timelapse light trails">✦ Trails</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="panel filter-panel">
+        <div class="chips" id="filters" role="group" aria-label="Show aircraft">
+          <button data-f="all" class="on">All</button>
+          <button data-f="rare" class="rare-chip">✦ Rare</button>
+          <button data-f="wide">Widebodies</button>
+          <button data-f="jet">Jets</button>
+          <button data-f="prop">Turboprops</button>
+          <button data-f="light">Light</button>
+          <button data-f="heli">Helicopters</button>
+          <button data-f="mil">Military</button>
+        </div>
+        <input type="search" id="search" placeholder="Search type, airline, flight or rego (e.g. B789, ANZ, ZK-OKR)" aria-label="Search aircraft">
+      </div>
+      <div class="panel stats">
+        <div class="stat rwy"><span>Runway in use</span><b id="rwy">—</b></div>
+        <div class="stat"><span>Arrivals</span><b id="n-arr" class="c-arr">0</b></div>
+        <div class="stat"><span>Departures</span><b id="n-dep" class="c-dep">0</b></div>
+        <div class="stat"><span>In the air now</span><b id="n-air">0</b></div>
+      </div>
+      <p class="stats-note" id="stats-note">Last 24 hours</p>
+      <a class="guide-link" id="guide-link" href="/guide/akl/">Spotting guide: when to go, where to stand →</a>
+
+      <div class="panel wx" id="wx" hidden>
+        <h2>Weather now <span class="wx-flag" id="wx-flag" hidden></span><a class="h2-link" id="wx-raw-btn" href="#" role="button">METAR</a></h2>
+        <div class="wx-grid">
+          <div><span>Wind</span><b id="wx-wind">—</b></div>
+          <div><span id="wx-xw-lbl">Crosswind</span><b id="wx-xw">—</b></div>
+          <div><span>Visibility</span><b id="wx-vis">—</b></div>
+          <div><span>Cloud base</span><b id="wx-cloud">—</b></div>
+        </div>
+        <p class="wx-cat" id="wx-cat"></p>
+        <code class="wx-raw" id="wx-raw" hidden></code>
+      </div>
+
+      <div class="panel iss" id="iss" hidden>
+        <h2>Space station <small class="iss-sub">ISS</small></h2>
+        <p class="iss-now" id="iss-now"></p>
+        <p class="iss-next" id="iss-next"></p>
+        <p class="radio-note">Worked out from NORAD's public orbit data (via CelesTrak). It's only visible when the sky is dark and the station is still in sunlight, usually an hour or two after sunset or before sunrise.</p>
+      </div>
+
+      <div class="panel radio" id="radio" hidden>
+        <h2>Radio <a class="h2-link" id="radio-live" href="https://www.liveatc.net" target="_blank" rel="noopener">Listen on LiveATC</a></h2>
+        <ul class="radio-list" id="radio-list"></ul>
+        <p class="radio-note" id="radio-note">Frequencies from <a href="https://ourairports.com" target="_blank" rel="noopener">OurAirports</a>, a community list. Check official charts before relying on them.</p>
+      </div>
+
+      <div class="panel">
+        <h2>Go-arounds <a class="h2-link" href="/plus" id="ev-alert-link">Get alerts</a></h2>
+        <ul class="notable events" id="events"><li class="empty">Loading…</li></ul>
+      </div>
+
+      <div class="panel">
+        <h2>Rarest this week <a class="h2-link" href="/rarity.html">How scores work</a></h2>
+        <ul class="notable" id="notable"><li class="empty">Loading…</li></ul>
+      </div>
+
+      <div class="panel board-panel">
+        <h2>Movements</h2>
+        <table class="board">
+          <thead><tr><th>Time</th><th>Flight</th><th>Type</th><th></th><th>Rwy</th></tr></thead>
+          <tbody id="board"><tr><td colspan="5" class="empty">Waiting for the first movement…</td></tr></tbody>
+        </table>
+      </div>
+
+      <form class="panel alerts" id="alerts-form" novalidate>
+        <h2>Rare aircraft alerts</h2>
+        <p>Get an email before something special lands at <b id="alerts-ap-name">Auckland</b>, usually 30–90 minutes ahead.</p>
+        <p class="hp"><label>Company <input name="company" tabindex="-1" autocomplete="off"></label></p>
+        <input type="hidden" name="airport" id="alerts-airport" value="AKL">
+        <fieldset>
+          <label><input type="checkbox" name="rare" checked> Anything scoring 60+ on rarity</label>
+          <label><input type="checkbox" name="quad" checked> A380s, 747s &amp; other 4-engine jets</label>
+          <label><input type="checkbox" name="wide"> All widebodies (787, 777, A350, A330…)</label>
+          <label><input type="checkbox" name="mil" checked> Military aircraft</label>
+          <label class="custom">Anything else? <input name="custom" placeholder="Types, regos or airlines, e.g. CVLT, ZK-NZE, UAE"></label>
+        </fieldset>
+        <div class="row">
+          <input type="email" name="email" required placeholder="you@example.com" aria-label="Email" autocomplete="email">
+          <button type="submit">Alert me</button>
+        </div>
+        <p class="ok" id="alerts-ok" hidden></p>
+        <p class="fine">Free. Confirm by email; unsubscribe any time from any alert.</p>
+      </form>
+
+      <footer class="credits">
+        <span id="attribution">Flight data © <a href="https://adsb.lol" target="_blank" rel="noopener">adsb.lol</a> contributors (<a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">ODbL</a>)</span>
+        <span>Aircraft whose owners have opted out of public tracking are hidden.</span>
+        <span class="legal"><a href="/new">What's new</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="https://www.youtube.com/@runway24live" target="_blank" rel="noopener">YouTube</a> · <a href="https://www.facebook.com/runway24live" target="_blank" rel="noopener">Facebook</a> · <a href="https://www.instagram.com/runway24live" target="_blank" rel="noopener">Instagram</a></span>
+      </footer>
+    </aside>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js" crossorigin=""></script>
+  <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js" crossorigin=""></script>
+  <script src="/config.js"></script>
+  <script src="/season.js"></script>
+  <script src="/airlines.js"></script>
+  <script src="/spots.js"></script>
+  <script src="/sunlight.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js" defer></script>
+  <script src="/iss.js" defer></script>
+  <script src="/specs.js"></script>
+  <div class="apb" id="apb" hidden role="dialog" aria-modal="true" aria-labelledby="apb-title">
+    <div class="apb-in">
+      <div class="apb-head">
+        <div>
+          <h2 id="apb-title">Pick an airport</h2>
+          <p>Live traffic and a 24-hour replay at <b id="apb-count"></b> airports. Free to watch, no sign-up. Want more? <a href="/plus">Runway 24 Plus →</a></p>
+        </div>
+        <button type="button" class="apb-x" id="apb-close" aria-label="Close">✕</button>
+      </div>
+      <input type="search" id="apb-search" placeholder="Search airports, cities or countries" autocomplete="off" aria-label="Search airports">
+      <div class="apb-filters" id="apb-filters"></div>
+      <div class="apb-list" id="apb-list"></div>
+    </div>
+  </div>
+  <script src="/app.js"></script>
+  <script src="/me.js"></script>
+  <script src="/santa.js" defer></script>
+  <script src="/squawk-dot.js" defer></script>
+  <script src="/track.js" defer></script>
+  <script src="/whatsnew.js" defer></script>
+  <script src="/iss-claim.js" defer></script>
+</body>
+</html>
