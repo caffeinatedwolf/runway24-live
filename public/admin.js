@@ -91,6 +91,7 @@ function membersSection(list) {
   const rows = list.filter((m) => mFilter === "all" || m.status === mFilter);
   return `<div class="card c12">
     <div class="m-top"><div class="m-chips">${chips.map((c) => `<button class="m-chip${mFilter === c[0] ? " on" : ""}" data-f="${c[0]}">${c[1]} <b>${c[2]}</b></button>`).join("")}</div>
+      <span class="m-gift-box"><input id="m-gift-email" type="email" placeholder="email for a year of Plus" aria-label="Email to gift a year of Plus"><button class="m-csv" id="m-gift">🎁 Gift a year of Plus</button></span>
       <button class="m-csv" id="m-csv">Download CSV</button></div>
     ${rows.length ? `<div class="m-wrap"><table class="m-table"><thead><tr><th>Member</th><th>Status</th><th>Plan</th><th>Joined</th><th>Trial ends</th><th>Renews / ends</th><th>Last seen</th><th>Sightings</th></tr></thead><tbody>
       ${rows.map((m) => `<tr><td><b>${esc(m.name || m.email.split("@")[0])}</b>${m.callsign ? ` <span class="m-cs">${esc(m.callsign)} <button class="m-cs-reset" data-email="${esc(m.email)}" title="Reset this callsign">✕</button></span>` : ""}<small>${esc(m.email)} · ${esc(m.via)}</small></td>
@@ -106,6 +107,16 @@ function wireMembers(list) {
     const r = await fetch("/api/admin/stats", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "reset-callsign", email: b.dataset.email }) });
     if (r.ok) { const m = list.find((x) => x.email === b.dataset.email); if (m) m.callsign = null; $("members").innerHTML = membersSection(list); wireMembers(list); }
   }));
+  const gift = $("m-gift");
+  if (gift) gift.onclick = async () => {
+    const email = ($("m-gift-email").value || "").trim();
+    if (!email) return alert("Type their email first.");
+    if (!confirm(`Give ${email} Runway 24 Plus free for 12 months?`)) return;
+    const r = await fetch("/api/admin/stats", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "gift-plus", email, months: 12 }) });
+    const j = await r.json().catch(() => ({}));
+    alert(j.ok ? `Done: ${email} has Plus until ${new Date(j.until).toLocaleDateString("en-NZ", { day: "numeric", month: "long", year: "numeric" })}.` : (j.note || j.error || "That didn't work."));
+    if (j.ok) location.reload();
+  };
   const csv = $("m-csv");
   if (csv) csv.onclick = () => {
     const cols = ["email", "name", "callsign", "via", "status", "plan", "joined", "trialEnds", "renews", "ends", "lastLogin", "sightings"];

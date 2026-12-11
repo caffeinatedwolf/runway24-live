@@ -22,7 +22,7 @@
     if (st.me?.signedIn) $("me-btn").textContent = "My Hangar";
     const p = st.me?.plus;
     if (p?.active) {
-      $("p-note").textContent = p.kind === "founding" ? `You're Founding Spotter #${p.founding}. Plus is yours for life. Thank you!` : "You have Plus. Thank you for supporting Runway 24 Live!";
+      $("p-note").textContent = p.kind === "founding" ? `You're Founding Spotter #${p.founding}. Plus is yours for life. Thank you!` : p.kind === "gift" && p.until ? `Plus is our gift to you until ${new Date(p.until).toLocaleDateString("en-NZ", { day: "numeric", month: "long", year: "numeric" })}. Thank you for helping make Runway 24 Live better!` : "You have Plus. Thank you for supporting Runway 24 Live!";
       if (p.kind === "founding") document.querySelectorAll("[data-plan]").forEach((b) => (b.disabled = true));
     } else if (!st.canBuy) {
       $("p-note").textContent = "Plus opens on 15 December. Everything on the free site is yours to use now.";

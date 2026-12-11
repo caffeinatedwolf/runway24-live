@@ -88,6 +88,7 @@ async function members(subs: any[] | null) {
     if (u.plus_kind === "founding") { status = "founding"; plan = `Founding Spotter #${u.founding_no ?? "?"}` }
     else if (sub && sub.status === "trialing") { status = "trial"; plan = interval === "year" ? "Yearly" : "Monthly" }
     else if (sub && ["active", "past_due"].includes(sub.status)) { status = sub.status === "past_due" ? "past_due" : "paying"; plan = interval === "year" ? "Yearly" : "Monthly" }
+    else if (u.plus_kind === "gift" && u.plus_until && new Date(u.plus_until) > new Date()) { status = "comp"; plan = `Gift, until ${new Date(u.plus_until).toLocaleDateString("en-NZ", { day: "numeric", month: "short", year: "numeric" })}` }
     else if (u.plus_until && new Date(u.plus_until) > new Date()) { status = "paying"; plan = u.plus_kind === "yearly" ? "Yearly" : u.plus_kind === "monthly" ? "Monthly" : u.plus_kind }
     else if (comp.has(String(u.email).toLowerCase()) || u.plus_kind === "comp") { status = "comp"; plan = "Free Plus (comp)" }
     else if (sub && sub.status === "canceled") { status = "cancelled"; plan = interval === "year" ? "Yearly" : "Monthly" }
@@ -112,6 +113,16 @@ export default async (req: Request) => {
     if (body.action === "reset-callsign" && body.email) {
       const r = await db().sql<any>`UPDATE users SET callsign = NULL WHERE lower(email) = ${String(body.email).toLowerCase()} RETURNING id`
       return json({ ok: r.length > 0 })
+    }
+    // a thank-you: Plus free for N months (default 12) on an existing account. No Stripe involved; it simply
+    // runs out on that date. Won't shorten a longer paid or gifted period, and never touches a Founding member.
+    if (body.action === "gift-plus" && body.email) {
+      const months = Math.max(1, Math.min(24, Number(body.months) || 12))
+      const until = new Date(); until.setMonth(until.getMonth() + months)
+      const r = await db().sql<any>`UPDATE users SET plus_kind = 'gift', plus_until = ${until.toISOString()}
+        WHERE lower(email) = ${String(body.email).toLowerCase()} AND COALESCE(plus_kind, '') <> 'founding'
+          AND (plus_until IS NULL OR plus_until < ${until.toISOString()}) RETURNING id`
+      return json({ ok: r.length > 0, until: until.toISOString(), note: r.length ? undefined : "No account with that email yet (they need to sign in to My Hangar once), or they already have Plus for longer." })
     }
     return json({ error: "unknown action" }, 400)
   }

@@ -215,7 +215,7 @@ async function renderMyShorts() {
   rememberMe({ plus: !!d.plus.active, founding: !!d.plus.founding });
   if (d.plus.founding) hello.insertAdjacentHTML("beforeend", `<span class="founding-pill" title="One of our first 100 supporters"><img src="/badges/founding.svg" alt="" width="14" height="14">FOUNDING SPOTTER #${d.plus.founding}</span>`);
   $("plan-btn").hidden = false;
-  if (d.plus.active && d.plus.kind !== "comp" && d.plus.kind !== "founding") { $("plan-btn").textContent = "Manage my plan"; $("plan-btn").onclick = managePlan; }
+  if (d.plus.active && !["comp", "founding", "gift"].includes(d.plus.kind)) { $("plan-btn").textContent = "Manage my plan"; $("plan-btn").onclick = managePlan; }
   else if (d.plus.active) { $("plan-btn").hidden = true; }
   else { $("plan-btn").textContent = "Get Plus ✨"; $("plan-btn").onclick = () => (location.href = "/plus"); }
   renderSmartAlerts(d);
