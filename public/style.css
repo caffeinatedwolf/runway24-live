@@ -496,3 +496,10 @@ body.apb-open { overflow: hidden; }
   .legend-key { display: inline-flex; }
   .legend.folded > :not(.legend-key):not(.listen-tog):not(.listen-voice) { display: none; }
 }
+/* Phones: the flight card sits above the map's zoom buttons, which were covering its ✕ (reported on Android, 12 Dec 2026),
+   and the close button is a proper thumb-sized target. Tapping the map still closes it too. */
+@media (max-width: 860px) {
+  .flight { z-index: 1100; }
+  .flight-tools { position: static; justify-content: flex-end; margin: -2px -4px 4px 0; }
+  .flight-tools #flight-close { min-width: 44px; min-height: 36px; font-size: 1rem; color: var(--text); border-color: var(--text); }
+}

@@ -512,7 +512,12 @@
   setBase(baseName);
 
   const airportLayer = L.layerGroup().addTo(map);
-  const spotLayer = L.layerGroup().addTo(map);
+  // spotting spots start hidden (a member asked: they crowd the map); the choice is remembered on this device
+  const spotLayer = L.layerGroup();
+  let spotsWanted = false;
+  try { spotsWanted = localStorage.getItem("r24-spots") === "1"; } catch {}
+  if (spotsWanted) spotLayer.addTo(map);
+  if ($("spots-toggle")) $("spots-toggle").checked = spotsWanted;
   const trailLayer = L.layerGroup().addTo(map);
   const flightLayer = L.layerGroup().addTo(map);
   const planeLayer = L.layerGroup().addTo(map);
@@ -584,7 +589,10 @@
       m.addTo(spotLayer);
     }
   }
-  $("spots-toggle").addEventListener("change", (e) => (e.target.checked ? map.addLayer(spotLayer) : map.removeLayer(spotLayer)));
+  $("spots-toggle").addEventListener("change", (e) => {
+    e.target.checked ? map.addLayer(spotLayer) : map.removeLayer(spotLayer);
+    try { localStorage.setItem("r24-spots", e.target.checked ? "1" : "0"); } catch {}
+  });
 
   // ---------- plane markers ----------
   function classOf(alt, vr) {

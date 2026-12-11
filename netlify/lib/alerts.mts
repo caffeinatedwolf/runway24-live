@@ -333,9 +333,11 @@ export async function checkAlerts(statsByAirport: Record<string, any> = {}) {
       const descending = (a.baro_rate ?? a.geom_rate ?? 0) < -300
       if (routeElsewhere) continue
       if (!routeHere && !(pointing && descending && dist < 80)) continue
-      // Even with a published route here, the plane must be heading roughly our way. Route lists can be wrong
-      // (a reused flight number, an old route), which sent a daily "787-9 inbound to WLG" for a plane that never came.
-      if (routeHere && angDiff(p.track, bearing(p.lat, p.lon, ap.lat, ap.lon)) > 60) continue
+      // Even with a published route here, the plane must actually be heading here. Route lists can be wrong:
+      // adsbdb lists ANZ240 as Sydney to Wellington, but it lands in Christchurch, which sent a daily false
+      // "787-9 inbound to WLG". So: if its current track would pass more than 40 nm from us, it isn't coming.
+      const off = angDiff(p.track, bearing(p.lat, p.lon, ap.lat, ap.lon))
+      if (routeHere && (off > 90 || (dist > 40 && dist * Math.sin((off * Math.PI) / 180) > 40))) continue
       // aircraft slow down on descent and approach, so use ~80% of current ground speed plus a few minutes
       const etaMin = Math.max(1, Math.round((dist / (p.gs * 0.8)) * 60 + 4))
       if (etaMin > MAX_ETA_MIN) continue
