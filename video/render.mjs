@@ -163,13 +163,20 @@ for (const [hex, pts] of tracks) {
     prevT = t
     const low = distNm(lat, lon, ap.lat, ap.lon) < NEAR_NM && (alt == null || alt < LOW_FT)
     const high = alt != null && alt > HIGH_FT
-    const push = (kind) => { events.push({ t, kind, lat, lon, cs }); perHour[localParts(t, ap.tz).hour]++ }
+    const push = (kind) => { events.push({ t, kind, lat, lon, cs, hex, type }); perHour[localParts(t, ap.tz).hour]++ }
     if (low) { if (phase === "high") push("arr"); phase = "low" }
     else if (high) { if (phase === "low") push("dep"); phase = "high" }
   }
 }
 events.sort((a, b) => a.t - b.t)
 scored.sort((a, b) => b.score - a.score)
+// R24_DUMP=file.json: write the day's movements, tracks and runways for other video formats (music.mjs) and stop
+if (process.env.R24_DUMP) {
+  const { writeFileSync } = await import("node:fs")
+  writeFileSync(process.env.R24_DUMP, JSON.stringify({ ap: { code: ap.code, name: ap.name, lat: ap.lat, lon: ap.lon, tz: ap.tz, runways: ap.runways },
+    from, to, label, events, meta, tracks: Object.fromEntries([...tracks].map(([h, pts]) => [h, pts.map(([t, , lat, lon, alt]) => [t, lat, lon, alt])])) }))
+  console.log("dumped", events.length, "movements to", process.env.R24_DUMP); process.exit(0)
+}
 const rarest = santa || scored[0] || null
 const arrivals = events.filter((e) => e.kind === "arr").length
 const departures = events.length - arrivals
